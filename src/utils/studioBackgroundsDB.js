@@ -44,18 +44,18 @@ async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
     }
   }
 
-  // 2. Fallback: chunked Firestore documents (handles videos/large images without Storage rules)
+  // 2. Fallback: chunked Firestore documents inside public_settings (permitted by firestore.rules)
   if (firestore) {
     try {
       const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
       for (let i = 0; i < totalChunks; i++) {
         const slice = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-        await setDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_${i}`), {
+        await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${i}`), {
           data: slice,
           index: i
         });
       }
-      await setDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_meta`), {
+      await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`), {
         chunkCount: totalChunks,
         totalLength: dataUrl.length,
         updatedAt: Date.now()
@@ -80,14 +80,14 @@ async function resolveCloudVisualUrl(url) {
   if (!firestore || !safeId) return url;
 
   try {
-    const metaSnap = await getDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_meta`));
+    const metaSnap = await getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`));
     if (!metaSnap.exists()) return url;
     const { chunkCount } = metaSnap.data() || {};
     if (!chunkCount || chunkCount <= 0) return url;
 
     const parts = [];
     for (let i = 0; i < chunkCount; i++) {
-      const partSnap = await getDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_${i}`));
+      const partSnap = await getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${i}`));
       if (!partSnap.exists()) return url;
       parts.push(partSnap.data()?.data || '');
     }

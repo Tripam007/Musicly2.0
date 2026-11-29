@@ -47,8 +47,29 @@ export default function AdminBackgroundGalleryModal({
   }, [activeBackgroundUrl]);
 
   const displayBackgrounds = useMemo(() => {
-    return deduplicateBackgrounds(backgrounds);
-  }, [backgrounds]);
+    const deduped = deduplicateBackgrounds(backgrounds || []);
+    const activeUrl = activeBackgroundUrl && !activeBackgroundUrl.startsWith('data_ref:') ? activeBackgroundUrl : '';
+    if (activeUrl) {
+      const alreadyExists = deduped.some((item) => {
+        const u = typeof item === 'string' ? item : (item?.url || '');
+        return u === activeUrl;
+      });
+      if (!alreadyExists) {
+        const isVid = isLiveVisual(activeUrl);
+        return [
+          {
+            id: 'active-studio-visual',
+            url: activeUrl,
+            title: isVid ? 'Active Live Wallpaper' : 'Active Studio Visual',
+            type: isVid ? 'video' : 'image',
+            isCustom: true
+          },
+          ...deduped
+        ];
+      }
+    }
+    return deduped;
+  }, [backgrounds, activeBackgroundUrl]);
 
   const safeActiveIndex = useMemo(() => {
     if (!displayBackgrounds || displayBackgrounds.length === 0) return 0;
