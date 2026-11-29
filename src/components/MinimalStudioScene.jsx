@@ -273,6 +273,7 @@ export default function MinimalStudioScene({
   onOpenPlaylistDrawer,
   onOpenSearch,
   onOpenAmbient,
+  onOpenAudioSettings,
   activeAmbientCount = 0,
   onOpenAuthModal,
   user,
@@ -1901,14 +1902,14 @@ export default function MinimalStudioScene({
             />
           </button>
 
-          {/* Analytics / Equalizer Bar Graph Icon */}
+          {/* Audio & Equalizer Settings Icon */}
           <button 
             className={`ref-side-btn ${isPlaying ? 'active-equalizer' : ''}`}
             onClick={() => {
-              if (onTogglePlay) onTogglePlay();
-              showToast(isPlaying ? "Playback paused" : "Playback resumed");
+              if (onOpenAudioSettings) onOpenAudioSettings();
+              showToast("Opening Audio & Equalizer Settings");
             }}
-            title={isPlaying ? "Pause audio stream" : "Play audio stream"}
+            title="Audio & Equalizer Settings"
           >
             <BarChart2 size={16} />
           </button>

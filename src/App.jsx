@@ -3392,6 +3392,7 @@ export default function App() {
             setIsDrawerOpen(true);
           }}
           onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
           activeAmbientCount={activeAmbientCount}
           onOpenAuthModal={() => setIsAuthOpen(true)}
           user={user}
@@ -3472,6 +3473,7 @@ export default function App() {
             setIsDrawerOpen(true);
           }}
           onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
           activeAmbientCount={activeAmbientCount}
           onOpenAuthModal={() => setIsAuthOpen(true)}
           onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
@@ -3508,6 +3510,7 @@ export default function App() {
           selectedLanguages={selectedLanguages}
           onSelectLanguage={handleSelectLanguage}
           onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
           activeAmbientCount={activeAmbientCount}
           onOpenSceneModal={() => setIsSceneOpen(true)}
           onOpenAuthModal={() => setIsAuthOpen(true)}
