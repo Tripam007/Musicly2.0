@@ -50,7 +50,7 @@ import { loadPublicTracks, publishPublicTrack, updatePublicTrack, deletePublicTr
 import { checkIsAdmin, syncUserProfile } from './utils/userModel';
 import { downloadYouTubeAudio, generateInstantAudioBlob, triggerFileDownload, saveTrackToMusiclyFolder } from './utils/audioDownloader';
 import { preloadMusiclyAssets } from './utils/assetPreloader';
-import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverrides, saveSceneOverride, removeSceneOverride, isLiveVisual, subscribeSceneOverrides, subscribePublicScenes } from './utils/publicScenesDB';
+import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverrides, saveSceneOverride, removeSceneOverride, loadSceneVisuals, isLiveVisual, subscribeSceneOverrides, subscribePublicScenes } from './utils/publicScenesDB';
 import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
@@ -781,48 +781,37 @@ export default function App() {
     return [...mergedDefault, ...mergedCustom];
   }, [customScenes, sceneOverrides]);
 
-  // One-time restoration: revert Cozy Bedroom Studio back to its original default image
+  // Keep Cozy Bedroom Studio's main interactive home backdrop fixed to the original room
+  // while preserving any custom Scene-box thumbnail override in sceneOverrides.cozy_bedroom
   useEffect(() => {
-    const RESTORE_FLAG = 'musicly_restore_cozy_bedroom_v1';
-    let alreadyRestored = false;
-    try {
-      alreadyRestored = localStorage.getItem(RESTORE_FLAG) === 'true';
-    } catch {}
-    if (alreadyRestored) return;
+    const ORIGINAL_BEDROOM_IMG = '/assets/images/cozy_bedroom.jpg';
+    if (currentScene?.id === 'cozy_bedroom' && selectedGenre === 'All' && backdropImage !== ORIGINAL_BEDROOM_IMG) {
+      setBackdropImage(ORIGINAL_BEDROOM_IMG);
+    }
+  }, [currentScene?.id, selectedGenre, backdropImage]);
 
-    const defaultBedroom = SCENES.find(s => s.id === 'cozy_bedroom') || SCENES[0];
-    const defaultImg = defaultBedroom?.image || '/assets/images/cozy_bedroom.jpg';
-
-    // 1. Clear local override immediately
+  // Restore Cozy Bedroom Studio's Scene-box thumbnail if it was cleared by the previous hotfix
+  useEffect(() => {
+    const RECOVER_FLAG = 'musicly_recover_bedroom_scene_thumb_v1';
     try {
-      const cached = JSON.parse(localStorage.getItem('musicly_scene_overrides_cache') || '{}');
-      if (cached && cached.cozy_bedroom) {
-        delete cached.cozy_bedroom;
-        localStorage.setItem('musicly_scene_overrides_cache', JSON.stringify(cached));
-      }
+      if (localStorage.getItem(RECOVER_FLAG) === 'true') return;
+      localStorage.setItem(RECOVER_FLAG, 'true');
     } catch {}
 
-    setSceneOverrides(prev => {
-      if (!prev || !prev.cozy_bedroom) return prev;
-      const next = { ...prev };
-      delete next.cozy_bedroom;
-      return next;
-    });
-
-    if (currentScene?.id === 'cozy_bedroom' && selectedGenre === 'All') {
-      setCurrentScene(prev => (prev && prev.id === 'cozy_bedroom' ? { ...prev, image: defaultImg, isOverridden: false } : prev));
-      setBackdropImage(defaultImg);
-    }
-
-    // 2. Clear Firestore override once verified admin is signed in, then mark restored
-    if (isAdmin && user && !user.isAnonymous) {
-      removeSceneOverride('cozy_bedroom', user)
-        .then(() => {
-          try { localStorage.setItem(RESTORE_FLAG, 'true'); } catch {}
-        })
-        .catch(() => {});
-    }
-  }, [isAdmin, user, currentScene?.id, selectedGenre]);
+    if (sceneOverrides?.cozy_bedroom) return;
+    loadSceneVisuals('cozy_bedroom')
+      .then((visuals) => {
+        if (!Array.isArray(visuals)) return;
+        const customVis = visuals.find(v => v?.url && v.url !== '/assets/images/cozy_bedroom.jpg' && (v.id?.startsWith('vis_') || v.isCustom));
+        if (customVis?.url) {
+          setSceneOverrides(prev => ({ ...prev, cozy_bedroom: customVis.url }));
+          if (isAdmin && user && !user.isAnonymous) {
+            saveSceneOverride('cozy_bedroom', customVis.url, user).catch(() => {});
+          }
+        }
+      })
+      .catch(() => {});
+  }, [isAdmin, user, sceneOverrides?.cozy_bedroom]);
 
   // Instant real-time cross-device synchronization relay (SSE + PubSub)
   useEffect(() => {
@@ -1792,7 +1781,7 @@ export default function App() {
       setAfterglowMode('film');
     }
     setCurrentScene(scene);
-    setBackdropImage(scene.image);
+    setBackdropImage(scene.id === 'cozy_bedroom' ? '/assets/images/cozy_bedroom.jpg' : scene.image);
     try {
       localStorage.setItem('musicly_selected_scene_id', scene.id);
       if (scene.id === 'cozy_bedroom') {
@@ -2098,7 +2087,9 @@ export default function App() {
       }
     }
 
-    const defaultSceneImg = (currentScene && (sceneOverrides[currentScene.id]?.image || sceneOverrides[currentScene.id])) || currentScene?.image || SCENES[0].image;
+    const defaultSceneImg = currentScene?.id === 'cozy_bedroom'
+      ? '/assets/images/cozy_bedroom.jpg'
+      : ((currentScene && (sceneOverrides[currentScene.id]?.image || sceneOverrides[currentScene.id])) || currentScene?.image || SCENES[0].image);
     const nextBackdrop = genre === 'All' ? defaultSceneImg : (GENRE_BACKDROPS[genre] || defaultSceneImg);
     if (nextBackdrop && nextBackdrop !== backdropImage) {
       setIsTransitioning(true);
@@ -2866,7 +2857,9 @@ export default function App() {
       }));
       if (currentScene?.id === sceneId) {
         setCurrentScene(prev => ({ ...prev, image: newImage }));
-        setBackdropImage(newImage);
+        if (sceneId !== 'cozy_bedroom') {
+          setBackdropImage(newImage);
+        }
       }
     } catch (err) {
       console.error("Failed to update scene theme image:", err);
