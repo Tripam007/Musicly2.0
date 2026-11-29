@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import { getFunctions } from 'firebase/functions';
 import { 
   getAuth, 
@@ -26,6 +27,7 @@ const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
+export const storage = getStorage(app);
 export const functions = getFunctions(app, 'us-central1');
 
 export const googleProvider = new GoogleAuthProvider();

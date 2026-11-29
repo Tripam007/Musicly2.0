@@ -1,9 +1,106 @@
 // IndexedDB Storage Utility for Minimal Studio Background Visuals (Supporting 4K UHD Images & Live Video Wallpapers)
 
 import { isLiveVisual, compressImageIfNeeded } from './publicScenesDB';
-import { firestore } from '../firebase';
+import { firestore, storage } from '../firebase';
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { broadcastStudioVisual } from './realtimeRelay';
+
+const cloudVisualUrlCache = new Map();
+const CHUNK_PREFIX = 'firestore_chunk://';
+const CHUNK_SIZE = 520000;
+
+function getVisualCacheKey(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return '';
+  return `${dataUrl.length}:${dataUrl.slice(0, 64)}:${dataUrl.slice(-32)}`;
+}
+
+async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
+  if (!dataUrl || typeof dataUrl !== 'string') return '';
+  if (!dataUrl.startsWith('data:')) return dataUrl;
+
+  const cacheKey = getVisualCacheKey(dataUrl);
+  if (cloudVisualUrlCache.has(cacheKey)) {
+    return cloudVisualUrlCache.get(cacheKey);
+  }
+
+  const safeId = (preferredId || `visual_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  // 1. Primary: upload to Firebase Storage for fast HTTPS streaming on all devices
+  if (storage) {
+    try {
+      const mimeMatch = dataUrl.match(/^data:([^;]+);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const ext = mime.split('/')[1]?.replace('quicktime', 'mov') || 'bin';
+      const fileRef = storageRef(storage, `studio_visuals/${safeId}.${ext}`);
+      await uploadString(fileRef, dataUrl, 'data_url');
+      const downloadUrl = await getDownloadURL(fileRef);
+      if (downloadUrl) {
+        cloudVisualUrlCache.set(cacheKey, downloadUrl);
+        return downloadUrl;
+      }
+    } catch (storageErr) {
+      console.warn('Firebase Storage upload fallback to chunked Firestore:', storageErr?.message || storageErr);
+    }
+  }
+
+  // 2. Fallback: chunked Firestore documents (handles videos/large images without Storage rules)
+  if (firestore) {
+    try {
+      const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+      for (let i = 0; i < totalChunks; i++) {
+        const slice = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        await setDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_${i}`), {
+          data: slice,
+          index: i
+        });
+      }
+      await setDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_meta`), {
+        chunkCount: totalChunks,
+        totalLength: dataUrl.length,
+        updatedAt: Date.now()
+      });
+      const chunkRefUrl = `${CHUNK_PREFIX}${safeId}`;
+      cloudVisualUrlCache.set(cacheKey, chunkRefUrl);
+      return chunkRefUrl;
+    } catch (chunkErr) {
+      console.warn('Chunked Firestore visual upload notice:', chunkErr);
+    }
+  }
+
+  return '';
+}
+
+async function resolveCloudVisualUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (!url.startsWith(CHUNK_PREFIX)) return url;
+  if (cloudVisualUrlCache.has(url)) return cloudVisualUrlCache.get(url);
+
+  const safeId = url.slice(CHUNK_PREFIX.length);
+  if (!firestore || !safeId) return url;
+
+  try {
+    const metaSnap = await getDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_meta`));
+    if (!metaSnap.exists()) return url;
+    const { chunkCount } = metaSnap.data() || {};
+    if (!chunkCount || chunkCount <= 0) return url;
+
+    const parts = [];
+    for (let i = 0; i < chunkCount; i++) {
+      const partSnap = await getDoc(doc(firestore, 'studio_visual_chunks', `${safeId}_${i}`));
+      if (!partSnap.exists()) return url;
+      parts.push(partSnap.data()?.data || '');
+    }
+    const fullDataUrl = parts.join('');
+    if (fullDataUrl.startsWith('data:')) {
+      cloudVisualUrlCache.set(url, fullDataUrl);
+      return fullDataUrl;
+    }
+  } catch (err) {
+    console.warn('Failed to reassemble chunked visual:', err);
+  }
+  return url;
+}
 
 const DB_NAME = 'MusiclyStudioDB';
 const DB_VERSION = 1;
@@ -490,11 +587,24 @@ export async function saveStudioBackgrounds(imagesList) {
       try {
         const compressedList = [];
         let totalPayloadBytes = 0;
-        for (const item of dedupedList) {
+        for (let i = 0; i < dedupedList.length; i++) {
+          const item = dedupedList[i];
           const u = typeof item === 'string' ? item : (item?.url || '');
+          const isVideoItem = (typeof item === 'object' && item?.type === 'video') || isLiveVisual(u);
+
           if (u.startsWith('data:')) {
-            // Compress data URL for cloud sync if space allows (< 400KB total)
-            if (totalPayloadBytes < 400000) {
+            if (isVideoItem || u.length >= 400000) {
+              // Upload live videos & large custom visuals to Firebase Storage / chunked Firestore
+              const itemId = (typeof item === 'object' && item?.id) ? item.id : `studio_${i}_${u.length}`;
+              const cloudUrl = await uploadLargeVisualToCloud(u, itemId);
+              if (cloudUrl) {
+                compressedList.push(
+                  typeof item === 'string'
+                    ? cloudUrl
+                    : { ...item, url: cloudUrl, type: isVideoItem ? 'video' : (item.type || 'image') }
+                );
+              }
+            } else if (totalPayloadBytes < 400000) {
               const c = await compressImageIfNeeded(u, 1280, 0.75);
               totalPayloadBytes += c.length;
               compressedList.push(typeof item === 'string' ? c : { ...item, url: c });
@@ -545,16 +655,24 @@ export function setActiveStudioBackgroundIndex(idx, activeUrl = '') {
   broadcastStudioVisual(idx).catch(() => {});
 
   if (firestore) {
-    try {
-      const docRef = doc(firestore, 'public_settings', 'studio_active_visual');
-      // Do not write massive data URLs to Firestore (must stay under 1MB)
-      const safeCloudUrl = (activeUrl && (!activeUrl.startsWith('data:') || activeUrl.length < 400000)) ? activeUrl : '';
-      setDoc(docRef, {
-        activeIndex: idx,
-        activeUrl: safeCloudUrl,
-        updatedAt: now
-      }, { merge: true }).catch(() => {});
-    } catch {}
+    (async () => {
+      try {
+        const docRef = doc(firestore, 'public_settings', 'studio_active_visual');
+        let safeCloudUrl = '';
+        if (activeUrl) {
+          if (!activeUrl.startsWith('data:') || activeUrl.length < 400000) {
+            safeCloudUrl = activeUrl;
+          } else {
+            safeCloudUrl = await uploadLargeVisualToCloud(activeUrl, `active_studio_${activeUrl.length}`);
+          }
+        }
+        await setDoc(docRef, {
+          activeIndex: idx,
+          activeUrl: safeCloudUrl,
+          updatedAt: now
+        }, { merge: true });
+      } catch {}
+    })();
   }
 }
 
@@ -634,9 +752,20 @@ export function subscribeStudioBackgrounds(callback) {
             return true;
           };
 
+          const resolvedCloudGallery = await Promise.all(
+            data.gallery.map(async (cg) => {
+              const rawUrl = typeof cg === 'string' ? cg : (cg?.url || '');
+              if (rawUrl && rawUrl.startsWith(CHUNK_PREFIX)) {
+                const resolved = await resolveCloudVisualUrl(rawUrl);
+                return typeof cg === 'string' ? resolved : { ...cg, url: resolved };
+              }
+              return cg;
+            })
+          );
+
           const localCustoms = (await getCustomStudioPool()).filter(filterDeleted);
           const customKeys = new Set(localCustoms.map(c => getVisualCanonicalKey(c) || c?.id || c?.url));
-          const nonCustomFromCloud = data.gallery.filter(cg => {
+          const nonCustomFromCloud = resolvedCloudGallery.filter(cg => {
             const k = getVisualCanonicalKey(cg) || cg?.id || cg?.url;
             return !customKeys.has(k) && filterDeleted(cg);
           });
@@ -665,7 +794,7 @@ export function subscribeStudioBackgrounds(callback) {
     }, (err) => console.warn('Studio gallery subscription notice:', err));
 
     const activeDocRef = doc(firestore, 'public_settings', 'studio_active_visual');
-    unsubActive = onSnapshot(activeDocRef, (docSnap) => {
+    unsubActive = onSnapshot(activeDocRef, async (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
         if (typeof data?.activeIndex === 'number') {
@@ -677,15 +806,23 @@ export function subscribeStudioBackgrounds(callback) {
 
           // Only accept remote active visual if it is strictly newer than the local user selection
           if (remoteTime > localTime) {
+            const resolvedActiveUrl = data?.activeUrl ? await resolveCloudVisualUrl(data.activeUrl) : '';
             try {
               localStorage.setItem('musicly_studio_bg_index', String(data.activeIndex));
-              if (data?.activeUrl) {
-                localStorage.setItem('musicly_active_studio_bg_url', data.activeUrl);
+              if (resolvedActiveUrl) {
+                if (!resolvedActiveUrl.startsWith('data:') || resolvedActiveUrl.length < 50000) {
+                  localStorage.setItem('musicly_active_studio_bg_url', resolvedActiveUrl);
+                } else {
+                  localStorage.setItem('musicly_active_studio_bg_url', `data_ref:${data.activeIndex}`);
+                }
               }
               localStorage.setItem('musicly_studio_bg_updated_at', String(remoteTime));
             } catch {}
+            if (resolvedActiveUrl) {
+              saveActiveStudioVisual(resolvedActiveUrl).catch(() => {});
+            }
             if (typeof callback === 'function') {
-              callback({ activeIndex: data.activeIndex, activeUrl: data.activeUrl });
+              callback({ activeIndex: data.activeIndex, activeUrl: resolvedActiveUrl });
             }
           }
         }
