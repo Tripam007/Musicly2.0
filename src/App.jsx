@@ -284,6 +284,49 @@ export default function App() {
     };
   }, []);
 
+  // One-time restoration: revert Cozy Bedroom Studio back to its original default image
+  useEffect(() => {
+    const RESTORE_FLAG = 'musicly_restore_cozy_bedroom_v1';
+    let alreadyRestored = false;
+    try {
+      alreadyRestored = localStorage.getItem(RESTORE_FLAG) === 'true';
+    } catch {}
+    if (alreadyRestored) return;
+
+    const defaultBedroom = SCENES.find(s => s.id === 'cozy_bedroom') || SCENES[0];
+    const defaultImg = defaultBedroom?.image || '/assets/images/cozy_bedroom.jpg';
+
+    // 1. Clear local override immediately
+    try {
+      const cached = JSON.parse(localStorage.getItem('musicly_scene_overrides_cache') || '{}');
+      if (cached && cached.cozy_bedroom) {
+        delete cached.cozy_bedroom;
+        localStorage.setItem('musicly_scene_overrides_cache', JSON.stringify(cached));
+      }
+    } catch {}
+
+    setSceneOverrides(prev => {
+      if (!prev || !prev.cozy_bedroom) return prev;
+      const next = { ...prev };
+      delete next.cozy_bedroom;
+      return next;
+    });
+
+    if (currentScene?.id === 'cozy_bedroom' && selectedGenre === 'All') {
+      setCurrentScene(prev => (prev && prev.id === 'cozy_bedroom' ? { ...prev, image: defaultImg, isOverridden: false } : prev));
+      setBackdropImage(defaultImg);
+    }
+
+    // 2. Clear Firestore override once verified admin is signed in, then mark restored
+    if (isAdmin && user && !user.isAnonymous) {
+      removeSceneOverride('cozy_bedroom', user)
+        .then(() => {
+          try { localStorage.setItem(RESTORE_FLAG, 'true'); } catch {}
+        })
+        .catch(() => {});
+    }
+  }, [isAdmin, user, currentScene?.id, selectedGenre]);
+
   // Official Musicly Public Playlists (created exclusively by verified Admin, viewable/playable publicly)
   const [publicPlaylists, setPublicPlaylists] = useState(getLocalPublicPlaylists());
 
