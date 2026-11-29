@@ -30,7 +30,8 @@ import {
   Music,
   Check,
   X,
-  Quote
+  Quote,
+  Search
 } from 'lucide-react';
 import { getRandomDeadPoetsQuote } from '../data/deadPoetsQuotes';
 import { VoiceControlUI } from '../voice/VoiceControlUI';
@@ -584,6 +585,7 @@ export default function MinimalStudioScene({
       '--ref-accent': accent,
       '--ref-accent-light': accentLight,
       '--ref-accent-dark': accentDark,
+      '--ref-accent-rgb': accentRgb,
       '--ref-accent-glow': `rgba(${accentRgb}, 0.7)`,
       '--ref-dock-grad': dockGrad,
       '--ref-dock-border': dockBorder,
@@ -610,6 +612,45 @@ export default function MinimalStudioScene({
   const [isThumbsUp, setIsThumbsUp] = useState(false);
   const [isBellRinging, setIsBellRinging] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
+
+  // Adaptive Neomorphic Search Bar (Right Column)
+  const [studioSearchQuery, setStudioSearchQuery] = useState('');
+  const [isStudioSearchFocused, setIsStudioSearchFocused] = useState(false);
+  const studioSearchRef = useRef(null);
+
+  const studioSearchResults = useMemo(() => {
+    const q = studioSearchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return (allTracks || [])
+      .filter((t) => {
+        const title = (t.title || t.name || '').toLowerCase();
+        const artist = (t.artist || '').toLowerCase();
+        const genre = (t.genre || '').toLowerCase();
+        const lang = (t.language || '').toLowerCase();
+        return title.includes(q) || artist.includes(q) || genre.includes(q) || lang.includes(q);
+      })
+      .slice(0, 8);
+  }, [allTracks, studioSearchQuery]);
+
+  useEffect(() => {
+    if (!isStudioSearchFocused) return;
+    const handleClickOutside = (e) => {
+      if (studioSearchRef.current && !studioSearchRef.current.contains(e.target)) {
+        setIsStudioSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isStudioSearchFocused]);
+
+  const handleSelectStudioSearchTrack = useCallback((track) => {
+    if (!track) return;
+    if (onSelectTrack) {
+      onSelectTrack(track, true, true);
+    }
+    setStudioSearchQuery('');
+    setIsStudioSearchFocused(false);
+  }, [onSelectTrack]);
   const [dpsQuote, setDpsQuote] = useState(() => ({
     quote: "O Captain! My Captain!",
     author: "Dead Poets Society"
@@ -2214,6 +2255,83 @@ export default function MinimalStudioScene({
                 );
               })}
             </div>
+          </div>
+
+          {/* 1b. Adaptive Neomorphic Search Bar (Changes color with active background image) */}
+          <div
+            ref={studioSearchRef}
+            className={`ref-neo-search-wrap ${isStudioSearchFocused ? 'is-focused' : ''} ${studioSearchQuery.trim() ? 'has-query' : ''}`}
+          >
+            <div className="ref-neo-search-shell">
+              <Search size={13} className="ref-neo-search-icon" />
+              <input
+                type="text"
+                className="ref-neo-search-input"
+                placeholder="Search songs, artists..."
+                value={studioSearchQuery}
+                onFocus={() => setIsStudioSearchFocused(true)}
+                onChange={(e) => {
+                  setStudioSearchQuery(e.target.value);
+                  setIsStudioSearchFocused(true);
+                }}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Escape') {
+                    setIsStudioSearchFocused(false);
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Enter' && studioSearchResults.length > 0) {
+                    e.preventDefault();
+                    handleSelectStudioSearchTrack(studioSearchResults[0]);
+                  }
+                }}
+                aria-label="Search songs in studio"
+              />
+              {studioSearchQuery && (
+                <button
+                  type="button"
+                  className="ref-neo-search-clear"
+                  onClick={() => {
+                    setStudioSearchQuery('');
+                    setIsStudioSearchFocused(true);
+                  }}
+                  title="Clear search"
+                  aria-label="Clear search"
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
+
+            {isStudioSearchFocused && studioSearchQuery.trim() && (
+              <div className="ref-neo-search-dropdown" role="listbox">
+                {studioSearchResults.length > 0 ? (
+                  studioSearchResults.map((track) => {
+                    const isCurrent = currentTrack?.id === track.id;
+                    return (
+                      <button
+                        key={track.id}
+                        type="button"
+                        className={`ref-neo-search-item ${isCurrent ? 'is-current' : ''}`}
+                        onClick={() => handleSelectStudioSearchTrack(track)}
+                      >
+                        <img
+                          src={track.cover || '/assets/images/cozy_bedroom.jpg'}
+                          alt=""
+                          className="ref-neo-search-thumb"
+                        />
+                        <div className="ref-neo-search-meta">
+                          <span className="ref-neo-search-title">{track.title || track.name}</span>
+                          <span className="ref-neo-search-artist">{track.artist || 'Unknown Artist'}</span>
+                        </div>
+                        <Play size={11} fill="currentColor" className="ref-neo-search-play" />
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="ref-neo-search-empty">No matching songs found</div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 2. Amber Gadget Player Box */}
