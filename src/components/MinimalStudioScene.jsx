@@ -344,18 +344,20 @@ export default function MinimalStudioScene({
   });
 
   // Dedicated permanent active visual URL state (persists directly across reloads, cloud sync, and tracks)
+  // Never store a `data_ref:` placeholder as an active visual URL; resolve the real data URL from IndexedDB instead.
   const [activeVisualUrl, setActiveVisualUrl] = useState(() => {
     try {
-      return localStorage.getItem('musicly_active_studio_bg_url') || null;
+      const saved = localStorage.getItem('musicly_active_studio_bg_url');
+      if (saved && !saved.startsWith('data_ref:')) return saved;
     } catch {}
     return null;
   });
 
-  // Ensure active visual is also loaded from IndexedDB on startup (handles large data URLs)
+  // Ensure active visual is also loaded from IndexedDB on startup (handles large data/video URLs)
   useEffect(() => {
     getActiveStudioVisual().then((savedUrl) => {
-      if (savedUrl) {
-        setActiveVisualUrl((prev) => prev || savedUrl);
+      if (savedUrl && !savedUrl.startsWith('data_ref:')) {
+        setActiveVisualUrl((prev) => (!prev || prev.startsWith('data_ref:')) ? savedUrl : prev);
       }
     }).catch(() => {});
   }, []);
@@ -418,7 +420,7 @@ export default function MinimalStudioScene({
           try {
             const activeUrl = localStorage.getItem('musicly_active_studio_bg_url');
             if (activeUrl && !activeUrl.startsWith('data_ref:')) {
-              setActiveVisualUrl((prev) => prev || activeUrl);
+              setActiveVisualUrl((prev) => (!prev || prev.startsWith('data_ref:')) ? activeUrl : prev);
               const foundIdx = deduped.findIndex(item => {
                 const u = typeof item === 'string' ? item : (item?.url || '');
                 return u === activeUrl;
@@ -429,8 +431,18 @@ export default function MinimalStudioScene({
               }
             }
             const savedIdx = localStorage.getItem('musicly_studio_bg_index');
-            if (savedIdx !== null && isMounted) {
-              setMediaPhotoIndex(parseInt(savedIdx, 10) || 0);
+            const parsedIdx = activeUrl?.startsWith('data_ref:')
+              ? (parseInt(activeUrl.split(':')[1], 10) || 0)
+              : (savedIdx !== null ? (parseInt(savedIdx, 10) || 0) : 0);
+            if (isMounted) {
+              setMediaPhotoIndex(parsedIdx);
+              if (activeUrl?.startsWith('data_ref:') && deduped[parsedIdx]) {
+                const resolvedItem = deduped[parsedIdx];
+                const resolvedUrl = typeof resolvedItem === 'string' ? resolvedItem : (resolvedItem?.url || '');
+                if (resolvedUrl && !resolvedUrl.startsWith('data_ref:')) {
+                  setActiveVisualUrl((prev) => (!prev || prev.startsWith('data_ref:')) ? resolvedUrl : prev);
+                }
+              }
             }
           } catch (e) {}
         }
@@ -471,14 +483,14 @@ export default function MinimalStudioScene({
   }, [activeVisualUrl]);
 
   const currentStudioBgUrl = useMemo(() => {
-    // 1. If an active studio visual URL is chosen, it is 100% PERMANENTLY LOCKED
-    if (activeVisualUrl) {
+    // 1. If an active studio visual URL is chosen (and not a data_ref placeholder), use it
+    if (activeVisualUrl && !activeVisualUrl.startsWith('data_ref:')) {
       return activeVisualUrl;
     }
 
     try {
       const activeSavedUrl = localStorage.getItem('musicly_active_studio_bg_url');
-      if (activeSavedUrl) return activeSavedUrl;
+      if (activeSavedUrl && !activeSavedUrl.startsWith('data_ref:')) return activeSavedUrl;
     } catch {}
 
     // 2. Otherwise use the safe index in studioBackgrounds
