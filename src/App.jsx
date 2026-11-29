@@ -2940,10 +2940,7 @@ export default function App() {
       return [posterTrack, ...prev];
     });
 
-    // Switch and immediately play the song
-    if (trackGenre !== 'Lo-Fi' && trackGenre !== selectedGenre) {
-      setSelectedGenre(trackGenre);
-    }
+    // Play the poster track immediately without hijacking the active 'All' home genre/backdrop
     setCurrentTime(0);
     currentTimeRef.current = 0;
     setDuration(posterTrack.duration);

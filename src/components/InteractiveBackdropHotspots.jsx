@@ -164,14 +164,13 @@ export default function InteractiveBackdropHotspots({
   const customHotspots = Array.isArray(currentScene?.interactiveHotspots) ? currentScene.interactiveHotspots : [];
   const hasCustomHotspots = customHotspots.length > 0;
 
-  // The cozy bedroom wall posters (Coldplay, Radiohead, Oasis) and room elements belong exclusively
-  // to the Cozy Bedroom backdrop (which is active when the 'All' genre is selected).
-  // They should NOT appear on hover when switching to other genres (e.g. Indie, Retro, Lo-Fi, Peace).
+  // The cozy bedroom wall posters (Coldplay, Radiohead, Oasis) and room elements belong to
+  // the Cozy Bedroom backdrop. Whenever the Cozy Bedroom backdrop is active in the cozy_bedroom
+  // scene, keep the hotspots active even if a poster track plays from another genre.
   const isBackdropCozyBedroom = Boolean(
     activeBackdrop && (activeBackdrop.includes('cozy_bedroom') || activeBackdrop.includes('cozy-bedroom'))
   );
-  const isGenreAll = !selectedGenre || String(selectedGenre).toLowerCase() === 'all';
-  const isCozyBedroom = (currentScene?.id === 'cozy_bedroom' || !currentScene?.id) && isBackdropCozyBedroom && isGenreAll;
+  const isCozyBedroom = (currentScene?.id === 'cozy_bedroom' || !currentScene?.id) && isBackdropCozyBedroom;
 
   const handleDynamicSpotClick = (e, spot) => {
     e.stopPropagation();
