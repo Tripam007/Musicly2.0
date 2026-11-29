@@ -3246,6 +3246,7 @@ export default function App() {
         <MinimalStudioScene
           currentScene={currentScene}
           allTracks={allTracks}
+          activePlaylist={activePlaylist}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
           currentTime={currentTime}

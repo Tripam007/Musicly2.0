@@ -250,6 +250,7 @@ function EdgeVolumeSlider({ volume = 0.85, onVolumeChange, accentColor = '#f4a00
 export default function MinimalStudioScene({
   currentScene,
   allTracks = [],
+  activePlaylist = [],
   currentTrack,
   isPlaying,
   currentTime = 0,
@@ -1626,17 +1627,29 @@ export default function MinimalStudioScene({
         }
       } catch (e) {}
     }
+    if (activePlaylist && activePlaylist.length > 0) {
+      return activePlaylist;
+    }
     return (allTracks || []).filter(t => !t?.isCustom || !!t?.isPublic);
-  }, [playSource, mineTracks, activePlayingPlaylistId, favorites, allTracks, publicPlaylists, userPlaylists]);
+  }, [playSource, mineTracks, activePlayingPlaylistId, favorites, allTracks, activePlaylist, publicPlaylists, userPlaylists]);
 
-  // Next track preview respecting active source ('own' Mine Playlist vs 'musicly')
+  // Next track preview matching actual upcoming playback queue (customQueue -> activeSongPool)
   const nextTrack = useMemo(() => {
+    if (playSource !== 'own' && Array.isArray(customQueue) && customQueue.length > 0) {
+      let filteredQueue = customQueue;
+      if (selectedLanguages && selectedLanguages.length > 0) {
+        filteredQueue = filteredQueue.filter(t => isTrackInLanguages(t.language, selectedLanguages));
+      }
+      if (filteredQueue.length > 0) {
+        return filteredQueue[0];
+      }
+    }
     if (!activeSongPool || activeSongPool.length <= 1) return null;
     const currentIndex = activeSongPool.findIndex(t => t.id === activeTrack?.id);
     if (currentIndex === -1) return activeSongPool[0];
     const nextIdx = (currentIndex + 1) % activeSongPool.length;
     return activeSongPool[nextIdx];
-  }, [activeSongPool, activeTrack?.id]);
+  }, [playSource, customQueue, selectedLanguages, activeSongPool, activeTrack?.id]);
 
   // Previous track preview respecting active source ('own' Mine Playlist vs 'musicly')
   const prevTrack = useMemo(() => {
