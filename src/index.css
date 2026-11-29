@@ -21891,11 +21891,20 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 .ref-genre-counter-pill {
   font-size: 0.65rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.08);
+  color: color-mix(in srgb, var(--ref-s5, #ffffff) 82%, var(--ref-accent, #f4a000) 18%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ref-s2, #27272a) 84%, rgba(255, 255, 255, 0.08)) 0%,
+    color-mix(in srgb, var(--ref-s1, #18181b) 92%, #000000) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--ref-accent, #f4a000) 28%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--ref-s5, #ffffff) 12%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.35);
   padding: 1px 7px;
   border-radius: 10px;
   letter-spacing: 0.04em;
+  transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .ref-media-title {
@@ -21912,27 +21921,34 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 }
 
 .ref-media-arrows button {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ref-s2, #27272a) 82%, rgba(255, 255, 255, 0.08)) 0%,
+    color-mix(in srgb, var(--ref-s1, #18181b) 92%, #000000) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--ref-accent, #f4a000) 32%, rgba(255, 255, 255, 0.15));
+  color: color-mix(in srgb, var(--ref-s5, #ffffff) 86%, var(--ref-accent, #f4a000) 14%);
   font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease, background 0.4s ease, border-color 0.4s ease, color 0.4s ease;
   padding: 3px 8px;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    3px 3px 8px color-mix(in srgb, var(--ref-s0, #09090b) 82%, #000000),
+    -2px -2px 6px color-mix(in srgb, var(--ref-s4, #a1a1aa) 14%, transparent),
+    inset 0 1px 1px color-mix(in srgb, var(--ref-s5, #ffffff) 12%, transparent);
 }
 
 .ref-media-arrows button:hover {
   transform: scale(1.12);
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  background: var(--ref-blend-btn, var(--ref-accent, #f4a000));
+  border-color: var(--ref-accent-light, #ffffff);
+  color: var(--ref-s0, #09090b);
+  box-shadow: 0 4px 14px rgba(var(--ref-accent-rgb, 244, 160, 0), 0.45);
 }
 
 .ref-genre-glass-capsule {
