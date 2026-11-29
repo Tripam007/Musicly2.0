@@ -1089,13 +1089,57 @@ export default function App() {
   // Shuffle Tracking: Ensure played songs are never repeated in shuffle mode until all songs in playlist have been played
   const playedShuffleTrackIdsRef = useRef(new Set());
   const shuffleHistoryRef = useRef([]);
+  const isNavigatingPrevRef = useRef(false);
+  const [upcomingShuffleTrackId, setUpcomingShuffleTrackId] = useState(null);
+  const upcomingShuffleTrackIdRef = useRef(null);
+  const [prevHistoryTrackId, setPrevHistoryTrackId] = useState(null);
 
-  // Sync shuffle history when current track changes
+  const pickNextShuffleCandidate = useCallback((list, currentId) => {
+    if (!Array.isArray(list) || list.length === 0) return null;
+    if (list.length === 1) return list[0];
+    const unplayed = list.filter(t => t.id !== currentId && !playedShuffleTrackIdsRef.current.has(t.id));
+    if (unplayed.length > 0) {
+      return unplayed[Math.floor(Math.random() * unplayed.length)];
+    }
+    const fresh = list.filter(t => t.id !== currentId);
+    return fresh.length > 0 ? fresh[Math.floor(Math.random() * fresh.length)] : list[0];
+  }, []);
+
+  // Sync shuffle history & pre-roll the next upcoming shuffle song whenever track/playlist/shuffle changes
   useEffect(() => {
     if (currentTrackId) {
       playedShuffleTrackIdsRef.current.add(currentTrackId);
     }
-  }, [currentTrackId]);
+    if (!isShuffle) {
+      upcomingShuffleTrackIdRef.current = null;
+      setUpcomingShuffleTrackId(null);
+      setPrevHistoryTrackId(null);
+      isNavigatingPrevRef.current = false;
+      return;
+    }
+
+    if (currentTrackId) {
+      if (!isNavigatingPrevRef.current) {
+        const hist = shuffleHistoryRef.current;
+        if (hist[hist.length - 1] !== currentTrackId) {
+          hist.push(currentTrackId);
+        }
+      }
+      isNavigatingPrevRef.current = false;
+    }
+
+    const hist = shuffleHistoryRef.current;
+    setPrevHistoryTrackId(hist.length > 1 ? hist[hist.length - 2] : null);
+
+    const existingId = upcomingShuffleTrackIdRef.current;
+    const isExistingValid = existingId && existingId !== currentTrackId && activePlaylist.some(t => t.id === existingId);
+    if (!isExistingValid) {
+      const nextCand = pickNextShuffleCandidate(activePlaylist, currentTrackId);
+      const nextId = nextCand?.id || null;
+      upcomingShuffleTrackIdRef.current = nextId;
+      setUpcomingShuffleTrackId(nextId);
+    }
+  }, [currentTrackId, isShuffle, activePlaylist, pickNextShuffleCandidate]);
 
   // When playing any playlist, keep the Cozy Bedroom Studio background image (/assets/images/cozy_bedroom.jpg).
   // Do not dynamically swap the backdrop to other scenes (country, ghazals, etc.) when any playlist is played.
@@ -1465,26 +1509,45 @@ export default function App() {
     let nextTrack;
     if (shuffle) {
       const currentId = track?.id;
-      // Filter out current track and any track that has already played in this shuffle cycle
-      const unplayedCandidates = list.filter(t => t.id !== currentId && !playedShuffleTrackIdsRef.current.has(t.id));
-
-      if (unplayedCandidates.length > 0) {
-        nextTrack = unplayedCandidates[Math.floor(Math.random() * unplayedCandidates.length)];
-      } else {
-        // All songs in the playlist have been played! Reset pool and start a new shuffle cycle
-        playedShuffleTrackIdsRef.current.clear();
-        if (currentId) {
-          playedShuffleTrackIdsRef.current.add(currentId);
-        }
-        const freshCandidates = list.filter(t => t.id !== currentId);
-        nextTrack = freshCandidates.length > 0
-          ? freshCandidates[Math.floor(Math.random() * freshCandidates.length)]
-          : list[0];
+      const preRolledId = upcomingShuffleTrackIdRef.current;
+      if (preRolledId && preRolledId !== currentId) {
+        nextTrack = list.find(t => t.id === preRolledId);
       }
+
+      if (!nextTrack) {
+        // Filter out current track and any track that has already played in this shuffle cycle
+        const unplayedCandidates = list.filter(t => t.id !== currentId && !playedShuffleTrackIdsRef.current.has(t.id));
+
+        if (unplayedCandidates.length > 0) {
+          nextTrack = unplayedCandidates[Math.floor(Math.random() * unplayedCandidates.length)];
+        } else {
+          // All songs in the playlist have been played! Reset pool and start a new shuffle cycle
+          playedShuffleTrackIdsRef.current.clear();
+          if (currentId) {
+            playedShuffleTrackIdsRef.current.add(currentId);
+          }
+          const freshCandidates = list.filter(t => t.id !== currentId);
+          nextTrack = freshCandidates.length > 0
+            ? freshCandidates[Math.floor(Math.random() * freshCandidates.length)]
+            : list[0];
+        }
+      } else {
+        // Check if we exhausted the unplayed pool and need to reset for the next cycle
+        const remainingUnplayed = list.filter(t => t.id !== currentId && t.id !== nextTrack.id && !playedShuffleTrackIdsRef.current.has(t.id));
+        if (remainingUnplayed.length === 0) {
+          playedShuffleTrackIdsRef.current.clear();
+        }
+      }
+
+      // Clear pre-rolled ID so the next track effect rolls the following song
+      upcomingShuffleTrackIdRef.current = null;
 
       if (nextTrack) {
         playedShuffleTrackIdsRef.current.add(nextTrack.id);
-        shuffleHistoryRef.current.push(nextTrack.id);
+        const hist = shuffleHistoryRef.current;
+        if (hist[hist.length - 1] !== nextTrack.id) {
+          hist.push(nextTrack.id);
+        }
       }
     } else {
       const currentIdxInActive = list.findIndex(t => t.id === track?.id);
@@ -1573,6 +1636,7 @@ export default function App() {
       shuffleHistoryRef.current.pop(); // remove current song
       const prevId = shuffleHistoryRef.current[shuffleHistoryRef.current.length - 1];
       prevTrack = list.find(t => t.id === prevId);
+      isNavigatingPrevRef.current = true;
     }
 
     if (!prevTrack) {
@@ -1592,6 +1656,37 @@ export default function App() {
       setIsPlaying(true);
     }
   };
+
+  // Exact previews of the next and previous tracks that handleNextTrack / handlePrevTrack will play
+  const upcomingNextTrack = useMemo(() => {
+    if (Array.isArray(customQueue) && customQueue.length > 0) {
+      let filteredQueue = customQueue;
+      if (selectedLanguages && selectedLanguages.length > 0) {
+        filteredQueue = filteredQueue.filter(t => isTrackInLanguages(t.language, selectedLanguages));
+      }
+      if (filteredQueue.length > 0) return filteredQueue[0];
+    }
+    if (activePlayingPlaylistId) return null;
+    if (!Array.isArray(activePlaylist) || activePlaylist.length === 0) return null;
+    if (isShuffle && upcomingShuffleTrackId) {
+      const match = activePlaylist.find(t => t.id === upcomingShuffleTrackId);
+      if (match) return match;
+    }
+    const idx = activePlaylist.findIndex(t => t.id === currentTrackId);
+    if (idx === -1) return activePlaylist[0];
+    return activePlaylist[(idx + 1) % activePlaylist.length];
+  }, [customQueue, selectedLanguages, activePlayingPlaylistId, activePlaylist, isShuffle, upcomingShuffleTrackId, currentTrackId]);
+
+  const upcomingPrevTrack = useMemo(() => {
+    if (!Array.isArray(activePlaylist) || activePlaylist.length === 0) return null;
+    if (isShuffle && prevHistoryTrackId) {
+      const match = activePlaylist.find(t => t.id === prevHistoryTrackId);
+      if (match) return match;
+    }
+    const idx = activePlaylist.findIndex(t => t.id === currentTrackId);
+    if (idx === -1) return activePlaylist[activePlaylist.length - 1];
+    return activePlaylist[idx === 0 ? activePlaylist.length - 1 : idx - 1];
+  }, [activePlaylist, isShuffle, prevHistoryTrackId, currentTrackId]);
 
   const handleToggleRepeat = () => {
     setRepeatMode(prev => {
@@ -3247,6 +3342,8 @@ export default function App() {
           currentScene={currentScene}
           allTracks={allTracks}
           activePlaylist={activePlaylist}
+          upcomingNextTrack={upcomingNextTrack}
+          upcomingPrevTrack={upcomingPrevTrack}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
           currentTime={currentTime}

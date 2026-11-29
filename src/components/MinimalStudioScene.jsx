@@ -251,6 +251,8 @@ export default function MinimalStudioScene({
   currentScene,
   allTracks = [],
   activePlaylist = [],
+  upcomingNextTrack = null,
+  upcomingPrevTrack = null,
   currentTrack,
   isPlaying,
   currentTime = 0,
@@ -1645,8 +1647,11 @@ export default function MinimalStudioScene({
     return (allTracks || []).filter(t => !t?.isCustom || !!t?.isPublic);
   }, [playSource, mineTracks, activePlayingPlaylistId, favorites, allTracks, activePlaylist, publicPlaylists, userPlaylists]);
 
-  // Next track preview matching actual upcoming playback queue (customQueue -> activeSongPool)
+  // Next track preview matching actual upcoming playback (App.jsx shuffle/queue or Mine Playlist)
   const nextTrack = useMemo(() => {
+    if (playSource !== 'own' && upcomingNextTrack) {
+      return upcomingNextTrack;
+    }
     if (playSource !== 'own' && Array.isArray(customQueue) && customQueue.length > 0) {
       let filteredQueue = customQueue;
       if (selectedLanguages && selectedLanguages.length > 0) {
@@ -1661,16 +1666,19 @@ export default function MinimalStudioScene({
     if (currentIndex === -1) return activeSongPool[0];
     const nextIdx = (currentIndex + 1) % activeSongPool.length;
     return activeSongPool[nextIdx];
-  }, [playSource, customQueue, selectedLanguages, activeSongPool, activeTrack?.id]);
+  }, [playSource, upcomingNextTrack, customQueue, selectedLanguages, activeSongPool, activeTrack?.id]);
 
-  // Previous track preview respecting active source ('own' Mine Playlist vs 'musicly')
+  // Previous track preview matching actual previous playback (App.jsx shuffle history or Mine Playlist)
   const prevTrack = useMemo(() => {
+    if (playSource !== 'own' && upcomingPrevTrack) {
+      return upcomingPrevTrack;
+    }
     if (!activeSongPool || activeSongPool.length <= 1) return null;
     const currentIndex = activeSongPool.findIndex(t => t.id === activeTrack?.id);
     if (currentIndex === -1) return activeSongPool[activeSongPool.length - 1];
     const prevIdx = (currentIndex - 1 + activeSongPool.length) % activeSongPool.length;
     return activeSongPool[prevIdx];
-  }, [activeSongPool, activeTrack?.id]);
+  }, [playSource, upcomingPrevTrack, activeSongPool, activeTrack?.id]);
 
   // Media gallery photos (greesel_clean_portrait.jpg is the crystal-clear focused central visual)
   const mediaPhotos = useMemo(() => {
