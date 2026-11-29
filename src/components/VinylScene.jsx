@@ -1815,18 +1815,26 @@ export default function VinylScene({
         <div
           className="vinyl-brand-group"
           onClick={(e) => {
-            // Explicitly do nothing on single click (not even take to the home page)
             e.preventDefault();
             e.stopPropagation();
+            if (e.detail === 1) {
+              setTimeout(() => {
+                if (onClose && !window.__vinylBrandDblClicked) {
+                  onClose();
+                }
+                window.__vinylBrandDblClicked = false;
+              }, 220);
+            }
           }}
           onDoubleClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            window.__vinylBrandDblClicked = true;
             if (onOpenAboutUs) {
               onOpenAboutUs();
             }
           }}
-          title="Musicly — Double-click to open About Us"
+          title="Click to return Home • Double-click to open About Us"
         >
           <div className="vinyl-brand-logo-mark">
             <Disc size={16} />
