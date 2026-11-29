@@ -23,40 +23,40 @@ export const EQ_PRESETS = [
     id: 'bass_boost',
     name: 'Bass Boost',
     desc: 'Deep sub-bass impact & heavy low-end body',
-    bands: { bass: 8, lowMid: 5, mid: 0, highMid: 1, treble: 2 }
+    bands: { bass: 11, lowMid: 6, mid: -2, highMid: 0, treble: 2 }
   },
   {
     id: 'lofi',
     name: 'Lo-Fi Warmth',
     desc: 'Cozy tape warmth with rolled-off highs',
-    bands: { bass: 6, lowMid: 4, mid: 1, highMid: -3, treble: -6 }
+    bands: { bass: 7, lowMid: 5, mid: 1, highMid: -6, treble: -11 }
   },
   {
     id: 'vocal',
     name: 'Vocal Clarity',
     desc: 'Clean vocal intelligibility & reduced rumble',
-    bands: { bass: -4, lowMid: -1, mid: 5, highMid: 6, treble: 3 }
+    bands: { bass: -8, lowMid: -4, mid: 7, highMid: 9, treble: 5 }
   },
   {
     id: 'electronic',
     name: 'Electronic / Synth',
     desc: 'Punchy kick, scooped mids & crisp treble',
-    bands: { bass: 7, lowMid: 2, mid: -2, highMid: 4, treble: 7 }
+    bands: { bass: 10, lowMid: 1, mid: -5, highMid: 6, treble: 10 }
   },
   {
     id: 'chill',
     name: 'Chill Acoustic',
-    desc: 'Natural warmth & soothing acoustic sparkle',
-    bands: { bass: 3, lowMid: 2, mid: 3, highMid: 2, treble: 1 }
+    desc: 'Natural warmth & soothing acoustic body',
+    bands: { bass: 4, lowMid: 4, mid: 4, highMid: 2, treble: -3 }
   }
 ];
 
 export const EQ_BANDS_INFO = [
-  { key: 'bass', label: 'Bass', freq: '120 Hz', sublabel: 'Sub & Punch', type: 'lowshelf' },
-  { key: 'lowMid', label: 'Low-Mid', freq: '400 Hz', sublabel: 'Warmth & Body', type: 'peaking' },
-  { key: 'mid', label: 'Mid-Range', freq: '1.2 kHz', sublabel: 'Vocals & Lead', type: 'peaking' },
-  { key: 'highMid', label: 'High-Mid', freq: '3.6 kHz', sublabel: 'Presence & Bite', type: 'peaking' },
-  { key: 'treble', label: 'Treble', freq: '8.5 kHz', sublabel: 'Air & Sparkle', type: 'highshelf' }
+  { key: 'bass', label: 'Bass', freq: '160 Hz', sublabel: 'Sub & Punch', type: 'lowshelf' },
+  { key: 'lowMid', label: 'Low-Mid', freq: '380 Hz', sublabel: 'Warmth & Body', type: 'peaking' },
+  { key: 'mid', label: 'Mid-Range', freq: '1.1 kHz', sublabel: 'Vocals & Lead', type: 'peaking' },
+  { key: 'highMid', label: 'High-Mid', freq: '3.2 kHz', sublabel: 'Presence & Bite', type: 'peaking' },
+  { key: 'treble', label: 'Treble', freq: '6.5 kHz', sublabel: 'Air & Sparkle', type: 'highshelf' }
 ];
 
 const DEFAULT_EQ_STATE = {
@@ -136,36 +136,45 @@ class AudioEqualizerManager {
       // Create filter chain with musical, audibly distinct curves
       this.nodes.bass = this.ctx.createBiquadFilter();
       this.nodes.bass.type = 'lowshelf';
-      this.nodes.bass.frequency.value = 120;
+      this.nodes.bass.frequency.value = 160;
 
       this.nodes.lowMid = this.ctx.createBiquadFilter();
       this.nodes.lowMid.type = 'peaking';
-      this.nodes.lowMid.frequency.value = 400;
-      this.nodes.lowMid.Q.value = 0.8;
+      this.nodes.lowMid.frequency.value = 380;
+      this.nodes.lowMid.Q.value = 0.7;
 
       this.nodes.mid = this.ctx.createBiquadFilter();
       this.nodes.mid.type = 'peaking';
-      this.nodes.mid.frequency.value = 1200;
-      this.nodes.mid.Q.value = 0.8;
+      this.nodes.mid.frequency.value = 1100;
+      this.nodes.mid.Q.value = 0.75;
 
       this.nodes.highMid = this.ctx.createBiquadFilter();
       this.nodes.highMid.type = 'peaking';
-      this.nodes.highMid.frequency.value = 3600;
-      this.nodes.highMid.Q.value = 0.8;
+      this.nodes.highMid.frequency.value = 3200;
+      this.nodes.highMid.Q.value = 0.75;
 
       this.nodes.treble = this.ctx.createBiquadFilter();
       this.nodes.treble.type = 'highshelf';
-      this.nodes.treble.frequency.value = 8500;
+      this.nodes.treble.frequency.value = 6500;
+
+      // Soft dynamics compressor prevents clipping on +11/+12 dB boosts while preserving punch
+      this.nodes.compressor = this.ctx.createDynamicsCompressor();
+      this.nodes.compressor.threshold.value = -6;
+      this.nodes.compressor.knee.value = 18;
+      this.nodes.compressor.ratio.value = 3.5;
+      this.nodes.compressor.attack.value = 0.004;
+      this.nodes.compressor.release.value = 0.15;
 
       this.nodes.gain = this.ctx.createGain();
       this.nodes.gain.gain.value = 1.0;
 
-      // Connect: bass -> lowMid -> mid -> highMid -> treble -> gain -> destination
+      // Connect: bass -> lowMid -> mid -> highMid -> treble -> compressor -> gain -> destination
       this.nodes.bass.connect(this.nodes.lowMid);
       this.nodes.lowMid.connect(this.nodes.mid);
       this.nodes.mid.connect(this.nodes.highMid);
       this.nodes.highMid.connect(this.nodes.treble);
-      this.nodes.treble.connect(this.nodes.gain);
+      this.nodes.treble.connect(this.nodes.compressor);
+      this.nodes.compressor.connect(this.nodes.gain);
       this.nodes.gain.connect(this.ctx.destination);
 
       // Apply initial gains
@@ -198,15 +207,15 @@ class AudioEqualizerManager {
     this.resume();
     if (!this.ctx || !this.nodes.bass) return;
     const isBypassed = !this.state.enabled;
+    const now = this.ctx.currentTime;
 
     EQ_BANDS_INFO.forEach(band => {
       const node = this.nodes[band.key];
       if (node && node.gain) {
         const gainVal = isBypassed ? 0 : (this.state.bands[band.key] || 0);
         try {
-          node.gain.cancelScheduledValues(0);
-          node.gain.setValueAtTime(gainVal, this.ctx.currentTime);
-          node.gain.value = gainVal;
+          node.gain.cancelScheduledValues(now);
+          node.gain.setTargetAtTime(gainVal, now, 0.025);
         } catch (e) {
           node.gain.value = gainVal;
         }

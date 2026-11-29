@@ -33,6 +33,7 @@ import {
   DATA_USAGE_OPTIONS
 } from '../utils/streamingSettings';
 import { playTactileClickSound } from '../utils/audioSynth';
+import audioEngine from '../utils/audioEngine';
 import '../styles/audioSettingsModal.css';
 
 export default function AudioSettingsModal({
@@ -76,24 +77,38 @@ export default function AudioSettingsModal({
 
   if (!isOpen) return null;
 
-  // Handlers for EQ
+  // Handlers for EQ (ensure live Web Audio graph is attached and resumed on every user gesture)
+  const ensureLiveEqGraph = () => {
+    try {
+      if (audioEngine?.audio) {
+        audioEqualizer.attachMediaElement(audioEngine.audio);
+      }
+      audioEqualizer.resume();
+    } catch {}
+  };
+
   const handleBandChange = (bandKey, value) => {
+    ensureLiveEqGraph();
     audioEqualizer.setBandGain(bandKey, parseFloat(value));
   };
 
   const handlePresetSelect = (presetId) => {
+    ensureLiveEqGraph();
     audioEqualizer.applyPreset(presetId);
   };
 
   const handleToggleEq = () => {
+    ensureLiveEqGraph();
     audioEqualizer.setEqualizerEnabled(!eqState.enabled);
   };
 
   const handleResetFlat = () => {
+    ensureLiveEqGraph();
     audioEqualizer.resetToFlat();
   };
 
   const handleResetSingleBand = (bandKey) => {
+    ensureLiveEqGraph();
     audioEqualizer.resetBand(bandKey);
   };
 
