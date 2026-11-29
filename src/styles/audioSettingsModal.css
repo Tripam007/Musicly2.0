@@ -87,7 +87,8 @@
 .audio-settings-subtitle {
   margin: 2px 0 0;
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: #0f172a;
+  font-weight: 500;
 }
 
 .audio-settings-close-btn {
@@ -130,7 +131,7 @@
   border-radius: 10px;
   background: transparent;
   border: 1px solid transparent;
-  color: #94a3b8;
+  color: #0f172a;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
@@ -204,7 +205,8 @@
 
 .eq-master-state-text {
   font-size: 0.76rem;
-  color: #94a3b8;
+  color: #0f172a;
+  font-weight: 500;
 }
 
 /* Neutral Hardware Toggle Switch */
@@ -274,7 +276,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
+  color: #0f172a;
+  font-weight: 700;
 }
 
 .eq-presets-scroll {
@@ -380,17 +383,18 @@
 
 .eq-band-freq-tag {
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.14);
+  color: #090d16;
+  border: 1px solid rgba(15, 23, 42, 0.12);
 }
 
 .eq-band-sublabel {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: #0f172a;
+  font-weight: 500;
   margin-top: 1px;
 }
 
@@ -411,14 +415,14 @@
 
 .eq-guide-mark {
   font-size: 0.65rem;
-  font-weight: 500;
-  color: #64748b;
+  font-weight: 600;
+  color: #0f172a;
   letter-spacing: 0.02em;
 }
 
 .eq-guide-mark.mark-center {
-  color: #94a3b8;
-  font-weight: 600;
+  color: #090d16;
+  font-weight: 700;
 }
 
 .eq-slider-bar-inner {
@@ -536,9 +540,10 @@
 }
 
 .eq-db-badge.db-flat {
-  color: #64748b;
-  background: rgba(255, 255, 255, 0.025);
-  border-color: rgba(255, 255, 255, 0.05);
+  color: #090d16;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 .eq-db-badge.db-boost {
@@ -560,10 +565,11 @@
   gap: 8px;
   padding: 9px 14px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 0.74rem;
-  color: #94a3b8;
+  color: #0f172a;
+  font-weight: 500;
   line-height: 1.4;
 }
 
