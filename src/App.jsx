@@ -3684,6 +3684,8 @@ export default function App() {
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
+        user={user}
+        onLogout={handleLogout}
         onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
         backdropImage={backdropImage}
         onUserLogin={(loggedInUser) => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { 
   X, 
   LogIn, 
+  LogOut,
   UserPlus, 
   Mail, 
   Lock, 
@@ -23,6 +24,8 @@ import LiquidGlassCanvas from './LiquidGlassCanvas';
 export default function AuthModal({
   isOpen,
   onClose,
+  user = null,
+  onLogout,
   onUserLogin,
   onOpenCoffeeModal,
   backdropImage = '/assets/images/ghazals_bg.png'
@@ -161,13 +164,77 @@ export default function AuthModal({
             </button>
           </div>
 
+          {user && !user.isAnonymous && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                padding: '10px 14px',
+                marginBottom: '14px',
+                borderRadius: '16px',
+                background: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.22)'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                  />
+                ) : (
+                  <User size={20} style={{ color: '#ffb703', flexShrink: 0 }} />
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {user.displayName || user.email || 'Signed In'}
+                  </div>
+                  {user.email && (
+                    <div style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.72)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {user.email}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button
+                id="btn-auth-logout"
+                type="button"
+                onClick={async () => {
+                  playClickSound('normal');
+                  if (onLogout) await onLogout();
+                  onClose();
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 13px',
+                  borderRadius: '999px',
+                  background: 'rgba(239, 68, 68, 0.22)',
+                  border: '1px solid rgba(248, 113, 113, 0.5)',
+                  color: '#fecaca',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+                title="Sign out of your Musicly account"
+              >
+                <LogOut size={14} /> Sign Out
+              </button>
+            </div>
+          )}
+
           {/* Tab Switcher */}
           <div className="auth-tab-switch liquid-glass-pill-container">
             <button 
               className={`auth-tab liquid-glass-pill-tab ${tab === 'login' ? 'active' : ''}`}
               onClick={() => { playClickSound('normal'); setTab('login'); setError(''); }}
             >
-              <LogIn size={15} /> Sign In
+              <LogIn size={15} /> Log In
             </button>
             <button 
               className={`auth-tab liquid-glass-pill-tab ${tab === 'signup' ? 'active' : ''}`}
@@ -258,11 +325,11 @@ export default function AuthModal({
             </div>
 
             <button id="btn-submit-auth" type="submit" className="auth-submit-btn liquid-glass-submit-btn" disabled={loading}>
-              {loading ? 'Connecting...' : tab === 'login' ? 'Sign In' : 'Create Account'}
+              {loading ? 'Connecting...' : tab === 'login' ? 'Log In' : 'Create Account'}
             </button>
           </form>
 
-          <div className="auth-coffee-footer">
+          <div className="auth-coffee-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button 
               type="button" 
               className="auth-coffee-link liquid-glass-coffee-pill"
@@ -274,6 +341,24 @@ export default function AuthModal({
             >
               <span>☕</span> Buy me a coffee
             </button>
+            {user && !user.isAnonymous && onLogout && (
+              <button
+                type="button"
+                className="auth-coffee-link liquid-glass-coffee-pill"
+                onClick={async () => {
+                  playClickSound('normal');
+                  await onLogout();
+                  onClose();
+                }}
+                style={{
+                  borderColor: 'rgba(248, 113, 113, 0.45)',
+                  color: '#fecaca'
+                }}
+                title="Log out of Musicly"
+              >
+                <LogOut size={14} /> Log Out
+              </button>
+            )}
           </div>
         </div>
       </div>
