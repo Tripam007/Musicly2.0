@@ -336,6 +336,19 @@ function ChooseYourVibeScene({
     };
   }, []);
 
+  // Safety net: force-reset stuck transition state after 2 seconds
+  useEffect(() => {
+    if (transitionState === 'idle') return;
+    const safetyTimer = setTimeout(() => {
+      if (transitionStateRef.current !== 'idle') {
+        setTransitionState('idle');
+        setClickedVibeId(null);
+        centerRetryCountRef.current = 0;
+      }
+    }, 2000);
+    return () => clearTimeout(safetyTimer);
+  }, [transitionState]);
+
   // Filter tracks belonging to the selected section/genre, source (Musicly vs My Library), selected language, and search query
   const vibeSongs = useMemo(() => {
     if (!selectedVibe || !Array.isArray(tracks)) return [];
@@ -479,6 +492,8 @@ function ChooseYourVibeScene({
   const idleTimerRef = useRef(null);
   const isManualInteractingRef = useRef(false);
   const centerCurrentSongRef = useRef(null);
+  const centerRetryCountRef = useRef(0);
+  const CENTER_MAX_RETRIES = 5; // Prevent infinite retry loops
 
   // Clean up idle timer on unmount
   useEffect(() => {
@@ -572,6 +587,9 @@ function ChooseYourVibeScene({
     transitionTimerRef.current = setTimeout(() => {
       setViewMode('vibes');
       setTransitionState('idle');
+      // Clear any pending centerCurrentSong retry timers
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      centerRetryCountRef.current = 0;
     }, 550);
     // User returned to vibes view; if they don't choose another one in 5s, take back to current song
     scheduleReturnToCurrentSong();
@@ -582,10 +600,20 @@ function ChooseYourVibeScene({
     const track = currentTrackRef.current;
     if (!track) return;
     if (transitionStateRef.current !== 'idle') {
+      // Guard against infinite retry loops — give up after max retries
+      if (centerRetryCountRef.current >= CENTER_MAX_RETRIES) {
+        centerRetryCountRef.current = 0;
+        // Force reset stuck transition state to idle
+        setTransitionState('idle');
+        return;
+      }
+      centerRetryCountRef.current += 1;
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       idleTimerRef.current = setTimeout(centerCurrentSong, 300);
       return;
     }
+    // Reset retry counter on successful idle entry
+    centerRetryCountRef.current = 0;
 
     const playingVibeIdx = getVibeIndexForTrack(track);
     const targetVibe = playingVibeIdx !== -1 ? VIBE_ITEMS[playingVibeIdx] : VIBE_ITEMS[2];
@@ -601,6 +629,9 @@ function ChooseYourVibeScene({
         setViewMode('songs');
         setTransitionState('idle');
         setClickedVibeId(null);
+        // Clear any pending centerCurrentSong retry timers to prevent re-triggering
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+        centerRetryCountRef.current = 0;
         const freshSongs = vibeSongsRef.current;
         const freshIdx = getSongIndexForTrack(track, freshSongs);
         if (freshIdx !== -1) {
@@ -861,6 +892,9 @@ function ChooseYourVibeScene({
       setViewMode('songs');
       setTransitionState('idle');
       setClickedVibeId(null);
+      // Clear any pending centerCurrentSong retry timers
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      centerRetryCountRef.current = 0;
     }, 550);
 
     // Exploring another vibe's songs; if nothing played within 5s, return to current song
