@@ -7,6 +7,7 @@ import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storag
 import { broadcastStudioVisual } from './realtimeRelay';
 
 const cloudVisualUrlCache = new Map();
+const pendingCloudUploads = new Map();
 const CHUNK_PREFIX = 'firestore_chunk://';
 const CHUNK_SIZE = 520000;
 
@@ -23,52 +24,64 @@ async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
   if (cloudVisualUrlCache.has(cacheKey)) {
     return cloudVisualUrlCache.get(cacheKey);
   }
-
-  const safeId = (preferredId || `visual_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`).replace(/[^a-zA-Z0-9_-]/g, '_');
-
-  // 1. Primary: upload to Firebase Storage for fast HTTPS streaming on all devices
-  if (storage) {
-    try {
-      const mimeMatch = dataUrl.match(/^data:([^;]+);/);
-      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-      const ext = mime.split('/')[1]?.replace('quicktime', 'mov') || 'bin';
-      const fileRef = storageRef(storage, `studio_visuals/${safeId}.${ext}`);
-      await uploadString(fileRef, dataUrl, 'data_url');
-      const downloadUrl = await getDownloadURL(fileRef);
-      if (downloadUrl) {
-        cloudVisualUrlCache.set(cacheKey, downloadUrl);
-        return downloadUrl;
-      }
-    } catch (storageErr) {
-      console.warn('Firebase Storage upload fallback to chunked Firestore:', storageErr?.message || storageErr);
-    }
+  if (pendingCloudUploads.has(cacheKey)) {
+    return pendingCloudUploads.get(cacheKey);
   }
 
-  // 2. Fallback: chunked Firestore documents inside public_settings (permitted by firestore.rules)
-  if (firestore) {
-    try {
-      const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
-      for (let i = 0; i < totalChunks; i++) {
-        const slice = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-        await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${i}`), {
-          data: slice,
-          index: i
+  const uploadPromise = (async () => {
+    const safeId = (preferredId || `visual_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    // 1. Primary: upload to Firebase Storage for fast HTTPS streaming on all devices
+    if (storage) {
+      try {
+        const mimeMatch = dataUrl.match(/^data:([^;]+);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+        const ext = mime.split('/')[1]?.replace('quicktime', 'mov') || 'bin';
+        const fileRef = storageRef(storage, `studio_visuals/${safeId}.${ext}`);
+        await uploadString(fileRef, dataUrl, 'data_url');
+        const downloadUrl = await getDownloadURL(fileRef);
+        if (downloadUrl) {
+          cloudVisualUrlCache.set(cacheKey, downloadUrl);
+          return downloadUrl;
+        }
+      } catch (storageErr) {
+        console.warn('Firebase Storage upload fallback to chunked Firestore:', storageErr?.message || storageErr);
+      }
+    }
+
+    // 2. Fallback: chunked Firestore documents inside public_settings (permitted by firestore.rules)
+    if (firestore) {
+      try {
+        const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+        for (let i = 0; i < totalChunks; i++) {
+          const slice = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+          await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${i}`), {
+            data: slice,
+            index: i
+          });
+        }
+        await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`), {
+          chunkCount: totalChunks,
+          totalLength: dataUrl.length,
+          updatedAt: Date.now()
         });
+        const chunkRefUrl = `${CHUNK_PREFIX}${safeId}`;
+        cloudVisualUrlCache.set(cacheKey, chunkRefUrl);
+        return chunkRefUrl;
+      } catch (chunkErr) {
+        console.warn('Chunked Firestore visual upload notice:', chunkErr);
       }
-      await setDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`), {
-        chunkCount: totalChunks,
-        totalLength: dataUrl.length,
-        updatedAt: Date.now()
-      });
-      const chunkRefUrl = `${CHUNK_PREFIX}${safeId}`;
-      cloudVisualUrlCache.set(cacheKey, chunkRefUrl);
-      return chunkRefUrl;
-    } catch (chunkErr) {
-      console.warn('Chunked Firestore visual upload notice:', chunkErr);
     }
-  }
 
-  return '';
+    return '';
+  })();
+
+  pendingCloudUploads.set(cacheKey, uploadPromise);
+  try {
+    return await uploadPromise;
+  } finally {
+    pendingCloudUploads.delete(cacheKey);
+  }
 }
 
 async function resolveCloudVisualUrl(url) {

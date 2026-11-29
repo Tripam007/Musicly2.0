@@ -460,7 +460,7 @@ export default function MinimalStudioScene({
       if (Array.isArray(backgrounds) && backgrounds.length > 0) {
         const deduped = deduplicateBackgrounds(backgrounds);
         setStudioBackgrounds(deduped);
-        if (activeUrl) {
+        if (activeUrl && !activeUrl.startsWith('data_ref:')) {
           setActiveVisualUrl(activeUrl);
           const foundIdx = deduped.findIndex(b => {
             const u = typeof b === 'string' ? b : (b?.url || '');
@@ -472,7 +472,20 @@ export default function MinimalStudioScene({
           }
         }
       }
-      if (typeof activeIndex === 'number' && !activeVisualUrl) {
+      if (activeUrl && !activeUrl.startsWith('data_ref:')) {
+        setActiveVisualUrl(activeUrl);
+        setStudioBackgrounds((prev) => {
+          const foundIdx = prev.findIndex(b => {
+            const u = typeof b === 'string' ? b : (b?.url || '');
+            return u === activeUrl;
+          });
+          if (foundIdx >= 0) {
+            setMediaPhotoIndex(foundIdx);
+          }
+          return prev;
+        });
+      }
+      if (typeof activeIndex === 'number') {
         setMediaPhotoIndex(activeIndex);
       }
     });
@@ -482,7 +495,7 @@ export default function MinimalStudioScene({
       window.removeEventListener('musicly_studio_bg_updated', reload);
       if (unsubCloud) unsubCloud();
     };
-  }, [activeVisualUrl]);
+  }, []);
 
   const currentStudioBgUrl = useMemo(() => {
     // 1. If an active studio visual URL is chosen (and not a data_ref placeholder), use it
