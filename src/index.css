@@ -2535,21 +2535,18 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 
 .drawer-last-search-popover {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
+  top: calc(100% + 8px);
+  left: 4px;
+  right: 4px;
   z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  padding: 4px 6px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .drawer-last-search-item {
@@ -2560,17 +2557,18 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   gap: 8px;
   background: transparent;
   border: none;
-  padding: 4px 6px;
-  border-radius: 8px;
+  padding: 4px 2px;
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  opacity: 0.9;
+  transition: opacity 0.15s ease;
 }
 
 .drawer-last-search-item:hover {
-  background: rgba(255, 255, 255, 0.1);
+  opacity: 1;
 }
 
 .drawer-last-search-icon {
@@ -2589,24 +2587,34 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  background: rgba(239, 68, 68, 0.16);
-  color: #fecaca;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease;
+  transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .drawer-last-search-del:hover {
-  background: rgba(239, 68, 68, 0.32);
-  transform: scale(1.06);
+  color: #ffffff;
+  transform: scale(1.12);
+}
+
+.playlist-floating-popover > *:not(.drawer-header):not(.drawer-search-wrap) {
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.playlist-floating-popover.has-last-search-open > *:not(.drawer-header):not(.drawer-search-wrap) {
+  filter: blur(8px);
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .app-viewport.bg-is-light .drawer-last-search-popover {
-  background: rgba(255, 255, 255, 0.35);
-  border-color: rgba(15, 23, 42, 0.2);
+  background: transparent;
+  border: none;
 }
 
 .app-viewport.bg-is-light .drawer-last-search-item {
@@ -2615,9 +2623,13 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 }
 
 .app-viewport.bg-is-light .drawer-last-search-del {
-  color: #b91c1c;
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(185, 28, 28, 0.35);
+  color: rgba(9, 13, 22, 0.75);
+  background: transparent;
+  border: none;
+}
+
+.app-viewport.bg-is-light .drawer-last-search-del:hover {
+  color: #090d16;
 }
 
 /* Automatic Dark Text Contrast when a Light/Bright Background is Detected */

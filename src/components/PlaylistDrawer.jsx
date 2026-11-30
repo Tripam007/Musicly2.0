@@ -716,9 +716,11 @@ export default function PlaylistDrawer({
 
   if (!isOpen) return null;
 
+  const showLastSearch = isSearchFocused && !searchQuery.trim() && Boolean(lastSearchedQuery);
+
   return (
     <div 
-      className="playlist-floating-popover" 
+      className={`playlist-floating-popover ${showLastSearch ? 'has-last-search-open' : ''}`} 
       ref={popoverRef}
       onClick={(e) => e.stopPropagation()}
     >
@@ -769,7 +771,7 @@ export default function PlaylistDrawer({
           )}
         </div>
 
-        {isSearchFocused && !searchQuery.trim() && lastSearchedQuery && (
+        {showLastSearch && (
           <div className="drawer-last-search-popover">
             <button
               type="button"
@@ -789,10 +791,10 @@ export default function PlaylistDrawer({
               className="drawer-last-search-del"
               onMouseDown={(e) => e.preventDefault()}
               onClick={deleteLastSearch}
-              title="Delete last search"
-              aria-label="Delete last search"
+              title="Remove last search"
+              aria-label="Remove last search"
             >
-              <Trash2 size={13} />
+              <X size={14} />
             </button>
           </div>
         )}
