@@ -65,6 +65,8 @@ const VINYL_CATEGORIES = [
 export default function VinylScene({
   currentScene,
   allTracks = [],
+  activePlaylist = [],
+  upcomingNextTrack = null,
   currentTrack,
   isPlaying = false,
   currentTime = 0,
@@ -254,12 +256,12 @@ export default function VinylScene({
     };
   }, []);
 
-  // Derived upcoming queue: shows only the next 4 upcoming songs at a time,
-  // strictly filtered by the selected language and automatically reloading as songs finish playing
+  // Derived upcoming queue: shows the real next 4 upcoming songs (customQueue -> upcomingNextTrack -> activePlaylist)
   const upcomingQueue = useMemo(() => {
-    if (!allTracks || allTracks.length === 0) return [];
+    const sourceList = (activePlaylist && activePlaylist.length > 0) ? activePlaylist : allTracks;
+    if (!sourceList || sourceList.length === 0) return [];
 
-    const pool = filterTracksByLang(allTracks);
+    const pool = filterTracksByLang(sourceList);
     if (pool.length === 0) return [];
 
     // Prioritize user's customized playback queue if present
@@ -273,17 +275,25 @@ export default function VinylScene({
       const after = pool.slice(currentIdx + 1).filter(t => !customIds.has(t.id) && t.id !== currentTrack?.id);
       const before = pool.slice(0, Math.max(0, currentIdx)).filter(t => !customIds.has(t.id) && t.id !== currentTrack?.id);
       const remaining = [...after, ...before];
+      if (upcomingNextTrack && upcomingNextTrack.id !== currentTrack?.id && !customIds.has(upcomingNextTrack.id)) {
+        const rest = remaining.filter(t => t.id !== upcomingNextTrack.id);
+        return [...filteredCustom, upcomingNextTrack, ...rest].slice(0, 4);
+      }
       return [...filteredCustom, ...remaining].slice(0, 4);
     }
 
     const currentIdx = pool.findIndex(t => t.id === currentTrack?.id);
-    if (currentIdx === -1) {
-      return pool.slice(0, 4);
+    const ordered = currentIdx === -1
+      ? pool.filter(t => t.id !== currentTrack?.id)
+      : [...pool.slice(currentIdx + 1), ...pool.slice(0, currentIdx)];
+
+    if (upcomingNextTrack && upcomingNextTrack.id !== currentTrack?.id) {
+      const rest = ordered.filter(t => t.id !== upcomingNextTrack.id);
+      return [upcomingNextTrack, ...rest].slice(0, 4);
     }
-    const after = pool.slice(currentIdx + 1);
-    const before = pool.slice(0, currentIdx);
-    return [...after, ...before].slice(0, 4);
-  }, [customQueue, allTracks, currentTrack, filterTracksByLang]);
+
+    return ordered.slice(0, 4);
+  }, [customQueue, activePlaylist, allTracks, currentTrack, upcomingNextTrack, filterTracksByLang]);
 
   // Queue reorder drag and drop handler
   const handleQueueReorder = useCallback((fromIndex, toIndex) => {

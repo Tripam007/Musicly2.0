@@ -3470,6 +3470,8 @@ export default function App() {
         <VinylScene
           currentScene={currentScene}
           allTracks={allTracks}
+          activePlaylist={activePlaylist}
+          upcomingNextTrack={upcomingNextTrack}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
           currentTime={currentTime}
