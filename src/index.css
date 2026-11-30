@@ -2523,6 +2523,103 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   cursor: pointer;
 }
 
+.drawer-search-wrap {
+  position: relative;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.drawer-search-wrap .drawer-search-box {
+  margin-bottom: 0;
+}
+
+.drawer-last-search-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.drawer-last-search-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drawer-last-search-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.drawer-last-search-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.drawer-last-search-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-last-search-del {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.drawer-last-search-del:hover {
+  background: rgba(239, 68, 68, 0.32);
+  transform: scale(1.06);
+}
+
+.app-viewport.bg-is-light .drawer-last-search-popover {
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.app-viewport.bg-is-light .drawer-last-search-item {
+  color: #090d16;
+  font-weight: 600;
+}
+
+.app-viewport.bg-is-light .drawer-last-search-del {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
 /* Automatic Dark Text Contrast when a Light/Bright Background is Detected */
 .app-viewport.bg-is-light .drawer-search-box {
   background: rgba(255, 255, 255, 0.18);

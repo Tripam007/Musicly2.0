@@ -18,7 +18,8 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
-  GripVertical
+  GripVertical,
+  Clock
 } from 'lucide-react';
 import { playPeacefulLikeSound, playClickSound } from '../utils/audioSynth';
 import { 
@@ -89,6 +90,49 @@ export default function PlaylistDrawer({
   onReorderFavorites = null
 }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [lastSearchedQuery, setLastSearchedQuery] = useState(() => {
+    try {
+      return localStorage.getItem('musicly_last_library_search') || '';
+    } catch {
+      return '';
+    }
+  });
+  const searchWrapperRef = useRef(null);
+
+  const saveLastSearch = (q) => {
+    const trimmed = (q || '').trim();
+    if (!trimmed) return;
+    setLastSearchedQuery(trimmed);
+    try {
+      localStorage.setItem('musicly_last_library_search', trimmed);
+    } catch {}
+  };
+
+  const deleteLastSearch = (e) => {
+    if (e) e.stopPropagation();
+    setLastSearchedQuery('');
+    try {
+      localStorage.removeItem('musicly_last_library_search');
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (!searchQuery.trim()) return;
+    const t = setTimeout(() => saveLastSearch(searchQuery), 700);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (!isSearchFocused) return;
+    const handleOutside = (e) => {
+      if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target)) {
+        setIsSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isSearchFocused]);
   const [mainSource, setMainSource] = useState('musicly'); // 'musicly' | 'user' | 'favorites'
   const [viewMode, setViewMode] = useState('single'); // 'playlists' | 'single'
   const [drilldownPlaylistId, setDrilldownPlaylistId] = useState(null);
@@ -689,20 +733,68 @@ export default function PlaylistDrawer({
         </button>
       </div>
 
-      {/* Search Input Bar */}
-      <div className="drawer-search-box">
-        <Search size={16} className="search-icon" />
-        <input 
-          id="drawer-search-input"
-          type="text" 
-          placeholder="Search songs, artists, genres..." 
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button className="clear-search-btn" onClick={() => setSearchQuery('')}>
-            <X size={14} />
-          </button>
+      {/* Search Input Bar (with single Last Searched item + Delete) */}
+      <div className="drawer-search-wrap" ref={searchWrapperRef}>
+        <div className="drawer-search-box">
+          <Search size={16} className="search-icon" />
+          <input 
+            id="drawer-search-input"
+            name="musicly_library_filter"
+            type="text" 
+            autoComplete="off"
+            aria-autocomplete="none"
+            spellCheck={false}
+            placeholder="Search songs, artists, genres..." 
+            value={searchQuery}
+            onFocus={() => setIsSearchFocused(true)}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searchQuery.trim()) {
+                saveLastSearch(searchQuery);
+                setIsSearchFocused(false);
+              } else if (e.key === 'Escape') {
+                setIsSearchFocused(false);
+              }
+            }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="clear-search-btn"
+              onClick={() => setSearchQuery('')}
+              title="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {isSearchFocused && !searchQuery.trim() && lastSearchedQuery && (
+          <div className="drawer-last-search-popover">
+            <button
+              type="button"
+              className="drawer-last-search-item"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setSearchQuery(lastSearchedQuery);
+                setIsSearchFocused(false);
+              }}
+              title={`Search "${lastSearchedQuery}" again`}
+            >
+              <Clock size={13} className="drawer-last-search-icon" />
+              <span className="drawer-last-search-text">{lastSearchedQuery}</span>
+            </button>
+            <button
+              type="button"
+              className="drawer-last-search-del"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={deleteLastSearch}
+              title="Delete last search"
+              aria-label="Delete last search"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
         )}
       </div>
 
