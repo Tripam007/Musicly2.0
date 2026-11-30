@@ -599,3 +599,103 @@ export async function extractThemeFromImage(imageUrl) {
     img.src = imageUrl;
   });
 }
+
+const lightBgCache = new Map();
+
+/**
+ * Automatically detect whether a background image or live video has light/bright regions
+ * so frosted-glass UI text can switch to dark/black for crisp readability.
+ */
+export async function detectLightBackground(mediaUrl) {
+  if (!mediaUrl || typeof mediaUrl !== 'string') return false;
+  if (lightBgCache.has(mediaUrl)) {
+    return lightBgCache.get(mediaUrl);
+  }
+
+  const clean = mediaUrl.toLowerCase().split('?')[0];
+  const isVideo = (
+    clean.endsWith('.mp4') ||
+    clean.endsWith('.webm') ||
+    clean.endsWith('.mov') ||
+    clean.endsWith('.ogg') ||
+    clean.endsWith('.m4v') ||
+    mediaUrl.startsWith('data:video/')
+  );
+
+  const analyzeDrawable = (source) => {
+    const canvas = document.createElement('canvas');
+    const size = 32;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return false;
+    ctx.drawImage(source, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+
+    let lumSum = 0;
+    let brightCount = 0;
+    const total = data.length / 4;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      // Relative perceived luminance (0..1)
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      lumSum += lum;
+      if (lum > 0.40) brightCount++;
+    }
+
+    const avgLum = total > 0 ? lumSum / total : 0;
+    const brightRatio = total > 0 ? brightCount / total : 0;
+    return avgLum > 0.34 || brightRatio > 0.30;
+  };
+
+  if (isVideo) {
+    return new Promise((resolve) => {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.muted = true;
+      video.playsInline = true;
+      let settled = false;
+
+      const finish = (val) => {
+        if (settled) return;
+        settled = true;
+        lightBgCache.set(mediaUrl, val);
+        resolve(val);
+      };
+
+      const timeout = setTimeout(() => finish(false), 2500);
+      video.onloadeddata = () => {
+        clearTimeout(timeout);
+        try {
+          finish(analyzeDrawable(video));
+        } catch {
+          finish(false);
+        }
+      };
+      video.onerror = () => {
+        clearTimeout(timeout);
+        finish(false);
+      };
+      video.src = mediaUrl;
+    });
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const isLight = analyzeDrawable(img);
+        lightBgCache.set(mediaUrl, isLight);
+        resolve(isLight);
+      } catch {
+        resolve(false);
+      }
+    };
+    img.onerror = () => resolve(false);
+    img.src = mediaUrl;
+  });
+}

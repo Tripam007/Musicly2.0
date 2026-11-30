@@ -58,6 +58,7 @@ import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './util
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
 import { deduplicateTracks, findDuplicateTrack } from './utils/trackDeduplicator';
 import { detectSongLanguage, detectSongSections } from './utils/languageDetector';
+import { detectLightBackground } from './utils/themeExtractor';
 import { auth, functions, onAuthStateChanged, signOut } from './firebase';
 import { 
   purgeLegacyAudioSettings, 
@@ -761,6 +762,20 @@ export default function App() {
   });
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [overlayOpacity, setOverlayOpacity] = useState(0.45);
+  const [isLightBackdrop, setIsLightBackdrop] = useState(false);
+
+  // Automatically detect light/bright backgrounds so frosted glass text switches to dark/black
+  useEffect(() => {
+    let active = true;
+    detectLightBackground(backdropImage)
+      .then((isLight) => {
+        if (active) setIsLightBackdrop(Boolean(isLight));
+      })
+      .catch(() => {
+        if (active) setIsLightBackdrop(false);
+      });
+    return () => { active = false; };
+  }, [backdropImage]);
   const allScenes = useMemo(() => {
     const mergedDefault = SCENES.map(sc => {
       const overrideImg = sceneOverrides[sc.id]?.image || sceneOverrides[sc.id];
@@ -3098,7 +3113,7 @@ export default function App() {
   );
 
   return (
-    <main className={`app-viewport ${isRetroScene ? 'scene-is-retro' : ''} ${isAnyModalOpen ? 'app-modal-open' : ''} ${isDrawerOpen ? 'drawer-modal-open' : ''}`}>
+    <main className={`app-viewport ${isRetroScene ? 'scene-is-retro' : ''} ${isAnyModalOpen ? 'app-modal-open' : ''} ${isDrawerOpen ? 'drawer-modal-open' : ''} ${isLightBackdrop ? 'bg-is-light' : ''}`}>
       {/* Background Wallpaper Image or Live Video Wallpaper with Smooth Crossfade & Filter */}
       {isLiveVisual(backdropImage) ? (
         <video

@@ -2523,6 +2523,38 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   cursor: pointer;
 }
 
+/* Automatic Dark Text Contrast when a Light/Bright Background is Detected */
+.app-viewport.bg-is-light .drawer-search-box {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+.app-viewport.bg-is-light .drawer-search-box input {
+  color: #090d16 !important;
+  font-weight: 600;
+}
+
+.app-viewport.bg-is-light .drawer-search-box input::placeholder {
+  color: rgba(9, 13, 22, 0.72) !important;
+}
+
+.app-viewport.bg-is-light .drawer-search-box .search-icon,
+.app-viewport.bg-is-light .drawer-search-box .clear-search-btn {
+  color: #090d16 !important;
+}
+
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-header h3,
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-close-btn,
+.app-viewport.bg-is-light .playlist-floating-popover .track-name,
+.app-viewport.bg-is-light .playlist-floating-popover .track-artist,
+.app-viewport.bg-is-light .playlist-floating-popover .track-duration,
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-tab-btn:not(.active),
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-lang-pill:not(.active),
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-hint-text,
+.app-viewport.bg-is-light .playlist-floating-popover .drawer-section-header {
+  color: #090d16 !important;
+}
+
 .drawer-tabs-row {
   display: flex;
   align-items: center;
