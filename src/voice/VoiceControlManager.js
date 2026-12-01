@@ -775,6 +775,7 @@ export class VoiceControlManager {
     this.ambiguousCandidates = [];
     this._setState(VOICE_STATES.COOLDOWN);
     setTimeout(() => {
+      if (!this.isVoiceControlActive) return;
       this.wakeWordManager.startWakeWordMode();
       this._setState(VOICE_STATES.LISTENING_FOR_WAKE_WORD, { lastResponse: '' });
     }, this.config.wakeCooldownMs);

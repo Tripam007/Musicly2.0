@@ -86,7 +86,11 @@ export class WakeWordManager {
       this._initEngine();
     }
     if (this.recognition && !this.isEngineRunning) {
-      try { this.recognition.start(); } catch {}
+      try {
+        this.recognition.start();
+      } catch {
+        this._scheduleRestart(200);
+      }
     }
   }
 
@@ -104,7 +108,11 @@ export class WakeWordManager {
       this._initEngine();
     }
     if (this.recognition && !this.isEngineRunning) {
-      try { this.recognition.start(); } catch {}
+      try {
+        this.recognition.start();
+      } catch {
+        this._scheduleRestart(200);
+      }
     }
   }
 
@@ -301,11 +309,12 @@ export class WakeWordManager {
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition) {
+    if (this.recognition && !this.isEngineRunning) {
       try {
         this.recognition.start();
       } catch {
-        // already started or transitioning
+        // Retry cleanly if recognition is still transitioning
+        this._scheduleRestart(250);
       }
     }
     return true;
