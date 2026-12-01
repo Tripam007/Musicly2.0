@@ -2,6 +2,14 @@ import React, { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { isChunkLoadError, triggerSafeChunkReload } from './utils/lazyWithRetry'
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    triggerSafeChunkReload();
+  });
+}
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -15,6 +23,9 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[Musicly ErrorBoundary Caught]:', error, errorInfo);
+    if (isChunkLoadError(error)) {
+      triggerSafeChunkReload();
+    }
   }
 
   render() {
