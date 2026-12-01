@@ -295,18 +295,8 @@ export class VoiceControlManager {
     } catch {}
     this._resetInactivityTimer();
 
-    // 1. Stop / pause playback immediately so the room is quiet for listening
-    const currentlyPlaying = this.getIsPlaying();
-    if (currentlyPlaying) {
-      this.wasPlayingBeforeCommand = true;
-      try {
-        this.pausePlayback();
-      } catch (err) {
-        console.warn('[VoiceControlManager] Pause on command start notice:', err);
-      }
-    } else {
-      this.wasPlayingBeforeCommand = false;
-    }
+    // Never pause or lower music playback when waiting for voice commands
+    this.wasPlayingBeforeCommand = false;
 
     const wakeTime = performance.now();
     this._playChime('wake');
@@ -361,9 +351,9 @@ export class VoiceControlManager {
       this.stop();
       return false;
     } else {
-      // User turned it ON
+      // User turned it ON: enter standby "Hey" wake-word listening without interrupting playback
       this.isVoiceControlActive = true;
-      return this.startCommandListening();
+      return this.start();
     }
   }
 
@@ -400,16 +390,8 @@ export class VoiceControlManager {
     if (this.state !== VOICE_STATES.LISTENING_FOR_WAKE_WORD) return;
     this._resetInactivityTimer();
 
-    // Pause music if currently playing so the command is heard clearly
-    const currentlyPlaying = this.getIsPlaying();
-    if (currentlyPlaying) {
-      this.wasPlayingBeforeCommand = true;
-      try {
-        this.pausePlayback();
-      } catch {}
-    } else {
-      this.wasPlayingBeforeCommand = false;
-    }
+    // Keep music playing normally without pausing or lowering volume
+    this.wasPlayingBeforeCommand = false;
 
     const wakeTime = performance.now();
     this._playChime('wake');
@@ -495,18 +477,13 @@ export class VoiceControlManager {
 
   async _handleCommandTimeout() {
     this._clearCommandTimeout();
-    this.wakeWordManager.lock();
-    this._setState(VOICE_STATES.ERROR, { lastResponse: "Didn't hear a command." });
-    if (this.wasPlayingBeforeCommand) {
-      try {
-        this.resumePlayback();
-      } catch {}
-      this.wasPlayingBeforeCommand = false;
+    this.wasPlayingBeforeCommand = false;
+    // No command spoken: silently return to "Hey" wake-word standby while music continues normally
+    if (this.isVoiceControlActive) {
+      this._returnToWakeWordListening();
+    } else {
+      this.stop();
     }
-    if (this.config.enableVoiceResponses) {
-      await this.responseManager.speak("Sorry, I didn't hear a command.");
-    }
-    this._finishCommandCycle(1800);
   }
 
   _startWaitingForAmbiguousChoice(wakeTime = 0) {

@@ -117,20 +117,11 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
     return 'idle';
   };
 
-  const showFloatingCapsule =
-    isWakeDetected ||
-    isListeningCommand ||
-    isProcessing ||
-    isExecuting ||
-    isSuccess ||
-    isError ||
-    isAmbiguous;
-
-  const transcript = voiceState?.conversationTranscript || [];
+  const showFloatingCapsule = isAmbiguous;
 
   return (
     <>
-      {/* Cinematic Voice Control Button beside Air Controls */}
+      {/* Compact Voice Control Button inside TopBar notch */}
       <button
         id="voice-control-toggle-btn"
         className={`voice-btn-below-tuned ${isActive ? 'highlight-active active' : ''} ${
@@ -143,8 +134,8 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
         }}
         title={
           isActive
-            ? 'Voice Controls Active ("Hey Musicly") — Click to disable microphone, right-click for settings'
-            : 'Voice Controls Off — Click to enable microphone ("Hey Musicly")'
+            ? 'Voice Controls Active ("Hey") — Click to disable microphone, right-click for settings'
+            : 'Voice Controls Off — Click to enable microphone ("Hey")'
         }
         aria-label={isActive ? 'Voice Controls Active' : 'Voice Controls Off'}
       >
@@ -152,94 +143,7 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
         {isActive && <span className={`voice-mic-dot active ${getDotClass()}`} />}
       </button>
 
-      {/* Assistant Orb & Waveform Floating Widget */}
-      {isActive && (
-        <div className="voice-assistant-orb-wrapper">
-          {/* Conversational Transcript Drawer */}
-          {isTranscriptOpen && (
-            <div className="voice-transcript-drawer">
-              <div className="voice-transcript-header">
-                <div className="voice-transcript-header-title">
-                  <Sparkles size={15} style={{ color: '#a855f7' }} />
-                  <span>Musicly AI Transcript</span>
-                </div>
-                <div className="voice-transcript-header-actions">
-                  {isSpeaking && (
-                    <button
-                      className="voice-transcript-icon-btn"
-                      onClick={handleStopSpeaking}
-                      title="Stop Spoken Audio"
-                    >
-                      <VolumeX size={14} style={{ color: '#f87171' }} />
-                    </button>
-                  )}
-                  <button
-                    className="voice-transcript-icon-btn"
-                    onClick={() => setIsTranscriptOpen(false)}
-                    title="Close Transcript"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="voice-transcript-body">
-                {transcript.length === 0 ? (
-                  <div className="voice-transcript-bubble system">
-                    Start speaking with "Hey" or speak naturally with conversational AI.
-                  </div>
-                ) : (
-                  transcript.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={`voice-transcript-bubble ${entry.role}`}
-                    >
-                      {entry.text}
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="voice-transcript-footer">
-                <div className="voice-transcript-mode-badge">
-                  <Radio size={12} />
-                  <span>{isConversing ? 'Conversational AI' : 'Quick Voice Commands'}</span>
-                </div>
-                <button
-                  className={`voice-transcript-footer-btn ${isConversing ? 'active' : ''}`}
-                  onClick={handleToggleConversational}
-                >
-                  {isConversing ? 'Switch to Quick Mode' : 'Start Conversing'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Interactive Floating Orb Button */}
-          <button
-            className="voice-orb-interactive-btn"
-            onClick={() => setIsTranscriptOpen((prev) => !prev)}
-            title={`Musicly AI Assistant (${getOrbStateClass()}) — Click for Conversation Transcript`}
-          >
-            <div className={`voice-assistant-orb ${getOrbStateClass()}`}>
-              {isSpeaking ? (
-                <div className="voice-orb-waveform">
-                  <span className="voice-orb-bar" />
-                  <span className="voice-orb-bar" />
-                  <span className="voice-orb-bar" />
-                  <span className="voice-orb-bar" />
-                </div>
-              ) : isConversing ? (
-                <MessageSquare size={16} color="#ffffff" />
-              ) : (
-                <Sparkles size={16} color="#ffffff" />
-              )}
-            </div>
-          </button>
-        </div>
-      )}
-
-      {/* Cinematic Floating Status Capsule */}
+      {/* Ambiguity Candidate Chooser (only when multiple songs match) */}
       {showFloatingCapsule && (
         <div className="voice-status-floating-capsule" role="status" aria-live="polite">
           <div className="voice-status-icon-glow">
@@ -247,21 +151,7 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
           </div>
 
           <div className="voice-status-content">
-            <div className="voice-status-title">
-              {isWakeDetected && 'HEY'}
-              {isListeningCommand && 'Listening...'}
-              {isProcessing && 'Thinking...'}
-              {isExecuting && 'Executing'}
-              {isSuccess && (voiceState?.lastResponse || 'Playing...')}
-              {isError && "Didn't catch that"}
-              {isAmbiguous && 'Which one did you mean?'}
-            </div>
-
-            <div className="voice-status-sub">
-              {isListeningCommand && (voiceState?.lastRecognized ? `"${voiceState.lastRecognized}"` : 'Say a command...')}
-              {(isProcessing || isExecuting) && `"${voiceState?.lastRecognized}"`}
-              {isError && (voiceState?.lastResponse || "Please repeat")}
-            </div>
+            <div className="voice-status-title">Which one did you mean?</div>
 
             {/* Ambiguity Match List (Phase 12) */}
             {isAmbiguous && voiceState?.ambiguousCandidates && (
