@@ -1939,7 +1939,7 @@ export default function MinimalStudioScene({
 
           {/* Audio & Equalizer Settings Icon */}
           <button 
-            className={`ref-side-btn ${isPlaying ? 'active-equalizer' : ''}`}
+            className="ref-side-btn"
             onClick={() => {
               if (onOpenAudioSettings) onOpenAudioSettings();
               showToast("Opening Audio & Equalizer Settings");
