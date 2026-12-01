@@ -614,8 +614,8 @@ export function useHeadphoneControls({
               sublabel: 'Playback paused at current time'
             });
           }
-        } else if (hasHeadphones || wasDeviceAdded) {
-          // Headphones newly connected!
+        } else if ((!wasConnected && hasHeadphones) || wasDeviceAdded) {
+          // Headphones newly connected while app is open!
           isHeadphonesConnectedRef.current = true;
           const h = handlersRef.current;
           console.log('[Musicly HeadphoneControls] Headphone/audio device connected:', headphone?.label);
@@ -631,6 +631,7 @@ export function useHeadphoneControls({
             name: detectedName,
             isBluetooth: headphone?.label ? BLUETOOTH_DEVICE_REGEX.test(headphone.label) : true,
             justConnected: true,
+            connectedAt: Date.now(),
             deviceId: headphone?.deviceId || null
           }));
 

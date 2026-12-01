@@ -1,16 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import './BluetoothAirpodsOverlay.css';
 
 /**
  * Minimal Frosted Earbuds + Green Dot Connection Indicator (Right Corner)
- * Displays the AirPods Pro earbuds image with a glowing green dot underneath
- * whenever Bluetooth / wireless headphones are connected on any device.
+ * Shows for 5 seconds ONLY when headphones are newly connected while the app is open.
  */
 export default function BluetoothAirpodsOverlay({
   bluetoothDevice,
   isPlaying
 }) {
-  if (!bluetoothDevice?.connected) return null;
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!bluetoothDevice?.connected || !bluetoothDevice?.justConnected || !bluetoothDevice?.connectedAt) {
+      setVisible(false);
+      return;
+    }
+
+    setVisible(true);
+    const timer = setTimeout(() => {
+      setVisible(false);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [bluetoothDevice?.connected, bluetoothDevice?.justConnected, bluetoothDevice?.connectedAt]);
+
+  if (!visible) return null;
 
   return (
     <div
