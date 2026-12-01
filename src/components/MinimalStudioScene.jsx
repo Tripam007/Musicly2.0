@@ -346,6 +346,8 @@ export default function MinimalStudioScene({
     } catch (e) {}
     return DEFAULT_STUDIO_PHOTOS;
   });
+  const studioBackgroundsRef = useRef(studioBackgrounds);
+  studioBackgroundsRef.current = studioBackgrounds;
 
   // Dedicated permanent active visual URL state (persists directly across reloads, cloud sync, and tracks)
   // Never store a `data_ref:` placeholder as an active visual URL; resolve the real data URL from IndexedDB instead.
@@ -460,19 +462,27 @@ export default function MinimalStudioScene({
     const unsubCloud = subscribeStudioBackgrounds(({ backgrounds, activeIndex, activeUrl }) => {
       if (!isMounted) return;
       if (Array.isArray(backgrounds) && backgrounds.length > 0) {
-        const deduped = deduplicateBackgrounds(backgrounds);
-        setStudioBackgrounds(deduped);
-        if (activeUrl && !activeUrl.startsWith('data_ref:')) {
-          setActiveVisualUrl(activeUrl);
-          const foundIdx = deduped.findIndex(b => {
-            const u = typeof b === 'string' ? b : (b?.url || '');
-            return u === activeUrl;
+        setStudioBackgrounds((prev) => {
+          const prevCustom = (prev || []).filter((item) => {
+            if (!item) return false;
+            const u = typeof item === 'string' ? item : (item?.url || '');
+            const id = typeof item === 'string' ? '' : (item?.id || '');
+            return item.isCustom === true || id.startsWith('bg-') || id.startsWith('custom-') || u.startsWith('data:') || item.type === 'video' || isLiveVisual(u);
           });
-          if (foundIdx >= 0) {
-            setMediaPhotoIndex(foundIdx);
-            return;
+          const merged = deduplicateBackgrounds([...prevCustom, ...backgrounds]);
+          if (activeUrl && !activeUrl.startsWith('data_ref:')) {
+            setActiveVisualUrl(activeUrl);
+            const foundIdx = merged.findIndex(b => {
+              const u = typeof b === 'string' ? b : (b?.url || '');
+              return u === activeUrl;
+            });
+            if (foundIdx >= 0) {
+              setMediaPhotoIndex(foundIdx);
+            }
           }
-        }
+          return merged;
+        });
+        if (activeUrl && !activeUrl.startsWith('data_ref:')) return;
       }
       if (activeUrl && !activeUrl.startsWith('data_ref:')) {
         setActiveVisualUrl(activeUrl);
@@ -785,11 +795,10 @@ export default function MinimalStudioScene({
 
   const handleAddStudioBg = useCallback((newBg) => {
     const bgUrl = typeof newBg === 'string' ? newBg : (newBg?.url || '');
-    setStudioBackgrounds((prev) => {
-      const next = deduplicateBackgrounds([newBg, ...prev]);
-      saveStudioBackgrounds(next);
-      return next;
-    });
+    const next = deduplicateBackgrounds([newBg, ...(studioBackgroundsRef.current || [])]);
+    studioBackgroundsRef.current = next;
+    setStudioBackgrounds(next);
+    saveStudioBackgrounds(next);
     if (bgUrl) {
       setActiveVisualUrl(bgUrl);
       saveActiveStudioVisual(bgUrl);

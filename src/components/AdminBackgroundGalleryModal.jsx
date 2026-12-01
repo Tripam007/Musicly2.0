@@ -101,6 +101,7 @@ export default function AdminBackgroundGalleryModal({
         id: `bg-${Date.now()}`,
         url: processed.url,
         title: processed.title || 'Custom Background',
+        type: processed.type || (isLiveVisual(processed.url) ? 'video' : 'image'),
         isCustom: true,
         width: processed.width,
         height: processed.height
@@ -144,6 +145,7 @@ export default function AdminBackgroundGalleryModal({
         id: `bg-url-${Date.now()}`,
         url: processed.url,
         title: processed.title || 'Web Wallpaper',
+        type: processed.type || (isLiveVisual(processed.url) ? 'video' : 'image'),
         isCustom: true,
         width: processed.width,
         height: processed.height

@@ -435,13 +435,18 @@ export async function saveCustomStudioPool(pool) {
   try {
     const db = await openDB();
     const defaultKeys = new Set(DEFAULT_STUDIO_PHOTOS.map(d => getVisualCanonicalKey(d)));
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
     const deduped = deduplicateBackgrounds(Array.isArray(pool) ? pool : []).filter(item => {
       const key = getVisualCanonicalKey(item);
       return key && !defaultKeys.has(key);
     });
-    store.put(deduped, KEY_CUSTOM_POOL);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.put(deduped, KEY_CUSTOM_POOL);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = (e) => reject(e);
+      req.onerror = (e) => reject(e);
+    });
   } catch (err) {
     console.warn('Error saving custom studio pool:', err);
   }
