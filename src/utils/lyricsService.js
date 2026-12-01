@@ -47,12 +47,13 @@ export function parseLRC(lrcString) {
   return result;
 }
 
-function scoreCandidate(candidate, cleanTitle, cleanArtist, targetDuration) {
+function scoreCandidate(candidate, cleanTitle, cleanArtist, targetDuration, rawTitle = '') {
   let score = 0;
   const candTitle = (candidate.trackName || candidate.name || '').toLowerCase();
   const candArtist = (candidate.artistName || '').toLowerCase();
   const tTitle = cleanTitle.toLowerCase();
   const tArtist = cleanArtist.toLowerCase();
+  const rawLower = (rawTitle || cleanTitle).toLowerCase();
 
   // Synced lyrics prioritized
   if (candidate.syncedLyrics) score += 60;
@@ -66,16 +67,53 @@ function scoreCandidate(candidate, cleanTitle, cleanArtist, targetDuration) {
   if (candArtist === tArtist) score += 35;
   else if (candArtist.includes(tArtist) || tArtist.includes(candArtist)) score += 18;
 
+  // Penalize version mismatches (live, acoustic, remix, slowed, sped up, karaoke) when track isn't that version
+  const variantTags = ['live', 'acoustic', 'remix', 'slowed', 'reverb', 'sped up', 'karaoke', 'instrumental', 'cover'];
+  for (const tag of variantTags) {
+    const candHas = candTitle.includes(tag);
+    const trackHas = rawLower.includes(tag);
+    if (candHas && !trackHas) score -= 45;
+  }
+
   // Duration proximity matching to select exact audio master version
   if (targetDuration > 0 && candidate.duration > 0) {
     const diff = Math.abs(candidate.duration - targetDuration);
-    if (diff <= 2) score += 50;
-    else if (diff <= 5) score += 30;
-    else if (diff <= 12) score += 10;
-    else if (diff > 30) score -= 40; // Penalize wrong radio edit or extended cut
+    if (diff <= 1.5) score += 65;
+    else if (diff <= 3) score += 48;
+    else if (diff <= 6) score += 25;
+    else if (diff <= 12) score += 8;
+    else if (diff > 25) score -= 50; // Penalize wrong radio edit or extended cut
   }
 
   return score;
+}
+
+const LYRIC_OFFSET_KEY = 'musicly_lyric_offsets_v1';
+
+export function getLyricOffset(trackId) {
+  if (!trackId) return 0;
+  try {
+    const map = JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}');
+    const val = parseFloat(map[trackId]);
+    return Number.isFinite(val) ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function setLyricOffset(trackId, offsetSec) {
+  if (!trackId) return 0;
+  const rounded = Math.round(Math.max(-30, Math.min(30, offsetSec)) * 100) / 100;
+  try {
+    const map = JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}');
+    if (rounded === 0) {
+      delete map[trackId];
+    } else {
+      map[trackId] = rounded;
+    }
+    localStorage.setItem(LYRIC_OFFSET_KEY, JSON.stringify(map));
+  } catch {}
+  return rounded;
 }
 
 const memoryCache = new Map();
@@ -144,13 +182,19 @@ export async function fetchLyrics(track, targetDuration = 0) {
     } catch {}
   }
 
-  // 2. Fallback to ranked search queries with scoring
-  if (!data || !data.syncedLyrics) {
+  // 2. Fallback to ranked search queries with scoring whenever no synced lyrics or duration differs by > 3s
+  const hasDurationMismatch = Boolean(
+    data && effectiveDuration > 0 && data.duration > 0 && Math.abs(data.duration - effectiveDuration) > 3
+  );
+  if (!data || !data.syncedLyrics || hasDurationMismatch) {
     try {
       const queries = [
         `${cleanArtist} ${cleanTitle}`.trim(),
         cleanTitle
       ];
+
+      let bestCandidate = data;
+      let bestScore = data ? scoreCandidate(data, cleanTitle, cleanArtist, effectiveDuration, track.title) : -Infinity;
 
       for (const q of queries) {
         if (!q) continue;
@@ -160,16 +204,21 @@ export async function fetchLyrics(track, targetDuration = 0) {
           if (Array.isArray(list) && list.length > 0) {
             // Rank candidates by score
             const scored = list
-              .map(c => ({ item: c, score: scoreCandidate(c, cleanTitle, cleanArtist, effectiveDuration) }))
+              .map(c => ({ item: c, score: scoreCandidate(c, cleanTitle, cleanArtist, effectiveDuration, track.title) }))
               .sort((a, b) => b.score - a.score);
 
-            if (scored[0] && scored[0].score > 30) {
-              data = scored[0].item;
-              if (data.syncedLyrics) break; // found high quality synced match
+            if (scored[0] && scored[0].score > 30 && scored[0].score > bestScore) {
+              bestCandidate = scored[0].item;
+              bestScore = scored[0].score;
+              const bestDiff = (effectiveDuration > 0 && bestCandidate.duration > 0)
+                ? Math.abs(bestCandidate.duration - effectiveDuration)
+                : 0;
+              if (bestCandidate.syncedLyrics && bestDiff <= 2) break; // exact duration synced match
             }
           }
         }
       }
+      if (bestCandidate) data = bestCandidate;
     } catch (err) {
       console.warn('[Lyrics] Search fallback error:', err.message);
     }

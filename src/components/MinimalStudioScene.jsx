@@ -43,7 +43,8 @@ import StudioNotificationsDropdown from './StudioNotificationsDropdown';
 import { STUDIO_THEMES, getSavedStudioTheme, saveStudioTheme, getIsAutoThemeEnabled, setIsAutoThemeEnabled } from '../data/studioThemes';
 import { LANGUAGES, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, isTrackInLanguages } from '../data/tracks';
 import { extractThemeFromImage, generateThemeFromHex } from '../utils/themeExtractor';
-import { fetchLyrics } from '../utils/lyricsService';
+import { fetchLyrics, getLyricOffset } from '../utils/lyricsService';
+import { ytEngine } from '../utils/youtubePlayer';
 import { playClickSound, playPeacefulLikeSound } from '../utils/audioSynth';
 import { 
   getStudioBackgrounds, 
@@ -1213,6 +1214,15 @@ export default function MinimalStudioScene({
           t = audioEngine.currentTime !== undefined ? audioEngine.currentTime : (currentTime || 0);
         } else if (audioEngine.playbackMode === 'native' && audioEngine.audio && !isNaN(audioEngine.audio.currentTime)) {
           t = audioEngine.audio.currentTime;
+        } else if (
+          audioEngine.playbackMode === 'youtube' &&
+          ytEngine?.player &&
+          typeof ytEngine.player.getCurrentTime === 'function'
+        ) {
+          try {
+            const ytT = ytEngine.player.getCurrentTime();
+            if (typeof ytT === 'number' && !isNaN(ytT)) t = ytT;
+          } catch {}
         } else if (audioEngine.currentTime !== undefined && !isNaN(audioEngine.currentTime) && audioEngine.currentTime > 0) {
           t = audioEngine.currentTime;
         } else if (audioElement && !isNaN(audioElement.currentTime)) {
@@ -1227,7 +1237,7 @@ export default function MinimalStudioScene({
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [isPlaying, currentTime, audioElement]);
+  }, [isPlaying, audioElement]);
 
   // Pre-load lyrics immediately whenever activeTrack changes (ensures ZERO lag/delay on click!)
   useEffect(() => {
@@ -1262,8 +1272,8 @@ export default function MinimalStudioScene({
     const rawTime = (livePlayTime !== null && livePlayTime !== undefined && !isNaN(livePlayTime))
       ? livePlayTime
       : (currentTime || 0);
-    // 80ms vocal anticipation locks in synchronously on vocal onset
-    const playbackTime = rawTime + 0.08;
+    // 80ms vocal anticipation + per-track user sync offset
+    const playbackTime = rawTime + 0.08 + getLyricOffset(activeTrack?.id);
 
     // 1. Synced LRC lyrics with explicit millisecond timestamps
     if (lyricsData.isSynced) {

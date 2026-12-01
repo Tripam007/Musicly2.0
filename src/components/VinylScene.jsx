@@ -41,8 +41,9 @@ import {
 } from 'lucide-react';
 import { playClickSound, playPeacefulLikeSound } from '../utils/audioSynth';
 import { LANGUAGES, LANGUAGE_LABELS, isTrackInLanguages, formatGenrePill } from '../data/tracks';
-import { fetchLyrics } from '../utils/lyricsService';
+import { fetchLyrics, getLyricOffset, setLyricOffset } from '../utils/lyricsService';
 import { audioEngine } from '../utils/audioEngine';
+import { ytEngine } from '../utils/youtubePlayer';
 import { getLocalUserPlaylists, loadUserPlaylists, saveUserPlaylists } from '../utils/userPlaylistsDB';
 import { getUnifiedMusiclyPlaylists, PLAYLIST_LANGUAGES, normalizePlaylistLang, isSongMatchingPlaylistLang } from '../utils/publicPlaylistsDB';
 import PixelCat from './PixelCat';
@@ -960,6 +961,17 @@ export default function VinylScene({
 
   // High-precision live playback time tracking for exact millisecond lyrics synchronization
   const [livePlayTime, setLivePlayTime] = useState(currentTime || 0);
+  const [lyricOffset, setLyricOffsetState] = useState(() => getLyricOffset(currentTrack?.id));
+
+  useEffect(() => {
+    setLyricOffsetState(getLyricOffset(currentTrack?.id));
+  }, [currentTrack?.id]);
+
+  const adjustLyricOffset = useCallback((delta) => {
+    if (!currentTrack?.id) return;
+    setLyricOffsetState((prev) => setLyricOffset(currentTrack.id, prev + delta));
+    playClickSound('light');
+  }, [currentTrack?.id]);
 
   useEffect(() => {
     setLivePlayTime(currentTime || 0);
@@ -970,11 +982,18 @@ export default function VinylScene({
 
     let animId;
     const pollLiveTime = () => {
-      let t = currentTime;
+      let t = audioEngine.currentTime ?? 0;
       if (audioEngine.playbackMode === 'native' && audioEngine.audio && !isNaN(audioEngine.audio.currentTime)) {
         t = audioEngine.audio.currentTime;
-      } else if (audioEngine.currentTime !== undefined && !isNaN(audioEngine.currentTime)) {
-        t = audioEngine.currentTime;
+      } else if (
+        audioEngine.playbackMode === 'youtube' &&
+        ytEngine?.player &&
+        typeof ytEngine.player.getCurrentTime === 'function'
+      ) {
+        try {
+          const ytT = ytEngine.player.getCurrentTime();
+          if (typeof ytT === 'number' && !isNaN(ytT)) t = ytT;
+        } catch {}
       }
       setLivePlayTime(t);
       animId = requestAnimationFrame(pollLiveTime);
@@ -984,14 +1003,14 @@ export default function VinylScene({
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [isPlaying, isMinimalLyricsOpen, isLyricsViewOpen, currentTime]);
+  }, [isPlaying, isMinimalLyricsOpen, isLyricsViewOpen]);
 
-  // Track active line index in synced lyrics with calibrated vocal anticipation
+  // Track active line index in synced lyrics with calibrated vocal anticipation & per-track offset
   const activeLineIndex = useMemo(() => {
     if (!lyricsData?.isSynced || !lyricsData.lines || lyricsData.lines.length === 0) return -1;
-    // 80ms vocal anticipation locks in synchronously on vocal onset
+    // 80ms vocal anticipation + per-track user sync offset
     const effectiveTime = livePlayTime !== null && livePlayTime !== undefined ? livePlayTime : (currentTime || 0);
-    const playbackTime = effectiveTime + 0.08;
+    const playbackTime = effectiveTime + 0.08 + lyricOffset;
     let idx = -1;
     for (let i = 0; i < lyricsData.lines.length; i++) {
       const lineTime = lyricsData.lines[i].time;
@@ -1002,7 +1021,7 @@ export default function VinylScene({
       }
     }
     return idx;
-  }, [lyricsData, livePlayTime, currentTime]);
+  }, [lyricsData, livePlayTime, currentTime, lyricOffset]);
 
   // Handle user manual scroll with auto-scroll resume timer
   const handleLyricsManualScroll = useCallback(() => {
@@ -2764,20 +2783,60 @@ export default function VinylScene({
                 {/* Minimalist Floating Lyrics Section (Not in any box) — ONLY in Vintage Hi-Fi, never in Modern Clay */}
                 {turntableSkin === 'vintage' && (
                   <div className="vinyl-minimal-lyrics-section">
-                    <button
-                      type="button"
-                      className={`vinyl-minimal-lyrics-btn ${isMinimalLyricsOpen ? 'is-active' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsMinimalLyricsOpen(prev => !prev);
-                        playClickSound('toggle');
-                      }}
-                      title={isMinimalLyricsOpen ? "Hide lyrics" : "Show song lyrics"}
-                      aria-expanded={isMinimalLyricsOpen}
-                    >
-                      <span>LYRICS</span>
-                      {isMinimalLyricsOpen && <span className="modern-lyrics-active-dot" />}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className={`vinyl-minimal-lyrics-btn ${isMinimalLyricsOpen ? 'is-active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsMinimalLyricsOpen(prev => !prev);
+                          playClickSound('toggle');
+                        }}
+                        title={isMinimalLyricsOpen ? "Hide lyrics" : "Show song lyrics"}
+                        aria-expanded={isMinimalLyricsOpen}
+                      >
+                        <span>LYRICS</span>
+                        {isMinimalLyricsOpen && <span className="modern-lyrics-active-dot" />}
+                      </button>
+
+                      {isMinimalLyricsOpen && lyricsData?.isSynced && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            opacity: 0.72
+                          }}
+                          title="Fine-tune lyrics sync offset for this song"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => adjustLyricOffset(-0.5)}
+                            style={{ background: 'rgba(0,0,0,0.08)', border: 'none', borderRadius: '6px', padding: '2px 6px', cursor: 'pointer', color: 'inherit', fontWeight: 700 }}
+                          >
+                            -0.5s
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => currentTrack?.id && setLyricOffsetState(setLyricOffset(currentTrack.id, 0))}
+                            style={{ background: 'transparent', border: 'none', padding: '2px 4px', cursor: 'pointer', color: 'inherit', fontWeight: 700 }}
+                            title="Reset sync offset"
+                          >
+                            {lyricOffset === 0 ? 'SYNC' : `${lyricOffset > 0 ? '+' : ''}${lyricOffset}s`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => adjustLyricOffset(0.5)}
+                            style={{ background: 'rgba(0,0,0,0.08)', border: 'none', borderRadius: '6px', padding: '2px 6px', cursor: 'pointer', color: 'inherit', fontWeight: 700 }}
+                          >
+                            +0.5s
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
                     {isMinimalLyricsOpen && (
                       <div
