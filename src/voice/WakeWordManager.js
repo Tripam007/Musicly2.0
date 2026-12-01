@@ -45,12 +45,15 @@ export class WakeWordManager {
     this.consecutiveErrors = 0;
     this.mode = 'WAKE'; // 'WAKE' | 'COMMAND'
     this.onCommandCallback = null;
-    this.lang = options.lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US') || 'en-US';
+    const browserLang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : '';
+    this.lang = (browserLang && browserLang.toLowerCase().startsWith('en'))
+      ? browserLang
+      : (options.lang || browserLang || 'en-US');
     this.rollingBuffer = [];
 
-    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, ey, ay, aye, eh)
-    // as well as "Hey Musicly", "Okay Musicly", "Musicly", and whisper/accent variants:
-    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|\b(?:ok|okay|listen|hi|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
+    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, hi, ey, ay, aye, eh)
+    // as well as "Hey Musicly", "Okay Musicly", "Musicly", and whisper/accent variants where "hey" is heard as "he":
+    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|^(?:he)\b(?:\s+(?:play|pause|next|prev|previous|stop|resume|volume|mute|unmute|shuffle|repeat|open|switch|go|turn|like|unlike)\b.*)?$|\b(?:ok|okay|listen|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
 
     // Reject false positives where wake word isn't addressing the assistant
     this.falsePositiveRegexes = [
@@ -391,7 +394,11 @@ export class WakeWordManager {
 
     // Wake word detected! Extract trailing words spoken in the same breath
     const matchEnd = match.index + match[0].length;
-    const tailCommand = clean.substring(matchEnd).replace(/^[,.\s]+/, '').trim();
+    // Note: if matched ^(?:he)\b with lookahead/tail, only strip the leading "he" word so tailCommand keeps the command
+    const isHeCommand = /^he\s+/i.test(match[0]);
+    const tailCommand = isHeCommand
+      ? clean.substring(match.index + 2).replace(/^[,.\s]+/, '').trim()
+      : clean.substring(matchEnd).replace(/^[,.\s]+/, '').trim();
     const matchedLower = match[0].toLowerCase().trim();
     const isExact = matchedLower === 'hey' || matchedLower === 'hey musicly';
     const confidence = isExact ? 0.98 : 0.92;

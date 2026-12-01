@@ -86,7 +86,7 @@ wake.processTranscript('Hey');
 assert.strictEqual(triggered, true, 'Should trigger on standalone "Hey"');
 assert.strictEqual(capturedTail, '', 'Tail command should be empty');
 
-for (const accentWake of ['Hay', 'Hei', 'Aye', 'Hey play Faasle', 'Hay next song']) {
+for (const accentWake of ['Hay', 'Hei', 'Hi', 'He', 'Aye', 'Hey play Faasle', 'Hay next song', 'He pause']) {
   triggered = false;
   wake.reset();
   wake.processTranscript(accentWake);

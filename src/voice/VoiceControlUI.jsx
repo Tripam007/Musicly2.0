@@ -186,7 +186,7 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
               <div className="voice-transcript-body">
                 {transcript.length === 0 ? (
                   <div className="voice-transcript-bubble system">
-                    Start speaking with "Hey Musicly" or speak naturally with conversational AI.
+                    Start speaking with "Hey" or speak naturally with conversational AI.
                   </div>
                 ) : (
                   transcript.map((entry) => (
@@ -248,7 +248,7 @@ export const VoiceControlUI = ({ voiceManager, user, isAdmin }) => {
 
           <div className="voice-status-content">
             <div className="voice-status-title">
-              {isWakeDetected && 'HEY MUSICLY'}
+              {isWakeDetected && 'HEY'}
               {isListeningCommand && 'Listening...'}
               {isProcessing && 'Thinking...'}
               {isExecuting && 'Executing'}

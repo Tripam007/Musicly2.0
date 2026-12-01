@@ -44,7 +44,7 @@ export class VoiceCommandParser {
 
     // Strip leading or trailing wake words ("Hey", "Hey Musicly", accent variants) & polite conversational prefixes
     cleanLower = cleanLower
-      .replace(/^(?:(?:hey+|hay+|hei+|ey+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant))?|(?:hi|hello|ok|okay)\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant)|(?:musicly|musically|music\s*ly|music\s*lee|assistant))\b[,:\s]*/i, '')
+      .replace(/^(?:(?:hey+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant))?|(?:hello|ok|okay)\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant)|(?:musicly|musically|music\s*ly|music\s*lee|assistant))\b[,:\s]*/i, '')
       .replace(/^(?:please|could you|can you|would you|i want to|i want you to|help me|just)\s+/i, '')
       .replace(/\b(?:please|musicly|musically)\b$/i, '')
       .trim();
