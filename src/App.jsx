@@ -1137,7 +1137,9 @@ export default function App() {
   // Shuffle Tracking: Ensure played songs are never repeated in shuffle mode until all songs in playlist have been played
   const playedShuffleTrackIdsRef = useRef(new Set());
   const shuffleHistoryRef = useRef([]);
+  const forwardHistoryRef = useRef([]);
   const isNavigatingPrevRef = useRef(false);
+  const isNavigatingForwardRef = useRef(false);
   const [upcomingShuffleTrackId, setUpcomingShuffleTrackId] = useState(null);
   const upcomingShuffleTrackIdRef = useRef(null);
   const [prevHistoryTrackId, setPrevHistoryTrackId] = useState(null);
@@ -1153,20 +1155,10 @@ export default function App() {
     return fresh.length > 0 ? fresh[Math.floor(Math.random() * fresh.length)] : list[0];
   }, []);
 
-  // Sync shuffle history & pre-roll the next upcoming shuffle song whenever track/playlist/shuffle changes
+  // Sync play history & pre-roll the next upcoming shuffle song whenever track/playlist/shuffle changes
   useEffect(() => {
     if (currentTrackId) {
       playedShuffleTrackIdsRef.current.add(currentTrackId);
-    }
-    if (!isShuffle) {
-      upcomingShuffleTrackIdRef.current = null;
-      setUpcomingShuffleTrackId(null);
-      setPrevHistoryTrackId(null);
-      isNavigatingPrevRef.current = false;
-      return;
-    }
-
-    if (currentTrackId) {
       if (!isNavigatingPrevRef.current) {
         const hist = shuffleHistoryRef.current;
         if (hist[hist.length - 1] !== currentTrackId) {
@@ -1178,6 +1170,26 @@ export default function App() {
 
     const hist = shuffleHistoryRef.current;
     setPrevHistoryTrackId(hist.length > 1 ? hist[hist.length - 2] : null);
+
+    if (!isShuffle) {
+      upcomingShuffleTrackIdRef.current = null;
+      setUpcomingShuffleTrackId(null);
+      isNavigatingForwardRef.current = false;
+      return;
+    }
+
+    // If user navigated Previous, keep the exact song they came from as the Next song (never re-shuffle it)
+    const fwd = forwardHistoryRef.current;
+    if (fwd.length > 0) {
+      const nextFwdId = fwd[fwd.length - 1];
+      if (nextFwdId && nextFwdId !== currentTrackId) {
+        upcomingShuffleTrackIdRef.current = nextFwdId;
+        setUpcomingShuffleTrackId(nextFwdId);
+        isNavigatingForwardRef.current = false;
+        return;
+      }
+    }
+    isNavigatingForwardRef.current = false;
 
     const existingId = upcomingShuffleTrackIdRef.current;
     const isExistingValid = existingId && existingId !== currentTrackId && activePlaylist.some(t => t.id === existingId);
@@ -1257,7 +1269,6 @@ export default function App() {
       shuffleHistoryRef.current = currentId ? [currentId] : [];
     } else {
       playedShuffleTrackIdsRef.current.clear();
-      shuffleHistoryRef.current = [];
     }
   }, [isShuffle]);
 
@@ -1484,7 +1495,13 @@ export default function App() {
     currentTimeRef.current = 0;
     // Track in shuffle played pool so it is not repeated automatically
     playedShuffleTrackIdsRef.current.add(track.id);
-    shuffleHistoryRef.current.push(track.id);
+    if (shuffleHistoryRef.current[shuffleHistoryRef.current.length - 1] !== track.id) {
+      shuffleHistoryRef.current.push(track.id);
+    }
+    // Manual track selection starts a fresh forward path
+    forwardHistoryRef.current = [];
+    upcomingShuffleTrackIdRef.current = null;
+    setUpcomingShuffleTrackId(null);
     if (shouldPlay) {
       setIsPlaying(true);
       audioEngine.playTrack(track, 0);
@@ -1555,7 +1572,19 @@ export default function App() {
     const shuffle = isShuffleRef.current;
 
     let nextTrack;
-    if (shuffle) {
+    // If user previously stepped back with Previous, return to the exact forward song without shuffling
+    if (forwardHistoryRef.current.length > 0) {
+      const fwdId = forwardHistoryRef.current.pop();
+      nextTrack = list.find(t => t.id === fwdId) || allTracks.find(t => t.id === fwdId);
+      if (nextTrack) {
+        isNavigatingForwardRef.current = true;
+        upcomingShuffleTrackIdRef.current = forwardHistoryRef.current.length > 0
+          ? forwardHistoryRef.current[forwardHistoryRef.current.length - 1]
+          : null;
+      }
+    }
+
+    if (!nextTrack && shuffle) {
       const currentId = track?.id;
       const preRolledId = upcomingShuffleTrackIdRef.current;
       if (preRolledId && preRolledId !== currentId) {
@@ -1671,23 +1700,28 @@ export default function App() {
   };
   handleNextTrackAutoRef.current = handleNextTrackAuto;
 
-  // Previous Track: Jumps to the previous song in the active (selected) section
+  // Previous Track: Jumps strictly to the previous song in history (never shuffles) and preserves current song as Next
   const handlePrevTrack = () => {
     const list = activePlaylistRef.current || [];
     if (list.length === 0) return;
 
     const track = currentTrackRef.current;
-    const shuffle = isShuffleRef.current;
     let prevTrack;
 
-    if (shuffle && shuffleHistoryRef.current.length > 1) {
-      shuffleHistoryRef.current.pop(); // remove current song
+    if (shuffleHistoryRef.current.length > 1) {
+      const poppedId = shuffleHistoryRef.current.pop(); // remove current song
+      if (poppedId && forwardHistoryRef.current[forwardHistoryRef.current.length - 1] !== poppedId) {
+        forwardHistoryRef.current.push(poppedId);
+      }
       const prevId = shuffleHistoryRef.current[shuffleHistoryRef.current.length - 1];
-      prevTrack = list.find(t => t.id === prevId);
+      prevTrack = list.find(t => t.id === prevId) || allTracks.find(t => t.id === prevId);
       isNavigatingPrevRef.current = true;
     }
 
     if (!prevTrack) {
+      if (track?.id && forwardHistoryRef.current[forwardHistoryRef.current.length - 1] !== track.id) {
+        forwardHistoryRef.current.push(track.id);
+      }
       const currentIdxInActive = list.findIndex(t => t.id === track?.id);
       if (currentIdxInActive === -1) {
         prevTrack = list[list.length - 1];
@@ -1695,9 +1729,15 @@ export default function App() {
         const prevIdx = (currentIdxInActive === 0 ? list.length - 1 : currentIdxInActive - 1);
         prevTrack = list[prevIdx];
       }
+      isNavigatingPrevRef.current = true;
     }
 
     if (prevTrack) {
+      // Keep the song we just left as the immediate upcoming next song (don't shuffle it away)
+      if (track?.id && track.id !== prevTrack.id) {
+        upcomingShuffleTrackIdRef.current = track.id;
+        setUpcomingShuffleTrackId(track.id);
+      }
       setCurrentTime(0);
       currentTimeRef.current = 0;
       setCurrentTrackId(prevTrack.id);
@@ -1727,14 +1767,14 @@ export default function App() {
 
   const upcomingPrevTrack = useMemo(() => {
     if (!Array.isArray(activePlaylist) || activePlaylist.length === 0) return null;
-    if (isShuffle && prevHistoryTrackId) {
-      const match = activePlaylist.find(t => t.id === prevHistoryTrackId);
+    if (prevHistoryTrackId) {
+      const match = activePlaylist.find(t => t.id === prevHistoryTrackId) || allTracks.find(t => t.id === prevHistoryTrackId);
       if (match) return match;
     }
     const idx = activePlaylist.findIndex(t => t.id === currentTrackId);
     if (idx === -1) return activePlaylist[activePlaylist.length - 1];
     return activePlaylist[idx === 0 ? activePlaylist.length - 1 : idx - 1];
-  }, [activePlaylist, isShuffle, prevHistoryTrackId, currentTrackId]);
+  }, [activePlaylist, allTracks, prevHistoryTrackId, currentTrackId]);
 
   const handleToggleRepeat = () => {
     setRepeatMode(prev => {
