@@ -351,9 +351,9 @@ export class VoiceControlManager {
       this.stop();
       return false;
     } else {
-      // User turned it ON: enter standby "Hey" wake-word listening without interrupting playback
+      // Wake up immediately on first click, then return to "Hey" standby afterwards
       this.isVoiceControlActive = true;
-      return this.start();
+      return this.startCommandListening();
     }
   }
 
