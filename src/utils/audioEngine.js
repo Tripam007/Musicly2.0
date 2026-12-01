@@ -24,9 +24,59 @@ class AudioEngine {
     // Track loading & retry state
     this.activeLoadPromise = null;
     this.lastSrc = '';
+    this.keepaliveAudio = null;
 
     this.initNativeAudio();
     this.initYouTubeBridge();
+  }
+
+  /**
+   * Silent 1-second WAV keepalive so the top-level window retains OS MediaSession
+   * ownership (Bluetooth headphone Next/Prev/Play/Pause) during YouTube iframe playback.
+   */
+  startMediaSessionKeepalive() {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    try {
+      if (!this.keepaliveAudio) {
+        // Minimal valid 8kHz mono 8-bit PCM silent WAV (8000 samples of 0x80 = 1s silence)
+        const sampleRate = 8000;
+        const numSamples = 8000;
+        const buffer = new ArrayBuffer(44 + numSamples);
+        const view = new DataView(buffer);
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples, true);
+        new Uint8Array(buffer, 44).fill(128);
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        this.keepaliveAudio = new Audio(URL.createObjectURL(blob));
+        this.keepaliveAudio.loop = true;
+        this.keepaliveAudio.volume = 0.001;
+      }
+      if (this.keepaliveAudio.paused) {
+        this.keepaliveAudio.play().catch(() => {});
+      }
+    } catch {}
+  }
+
+  stopMediaSessionKeepalive() {
+    if (this.keepaliveAudio && !this.keepaliveAudio.paused) {
+      try {
+        this.keepaliveAudio.pause();
+      } catch {}
+    }
   }
 
   initNativeAudio() {
@@ -295,10 +345,12 @@ class AudioEngine {
         if (this.audio.src) this.audio.removeAttribute('src');
       }
       this.isPlaying = true;
+      this.startMediaSessionKeepalive();
       this.notifyState();
       await ytEngine.playVideo(route.ytId, startTime, this.volume);
     } else if (route.mode === 'native' && route.url) {
       this.playbackMode = 'native';
+      this.stopMediaSessionKeepalive();
       // Stop YouTube cleanly
       ytEngine.stop();
       await this.playNativeUrl(route.url, startTime);
@@ -408,9 +460,11 @@ class AudioEngine {
 
     if (this.playbackMode === 'youtube') {
       this.isPlaying = true;
+      this.startMediaSessionKeepalive();
       this.notifyState();
       ytEngine.resume();
     } else if (this.playbackMode === 'native' && this.audio) {
+      this.stopMediaSessionKeepalive();
       try {
         this.audio.volume = this.volume;
         this.audio.muted = false;
@@ -441,6 +495,7 @@ class AudioEngine {
   pause() {
     if (this.stallTimeout) clearTimeout(this.stallTimeout);
     this.isPlaying = false;
+    this.stopMediaSessionKeepalive();
     this.notifyState();
 
     if (this.playbackMode === 'youtube') {

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { audioEngine } from '../utils/audioEngine';
 
 /**
  * Regex to detect headphones, headsets, earphones, and bluetooth audio devices
  */
-const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|airpod|buds|bluetooth|hands-free|wireless|iem/i;
+const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|airpod|buds|bluetooth|hands-free|wireless|iem|wh-|wf-|sony|jbl|bose|beats|boat|oneplus|nothing/i;
+const BLUETOOTH_DEVICE_REGEX = /airpod|buds|bluetooth|hands-free|wireless|wh-|wf-|beats|bose|jbl|boat|oneplus|nothing/i;
 
 /**
  * Dedicated Headphone & Hardware Media Remote Controller
@@ -59,8 +60,97 @@ export function useHeadphoneControls({
   const knownDeviceIdsRef = useRef(new Set());
   const initialDetectionDoneRef = useRef(false);
   const lastVolumeTimeRef = useRef(0);
+  const gattCharRef = useRef(null);
 
-  // 1. Initialize navigator.mediaSession action handlers
+  const [bluetoothDevice, setBluetoothDevice] = useState({
+    connected: false,
+    name: '',
+    isBluetooth: false,
+    batteryLevel: null,
+    batteryStatus: 'idle', // 'idle' | 'reading' | 'connected' | 'unsupported' | 'unavailable'
+    justConnected: false,
+    deviceId: null
+  });
+
+  // Helper to read live BLE Battery Service (0x180F / 0x2A19) from a BluetoothDevice
+  const readGattBattery = useCallback(async (device) => {
+    if (!device?.gatt) return false;
+    try {
+      setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'reading' }));
+      const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+      const service = await server.getPrimaryService('battery_service');
+      const characteristic = await service.getCharacteristic('battery_level');
+      const value = await characteristic.readValue();
+      const level = value.getUint8(0);
+
+      setBluetoothDevice(prev => ({
+        ...prev,
+        name: device.name || prev.name || 'Bluetooth Audio',
+        isBluetooth: true,
+        batteryLevel: Math.max(0, Math.min(100, level)),
+        batteryStatus: 'connected'
+      }));
+
+      // Subscribe to live battery notifications
+      if (gattCharRef.current && gattCharRef.current !== characteristic) {
+        try { await gattCharRef.current.stopNotifications(); } catch {}
+      }
+      gattCharRef.current = characteristic;
+      try {
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', (ev) => {
+          const updated = ev.target?.value?.getUint8(0);
+          if (typeof updated === 'number' && !isNaN(updated)) {
+            setBluetoothDevice(prev => ({
+              ...prev,
+              batteryLevel: Math.max(0, Math.min(100, updated)),
+              batteryStatus: 'connected'
+            }));
+          }
+        });
+      } catch {}
+
+      device.addEventListener('gattserverdisconnected', () => {
+        setBluetoothDevice(prev => ({
+          ...prev,
+          batteryStatus: 'idle'
+        }));
+      }, { once: true });
+
+      return true;
+    } catch {
+      setBluetoothDevice(prev => ({
+        ...prev,
+        batteryStatus: 'unavailable'
+      }));
+      return false;
+    }
+  }, []);
+
+  // User-triggered Web Bluetooth pairing to read live headphone battery percentage
+  const requestBluetoothBattery = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.bluetooth?.requestDevice) {
+      setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'unsupported' }));
+      return false;
+    }
+    try {
+      setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'reading' }));
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: ['battery_service']
+      });
+      if (!device) {
+        setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'idle' }));
+        return false;
+      }
+      return await readGattBattery(device);
+    } catch {
+      setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'idle' }));
+      return false;
+    }
+  }, [readGattBattery]);
+
+  // 1. Initialize & re-assert navigator.mediaSession action handlers
   useEffect(() => {
     if (typeof window === 'undefined' || !('mediaSession' in navigator)) {
       return;
@@ -153,32 +243,29 @@ export function useHeadphoneControls({
       });
     };
 
-    try {
-      ms.setActionHandler('play', handlePlay);
-      ms.setActionHandler('pause', handlePause);
-      ms.setActionHandler('previoustrack', handlePrev);
-      ms.setActionHandler('nexttrack', handleNext);
-      ms.setActionHandler('seekbackward', handleSeekBackward);
-      ms.setActionHandler('seekforward', handleSeekForward);
-      ms.setActionHandler('seekto', handleSeekTo);
-      ms.setActionHandler('stop', handleStop);
-    } catch (e) {
-      console.warn('[Musicly HeadphoneControls] mediaSession setActionHandler error:', e);
-    }
+    const registerHandlers = () => {
+      try {
+        ms.setActionHandler('play', handlePlay);
+        ms.setActionHandler('pause', handlePause);
+        ms.setActionHandler('previoustrack', handlePrev);
+        ms.setActionHandler('nexttrack', handleNext);
+        ms.setActionHandler('seekbackward', handleSeekBackward);
+        ms.setActionHandler('seekforward', handleSeekForward);
+        ms.setActionHandler('seekto', handleSeekTo);
+        ms.setActionHandler('stop', handleStop);
+      } catch (e) {
+        console.warn('[Musicly HeadphoneControls] mediaSession setActionHandler error:', e);
+      }
+    };
+
+    registerHandlers();
+    // Re-assert after YouTube IFrame player settles so top-level window owns Next/Prev
+    const reassertTimer = setTimeout(registerHandlers, 700);
 
     return () => {
-      try {
-        ms.setActionHandler('play', null);
-        ms.setActionHandler('pause', null);
-        ms.setActionHandler('previoustrack', null);
-        ms.setActionHandler('nexttrack', null);
-        ms.setActionHandler('seekbackward', null);
-        ms.setActionHandler('seekforward', null);
-        ms.setActionHandler('seekto', null);
-        ms.setActionHandler('stop', null);
-      } catch (e) {}
+      clearTimeout(reassertTimer);
     };
-  }, []);
+  }, [currentTrack?.id, isPlaying]);
 
   // 2. Synchronize MediaMetadata with active track
   useEffect(() => {
@@ -395,6 +482,23 @@ export function useHeadphoneControls({
           if (hasHeadphones && headphone) {
             console.log('[Musicly HeadphoneControls] Headphones detected at launch:', headphone.label);
             audioEngine.setAudioOutputSink?.(headphone.deviceId);
+            setBluetoothDevice(prev => ({
+              ...prev,
+              connected: true,
+              name: headphone.label || 'Wireless Audio',
+              isBluetooth: BLUETOOTH_DEVICE_REGEX.test(headphone.label || ''),
+              justConnected: false,
+              deviceId: headphone.deviceId
+            }));
+          }
+
+          // Auto-check previously paired Web Bluetooth devices if browser supports getDevices()
+          if (navigator.bluetooth?.getDevices) {
+            navigator.bluetooth.getDevices().then((paired) => {
+              if (isMounted && paired?.length > 0) {
+                readGattBattery(paired[0]);
+              }
+            }).catch(() => {});
           }
           return;
         }
@@ -406,6 +510,16 @@ export function useHeadphoneControls({
           isHeadphonesConnectedRef.current = false;
           const h = handlersRef.current;
           console.log('[Musicly HeadphoneControls] Headphone/audio device disconnected');
+
+          setBluetoothDevice({
+            connected: false,
+            name: '',
+            isBluetooth: false,
+            batteryLevel: null,
+            batteryStatus: 'idle',
+            justConnected: false,
+            deviceId: null
+          });
 
           // Becoming Noisy Protection: auto-pause at current time if playing
           const isCurrentlyPlaying = audioEngine.isPlaying || h.isPlaying;
@@ -426,6 +540,25 @@ export function useHeadphoneControls({
 
           if (headphone?.deviceId) {
             audioEngine.setAudioOutputSink?.(headphone.deviceId);
+          }
+
+          const detectedName = headphone?.label?.trim() || 'Bluetooth Audio';
+          setBluetoothDevice(prev => ({
+            ...prev,
+            connected: true,
+            name: detectedName,
+            isBluetooth: headphone?.label ? BLUETOOTH_DEVICE_REGEX.test(headphone.label) : true,
+            justConnected: true,
+            deviceId: headphone?.deviceId || null
+          }));
+
+          // Auto-check previously paired Web Bluetooth devices for battery
+          if (navigator.bluetooth?.getDevices) {
+            navigator.bluetooth.getDevices().then((paired) => {
+              if (isMounted && paired?.length > 0) {
+                readGattBattery(paired[0]);
+              }
+            }).catch(() => {});
           }
 
           h.onFeedback?.({
@@ -454,5 +587,10 @@ export function useHeadphoneControls({
       isMounted = false;
       navigator.mediaDevices.removeEventListener('devicechange', onDeviceChange);
     };
-  }, []);
+  }, [readGattBattery]);
+
+  return {
+    bluetoothDevice,
+    requestBluetoothBattery
+  };
 }

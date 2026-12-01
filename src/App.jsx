@@ -32,6 +32,7 @@ import AudioSettingsModal from './components/AudioSettingsModal';
 import AirControlsPreview from './components/AirControlsPreview';
 import AirControlsModal from './components/AirControlsModal';
 import AirControlsFeedback from './components/AirControlsFeedback';
+import BluetoothAirpodsOverlay from './components/BluetoothAirpodsOverlay';
 import AirInstructionsGlassBox from './components/AirInstructionsGlassBox';
 import AirAiAdminDashboard from './components/AirAiAdminDashboard';
 import AirAiDatasetCollector from './components/AirAiDatasetCollector';
@@ -2004,7 +2005,7 @@ export default function App() {
   });
 
   // Dedicated Headphone & Hardware Media Remote Controller (MediaSession, Headphone Buttons, Auto-Pause on Disconnect)
-  useHeadphoneControls({
+  const { bluetoothDevice, requestBluetoothBattery } = useHeadphoneControls({
     currentTrack,
     isPlaying,
     onTogglePlay: (forcedState) => togglePlay(forcedState),
@@ -3996,6 +3997,13 @@ export default function App() {
 
       {/* ✋ Air Controls Floating Confirmation Toast */}
       <AirControlsFeedback feedback={airFeedback} />
+
+      {/* 🎧 Bluetooth / AirPods Frosted Glass Connection & Battery Overlay */}
+      <BluetoothAirpodsOverlay
+        bluetoothDevice={bluetoothDevice}
+        isPlaying={isPlaying}
+        onRequestBattery={requestBluetoothBattery}
+      />
 
       {/* 📹 Air Controls Floating Camera Preview - Only Enabled for Admin */}
       {isAirControlsEnabled && showAirPreview && isAdmin && (
