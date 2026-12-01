@@ -768,6 +768,9 @@ export default function App() {
   const [overlayOpacity, setOverlayOpacity] = useState(0.45);
   const [isLightBackdrop, setIsLightBackdrop] = useState(false);
 
+  // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed)
+  const [showCinematicIntro, setShowCinematicIntro] = useState(true);
+
   // Automatically detect light/bright backgrounds after intro closes so startup stays 60fps
   useEffect(() => {
     if (showCinematicIntro) return;
@@ -939,9 +942,6 @@ export default function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isAudioSettingsOpen, setIsAudioSettingsOpen] = useState(false);
-
-  // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed)
-  const [showCinematicIntro, setShowCinematicIntro] = useState(true);
 
   // Defer heavy asset preloading until after the opening intro finishes so animations stay 60fps
   useEffect(() => {
