@@ -251,6 +251,21 @@ export function buildStudioThemeFromHsl({
     return getObsidianTheme(isAuto, customSubtitle);
   }
 
+  // Match forest / pine / emerald hues directly to the curated Nordic Pine palette
+  if (h >= 68 && h < 170) {
+    const nordicPine = STUDIO_THEMES.find(t => t.id === 'nordic_pine');
+    if (nordicPine) {
+      return {
+        ...nordicPine,
+        id,
+        name: customName || 'Nordic Pine (Auto)',
+        subtitle: customSubtitle || nordicPine.subtitle,
+        isAuto,
+        curatedId: 'nordic_pine'
+      };
+    }
+  }
+
   const meta = getEvocativeThemeMeta(h, s, l);
   const name = customName || meta.name;
   const subtitle = customSubtitle || meta.subtitle;
@@ -394,12 +409,18 @@ export async function extractThemeFromImage(imageUrl) {
     return themeExtractionCache.get(imageUrl);
   }
 
-  return new Promise((resolve) => {
-    const img = new Image();
-    // Enable cross-origin reading where allowed
-    img.crossOrigin = 'anonymous';
+  const cleanUrl = typeof imageUrl === 'string' ? imageUrl.toLowerCase().split('?')[0] : '';
+  const isVideo = (
+    cleanUrl.endsWith('.mp4') ||
+    cleanUrl.endsWith('.webm') ||
+    cleanUrl.endsWith('.mov') ||
+    cleanUrl.endsWith('.ogg') ||
+    cleanUrl.endsWith('.m4v') ||
+    (typeof imageUrl === 'string' && imageUrl.startsWith('data:video/'))
+  );
 
-    const handleSuccess = () => {
+  return new Promise((resolve) => {
+    const analyzeSource = (drawable) => {
       try {
         const canvas = document.createElement('canvas');
         const size = 64; // 64x64 = 4096 samples: fast (<5ms) and accurate
@@ -410,7 +431,7 @@ export async function extractThemeFromImage(imageUrl) {
           throw new Error('Canvas 2D context unavailable');
         }
 
-        ctx.drawImage(img, 0, 0, size, size);
+        ctx.drawImage(drawable, 0, 0, size, size);
         const imgData = ctx.getImageData(0, 0, size, size).data;
 
         // Statistics collection
@@ -594,7 +615,37 @@ export async function extractThemeFromImage(imageUrl) {
       resolve(fallback);
     };
 
-    img.onload = handleSuccess;
+    if (isVideo) {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.muted = true;
+      video.playsInline = true;
+      let settled = false;
+      const timeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          handleError();
+        }
+      }, 3000);
+      video.onloadeddata = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        analyzeSource(video);
+      };
+      video.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        handleError();
+      };
+      video.src = imageUrl;
+      return;
+    }
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => analyzeSource(img);
     img.onerror = handleError;
     img.src = imageUrl;
   });
