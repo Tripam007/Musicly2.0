@@ -1239,7 +1239,13 @@ export default function MinimalStudioScene({
     };
   }, [isPlaying, audioElement]);
 
+  // Clear stale lyrics immediately when switching tracks
+  useEffect(() => {
+    setLyricsData(null);
+  }, [activeTrack?.id]);
+
   // Pre-load lyrics immediately whenever activeTrack changes (ensures ZERO lag/delay on click!)
+  const roundedDuration = Math.round(duration || 0);
   useEffect(() => {
     if (!activeTrack?.title) {
       setLyricsData(null);
@@ -1249,7 +1255,17 @@ export default function MinimalStudioScene({
     setIsLyricsLoading(true);
     isUserScrollingRef.current = false;
     if (userScrollTimeoutRef.current) clearTimeout(userScrollTimeoutRef.current);
-    fetchLyrics(activeTrack, duration || activeTrack.duration || 180)
+
+    let ytDur = 0;
+    if (audioEngine.playbackMode === 'youtube' && ytEngine?.player && typeof ytEngine.player.getDuration === 'function') {
+      try {
+        const d = ytEngine.player.getDuration();
+        if (typeof d === 'number' && !isNaN(d) && d > 0) ytDur = d;
+      } catch {}
+    }
+    const targetDur = (duration && duration > 0) ? duration : (ytDur > 0 ? ytDur : (activeTrack.duration || 0));
+
+    fetchLyrics(activeTrack, targetDur)
       .then((data) => {
         if (isMounted) {
           setLyricsData(data);
@@ -1263,7 +1279,7 @@ export default function MinimalStudioScene({
         }
       });
     return () => { isMounted = false; };
-  }, [activeTrack?.id, activeTrack?.title, activeTrack?.artist, duration]);
+  }, [activeTrack?.id, activeTrack?.title, activeTrack?.artist, roundedDuration]);
 
   // Track active line index in synced & plain lyrics with calibrated vocal onset anticipation
   const activeLineIndex = useMemo(() => {

@@ -122,17 +122,20 @@ export async function fetchLyrics(track, targetDuration = 0) {
   if (!track || !track.title) return null;
 
   const cleanTitle = (track.title || '')
-    .replace(/\s*[\(\[]\s*(official\s*)?(audio|music\s*video|video|lyrics?|hd|hq|4k|remaster(ed)?|visualizer|album\s*version|radio\s*edit|live|raw|acoustic|unplugged|remix)\s*[\)\]]/gi, '')
-    .replace(/\s*[\(\[]\s*(raw|acoustic|unplugged|extended|slowed\s*\+?\s*reverb|slowed|reverb)\s*[\)\]]/gi, '')
-    .replace(/\s*[\(\[]\s*feat\.?.*[\)\]]/gi, '')
-    .replace(/\s*[\(\[]\s*ft\.?.*[\)\]]/gi, '')
+    .replace(/\s*[\(\[]\s*(official\s*)?(audio|music\s*video|video\s*song|video|lyrical|lyrics?|full\s*song|full\s*video|hd|hq|4k|remaster(ed)?|visualizer|album\s*version|radio\s*edit|live|raw|acoustic|unplugged|remix)\s*[\)\]]/gi, '')
+    .replace(/\s*[\(\[]\s*(from\s+["']?[^)\]]+["']?|raw|acoustic|unplugged|extended|slowed\s*\+?\s*reverb|slowed|reverb)\s*[\)\]]/gi, '')
+    .replace(/\s*[\(\[]\s*(feat|ft)\.?[^\)\]]*[\)\]]/gi, '')
+    .replace(/\s*-\s*(official\s*)?(audio|music\s*video|video\s*song|lyrical|lyrics?\s*video|full\s*song).*$/gi, '')
     .replace(/\|.*$/g, '')
     .trim();
 
   const cleanArtist = (track.artist || '')
     .replace(/\s*-\s*Topic$/i, '')
+    .replace(/\s*VEVO$/i, '')
     .replace(/\s*(feat\.?|ft\.?).*$/i, '')
     .trim();
+
+  const primaryArtist = cleanArtist.split(/\s*(?:,|&|\bx\b|\/)\s*/i)[0].trim();
 
   const effectiveDuration = (targetDuration && targetDuration > 0) 
     ? targetDuration 
@@ -188,13 +191,15 @@ export async function fetchLyrics(track, targetDuration = 0) {
   );
   if (!data || !data.syncedLyrics || hasDurationMismatch) {
     try {
-      const queries = [
+      const queries = Array.from(new Set([
         `${cleanArtist} ${cleanTitle}`.trim(),
+        primaryArtist && primaryArtist !== cleanArtist ? `${primaryArtist} ${cleanTitle}`.trim() : '',
         cleanTitle
-      ];
+      ].filter(Boolean)));
 
+      const artistForScore = primaryArtist || cleanArtist;
       let bestCandidate = data;
-      let bestScore = data ? scoreCandidate(data, cleanTitle, cleanArtist, effectiveDuration, track.title) : -Infinity;
+      let bestScore = data ? scoreCandidate(data, cleanTitle, artistForScore, effectiveDuration, track.title) : -Infinity;
 
       for (const q of queries) {
         if (!q) continue;
@@ -204,7 +209,7 @@ export async function fetchLyrics(track, targetDuration = 0) {
           if (Array.isArray(list) && list.length > 0) {
             // Rank candidates by score
             const scored = list
-              .map(c => ({ item: c, score: scoreCandidate(c, cleanTitle, cleanArtist, effectiveDuration, track.title) }))
+              .map(c => ({ item: c, score: scoreCandidate(c, cleanTitle, artistForScore, effectiveDuration, track.title) }))
               .sort((a, b) => b.score - a.score);
 
             if (scored[0] && scored[0].score > 30 && scored[0].score > bestScore) {
@@ -236,6 +241,7 @@ export async function fetchLyrics(track, targetDuration = 0) {
       isSynced: hasSynced && parsedLines.length > 0,
       lines: hasSynced && parsedLines.length > 0 ? parsedLines : plainLines,
       instrumental: !!data.instrumental,
+      lrcDuration: data.duration || 0,
       title: data.trackName || track.title,
       artist: data.artistName || track.artist
     };

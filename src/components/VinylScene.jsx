@@ -931,13 +931,26 @@ export default function VinylScene({
     playClickSound('light');
   }, [safeDuration, audioElement, onSeek]);
 
+  // Clear stale lyrics immediately when switching tracks
+  useEffect(() => {
+    setLyricsData(null);
+  }, [currentTrack?.id]);
+
   // Load lyrics when lyrics mode is opened or active song changes
+  const roundedDuration = Math.round(duration || 0);
   useEffect(() => {
     if ((!isLyricsViewOpen && !isMinimalLyricsOpen) || !currentTrack) return;
     let isCancelled = false;
     setIsLyricsLoading(true);
 
-    const targetDur = (duration && duration > 0) ? duration : (currentTrack.duration || 0);
+    let ytDur = 0;
+    if (audioEngine.playbackMode === 'youtube' && ytEngine?.player && typeof ytEngine.player.getDuration === 'function') {
+      try {
+        const d = ytEngine.player.getDuration();
+        if (typeof d === 'number' && !isNaN(d) && d > 0) ytDur = d;
+      } catch {}
+    }
+    const targetDur = (duration && duration > 0) ? duration : (ytDur > 0 ? ytDur : (currentTrack.duration || 0));
 
     fetchLyrics(currentTrack, targetDur)
       .then((data) => {
@@ -957,7 +970,7 @@ export default function VinylScene({
     return () => {
       isCancelled = true;
     };
-  }, [isLyricsViewOpen, isMinimalLyricsOpen, currentTrack, duration]);
+  }, [isLyricsViewOpen, isMinimalLyricsOpen, currentTrack?.id, roundedDuration]);
 
   // High-precision live playback time tracking for exact millisecond lyrics synchronization
   const [livePlayTime, setLivePlayTime] = useState(currentTime || 0);
@@ -978,11 +991,10 @@ export default function VinylScene({
   }, [currentTime]);
 
   useEffect(() => {
-    if (!isPlaying || (!isMinimalLyricsOpen && !isLyricsViewOpen)) return;
+    if (!isMinimalLyricsOpen && !isLyricsViewOpen) return;
 
-    let animId;
-    const pollLiveTime = () => {
-      let t = audioEngine.currentTime ?? 0;
+    const readCurrentPlaybackTime = () => {
+      let t = audioEngine.currentTime ?? currentTime ?? 0;
       if (audioEngine.playbackMode === 'native' && audioEngine.audio && !isNaN(audioEngine.audio.currentTime)) {
         t = audioEngine.audio.currentTime;
       } else if (
@@ -995,7 +1007,17 @@ export default function VinylScene({
           if (typeof ytT === 'number' && !isNaN(ytT)) t = ytT;
         } catch {}
       }
-      setLivePlayTime(t);
+      return t;
+    };
+
+    if (!isPlaying) {
+      setLivePlayTime(readCurrentPlaybackTime());
+      return;
+    }
+
+    let animId;
+    const pollLiveTime = () => {
+      setLivePlayTime(readCurrentPlaybackTime());
       animId = requestAnimationFrame(pollLiveTime);
     };
 
@@ -1003,13 +1025,21 @@ export default function VinylScene({
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [isPlaying, isMinimalLyricsOpen, isLyricsViewOpen]);
+  }, [isPlaying, isMinimalLyricsOpen, isLyricsViewOpen, currentTime]);
 
-  // Track active line index in synced lyrics with calibrated vocal anticipation & per-track offset
+  // Track active line index in synced & plain lyrics with calibrated vocal anticipation & per-track offset
   const activeLineIndex = useMemo(() => {
-    if (!lyricsData?.isSynced || !lyricsData.lines || lyricsData.lines.length === 0) return -1;
-    // 80ms vocal anticipation + per-track user sync offset
+    if (!lyricsData?.lines || lyricsData.lines.length === 0) return -1;
     const effectiveTime = livePlayTime !== null && livePlayTime !== undefined ? livePlayTime : (currentTime || 0);
+
+    if (!lyricsData.isSynced) {
+      const totalDur = (duration && duration > 0) ? duration : (currentTrack?.duration || 0);
+      if (!totalDur || totalDur <= 0) return -1;
+      const progress = Math.min(1, Math.max(0, (effectiveTime + lyricOffset) / totalDur));
+      return Math.min(lyricsData.lines.length - 1, Math.floor(progress * lyricsData.lines.length));
+    }
+
+    // 80ms vocal anticipation + per-track user sync offset
     const playbackTime = effectiveTime + 0.08 + lyricOffset;
     let idx = -1;
     for (let i = 0; i < lyricsData.lines.length; i++) {
@@ -1021,7 +1051,7 @@ export default function VinylScene({
       }
     }
     return idx;
-  }, [lyricsData, livePlayTime, currentTime, lyricOffset]);
+  }, [lyricsData, livePlayTime, currentTime, lyricOffset, duration, currentTrack?.duration]);
 
   // Handle user manual scroll with auto-scroll resume timer
   const handleLyricsManualScroll = useCallback(() => {
@@ -2512,8 +2542,8 @@ export default function VinylScene({
                                   onPointerDown={handleLyricsManualScroll}
                                 >
                                   {lyricsData.lines.map((line, idx) => {
-                                    const isActive = lyricsData.isSynced && idx === activeLineIndex;
-                                    const isPassed = lyricsData.isSynced && idx < activeLineIndex;
+                                    const isActive = idx === activeLineIndex;
+                                    const isPassed = activeLineIndex !== -1 && idx < activeLineIndex;
                                     return (
                                       <div
                                         key={`${idx}-${line.time ?? ''}`}
@@ -2799,7 +2829,7 @@ export default function VinylScene({
                         {isMinimalLyricsOpen && <span className="modern-lyrics-active-dot" />}
                       </button>
 
-                      {isMinimalLyricsOpen && lyricsData?.isSynced && (
+                      {isMinimalLyricsOpen && lyricsData?.lines?.length > 0 && (
                         <div
                           onClick={(e) => e.stopPropagation()}
                           style={{
@@ -2849,8 +2879,8 @@ export default function VinylScene({
                           <div className="vinyl-minimal-lyrics-status">Loading lyrics...</div>
                         ) : lyricsData?.lines && lyricsData.lines.length > 0 ? (
                           lyricsData.lines.map((line, idx) => {
-                            const isActive = lyricsData.isSynced && idx === activeLineIndex;
-                            const isPassed = lyricsData.isSynced && activeLineIndex !== -1 && idx < activeLineIndex;
+                            const isActive = idx === activeLineIndex;
+                            const isPassed = activeLineIndex !== -1 && idx < activeLineIndex;
                             return (
                               <div
                                 key={idx}
