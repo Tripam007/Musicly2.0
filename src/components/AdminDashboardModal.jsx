@@ -187,6 +187,7 @@ export default function AdminDashboardModal({
   const [isLiveAgentActive, setIsLiveAgentActive] = useState(false);
   const [liveRecommendations, setLiveRecommendations] = useState(LIVE_STREAM_PRESETS);
   const [isLoadingLiveStreams, setIsLoadingLiveStreams] = useState(false);
+  const [liveSearchNonce, setLiveSearchNonce] = useState(0);
   const [addingTrackId, setAddingTrackId] = useState(null);
   const [addedTrackIds, setAddedTrackIds] = useState(new Set());
   const [agentToast, setAgentToast] = useState('');
@@ -234,7 +235,7 @@ export default function AdminDashboardModal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery]);
+  }, [searchQuery, liveSearchNonce]);
 
   // Instant As-You-Type Stream Results with Phonetic Soundex & Single-Letter Fuzzy Matching
   const displayedStreams = useMemo(() => {
@@ -1437,8 +1438,17 @@ export default function AdminDashboardModal({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-                {isLoadingLiveStreams && isLiveAgentActive && (
-                  <RefreshCw size={13} className="spin-slow admin-search-spinner" style={{ opacity: 0.65, color: '#c084fc', flexShrink: 0 }} title="Scanning YouTube..." />
+                {isLiveAgentActive && (
+                  <button
+                    type="button"
+                    className="admin-clear-search-btn"
+                    onClick={() => setLiveSearchNonce((n) => n + 1)}
+                    style={{ color: '#c084fc', opacity: isLoadingLiveStreams ? 0.9 : 0.75 }}
+                    title={isLoadingLiveStreams ? 'Scanning YouTube...' : 'Refresh YouTube search results'}
+                    aria-label="Refresh YouTube search results"
+                  >
+                    <RefreshCw size={13} className={isLoadingLiveStreams ? 'spin-slow' : ''} />
+                  </button>
                 )}
                 {searchQuery && (
                   <button 
