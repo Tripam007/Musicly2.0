@@ -2851,6 +2851,11 @@ export default function App() {
       return 'Showing song requests.';
     });
 
+    // Auto-resume wake-word listening if user previously enabled voice control
+    if (voiceManager.isVoiceControlActive && voiceManager.state === 'IDLE') {
+      voiceManager.start();
+    }
+
   }, [voiceManager]);
 
   // Add custom track & persist permanently in IndexedDB

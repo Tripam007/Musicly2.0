@@ -39,6 +39,7 @@ export class WakeWordManager {
     this.lastDetectedTime = 0;
     this.isLocked = false;
     this.isListeningActive = false;
+    this.isEngineRunning = false;
     this.recognition = null;
     this.restartTimeoutId = null;
     this.consecutiveErrors = 0;
@@ -47,9 +48,9 @@ export class WakeWordManager {
     this.lang = options.lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US') || 'en-US';
     this.rollingBuffer = [];
 
-    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, ey, aye, eh)
+    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, ey, ay, aye, eh)
     // as well as "Hey Musicly", "Okay Musicly", "Musicly", and whisper/accent variants:
-    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|ey+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|\b(?:ok|okay|listen|hi|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
+    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|\b(?:ok|okay|listen|hi|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
 
     // Reject false positives where wake word isn't addressing the assistant
     this.falsePositiveRegexes = [
@@ -76,12 +77,12 @@ export class WakeWordManager {
     this.mode = 'COMMAND';
     this.onCommandCallback = callback;
     this.isLocked = false;
+    this.isListeningActive = true;
     this._clearRestart();
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition && !this.isListeningActive) {
-      this.isListeningActive = true;
+    if (this.recognition && !this.isEngineRunning) {
       try { this.recognition.start(); } catch {}
     }
   }
@@ -93,13 +94,13 @@ export class WakeWordManager {
     this.mode = 'WAKE';
     this.onCommandCallback = null;
     this.isLocked = false;
+    this.isListeningActive = true;
     this.lastDetectedTime = Date.now();
     this._clearRestart();
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition && !this.isListeningActive) {
-      this.isListeningActive = true;
+    if (this.recognition && !this.isEngineRunning) {
       try { this.recognition.start(); } catch {}
     }
   }
@@ -196,6 +197,7 @@ export class WakeWordManager {
       this.recognition.maxAlternatives = 5;
 
       this.recognition.onstart = () => {
+        this.isEngineRunning = true;
         this.consecutiveErrors = 0;
       };
 
@@ -257,6 +259,7 @@ export class WakeWordManager {
           this.consecutiveErrors = 0;
           return;
         }
+        this.isEngineRunning = false;
         this.consecutiveErrors++;
         console.warn('[WakeWordManager] Local phrase spotter event:', e.error);
 
@@ -271,6 +274,7 @@ export class WakeWordManager {
       };
 
       this.recognition.onend = () => {
+        this.isEngineRunning = false;
         // Fast restart so there is no dead audio window for quiet whispers
         if (this.isListeningActive && !this.isLocked) {
           this._scheduleRestart(this.consecutiveErrors > 0 ? 800 : 150);
@@ -309,6 +313,7 @@ export class WakeWordManager {
    */
   stop() {
     this.isListeningActive = false;
+    this.isEngineRunning = false;
     this.isLocked = false;
     this.consecutiveErrors = 0;
     this.rollingBuffer = [];
