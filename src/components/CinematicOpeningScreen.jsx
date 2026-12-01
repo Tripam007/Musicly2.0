@@ -358,41 +358,45 @@ export default function CinematicOpeningScreen({
 
       {/* 2. Panoramic Scenery Viewport (Outside the Window) */}
       <div className="train-scenery-viewport">
-        {CHAPTERS.map((ch, idx) => (
-          <div
-            key={ch.id}
-            ref={(el) => (layerRefs.current[idx] = el)}
-            className="train-scenery-layer"
-            style={{
-              opacity: idx === 0 ? 1 : 0,
-              visibility: idx === 0 ? 'visible' : 'hidden'
-            }}
-            aria-hidden="true"
-          >
+        {CHAPTERS.map((ch, idx) => {
+          // Stagger mounting/decoding so only active + next chapter decode initially (prevents 5-image spike)
+          if (idx > currentChapterIndex) return null;
+          return (
             <div
-              ref={(el) => (trackRefs.current[idx] = el)}
-              className="train-panorama-track"
+              key={ch.id}
+              ref={(el) => (layerRefs.current[idx] = el)}
+              className="train-scenery-layer"
+              style={{
+                opacity: idx === 0 ? 1 : 0,
+                visibility: idx === 0 ? 'visible' : 'hidden'
+              }}
+              aria-hidden="true"
             >
               <div
-                className="train-panorama-tile"
-                style={{ backgroundImage: `url(${ch.landscape})` }}
-              />
+                ref={(el) => (trackRefs.current[idx] = el)}
+                className="train-panorama-track"
+              >
+                <div
+                  className="train-panorama-tile"
+                  style={{ backgroundImage: `url(${ch.landscape})` }}
+                />
+                <div
+                  className="train-panorama-tile is-mirrored"
+                  style={{ backgroundImage: `url(${ch.landscape})` }}
+                />
+                <div
+                  className="train-panorama-tile"
+                  style={{ backgroundImage: `url(${ch.landscape})` }}
+                />
+              </div>
+
               <div
-                className="train-panorama-tile is-mirrored"
-                style={{ backgroundImage: `url(${ch.landscape})` }}
-              />
-              <div
-                className="train-panorama-tile"
-                style={{ backgroundImage: `url(${ch.landscape})` }}
+                className="train-outdoor-atmosphere"
+                style={{ backgroundColor: ch.outdoorHaze }}
               />
             </div>
-
-            <div
-              className="train-outdoor-atmosphere"
-              style={{ backgroundColor: ch.outdoorHaze }}
-            />
-          </div>
-        ))}
+          );
+        })}
 
         {/* Passing Foreground Speed Silhouettes (fences / poles / grass) */}
         <div
@@ -423,6 +427,7 @@ export default function CinematicOpeningScreen({
           src="/assets/images/train_window_frame.png"
           alt="Train Carriage Window"
           className="train-interior-image"
+          decoding="async"
           aria-hidden="true"
         />
 

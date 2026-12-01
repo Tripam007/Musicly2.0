@@ -768,8 +768,9 @@ export default function App() {
   const [overlayOpacity, setOverlayOpacity] = useState(0.45);
   const [isLightBackdrop, setIsLightBackdrop] = useState(false);
 
-  // Automatically detect light/bright backgrounds so frosted glass text switches to dark/black
+  // Automatically detect light/bright backgrounds after intro closes so startup stays 60fps
   useEffect(() => {
+    if (showCinematicIntro) return;
     let active = true;
     detectLightBackground(backdropImage)
       .then((isLight) => {
@@ -779,7 +780,7 @@ export default function App() {
         if (active) setIsLightBackdrop(false);
       });
     return () => { active = false; };
-  }, [backdropImage]);
+  }, [backdropImage, showCinematicIntro]);
   const allScenes = useMemo(() => {
     const mergedDefault = SCENES.map(sc => {
       const overrideImg = sceneOverrides[sc.id]?.image || sceneOverrides[sc.id];
@@ -3300,58 +3301,63 @@ export default function App() {
       {/* 🌠 Interactive Shooting Star Sky (Flyout on hover & click) */}
       {!showCinematicIntro && <ShootingStarSky activeBackdrop={backdropImage} />}
 
-      {/* Interactive Room Posters & Wallpaper Hotspots */}
-      <InteractiveBackdropHotspots 
-        activeBackdrop={backdropImage} 
-        currentScene={currentScene}
-        selectedGenre={selectedGenre}
-        onPlayTrack={handlePlayPosterTrack}
-        roomBrightness={roomBrightness}
-        onSetRoomBrightness={setRoomBrightness}
-        onToggleLamp={handleToggleLamp}
-      />
+      {/* Defer room hotspots & widgets while fullscreen intro is active so first seconds stay lag-free */}
+      {!showCinematicIntro && (
+        <>
+          {/* Interactive Room Posters & Wallpaper Hotspots */}
+          <InteractiveBackdropHotspots 
+            activeBackdrop={backdropImage} 
+            currentScene={currentScene}
+            selectedGenre={selectedGenre}
+            onPlayTrack={handlePlayPosterTrack}
+            roomBrightness={roomBrightness}
+            onSetRoomBrightness={setRoomBrightness}
+            onToggleLamp={handleToggleLamp}
+          />
 
-      {/* 📺 Retro TV Monitor Display (Song artwork & retro CRT screen) */}
-      <RetroTVMonitor
-        activeBackdrop={backdropImage}
-        currentTrack={currentTrack}
-        isPlaying={isPlaying}
-        onTogglePlay={togglePlay}
-      />
+          {/* 📺 Retro TV Monitor Display (Song artwork & retro CRT screen) */}
+          <RetroTVMonitor
+            activeBackdrop={backdropImage}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onTogglePlay={togglePlay}
+          />
 
-      {/* 🎵 Lo-Fi Turntable Experience & "Slow Down" Hotspot */}
-      <LofiTurntableHotspot
-        activeBackdrop={backdropImage}
-        currentTrack={currentTrack}
-        isPlaying={isPlaying}
-        onPlayTrack={handlePlayPosterTrack}
-        onTogglePlay={togglePlay}
-        onSelectTrack={(track) => {
-          setActivePlayingPlaylistId(null);
-          try { localStorage.removeItem('musicly_active_playlist_id'); } catch {}
-          setCurrentTime(0);
-          currentTimeRef.current = 0;
-          setCurrentTrackId(track.id);
-          setIsPlaying(true);
-        }}
-      />
+          {/* 🎵 Lo-Fi Turntable Experience & "Slow Down" Hotspot */}
+          <LofiTurntableHotspot
+            activeBackdrop={backdropImage}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onPlayTrack={handlePlayPosterTrack}
+            onTogglePlay={togglePlay}
+            onSelectTrack={(track) => {
+              setActivePlayingPlaylistId(null);
+              try { localStorage.removeItem('musicly_active_playlist_id'); } catch {}
+              setCurrentTime(0);
+              currentTimeRef.current = 0;
+              setCurrentTrackId(track.id);
+              setIsPlaying(true);
+            }}
+          />
 
-      {/* 🚪 Castle Gate "Knock, knock, knock on heaven's door" Hotspot */}
-      <HeavensDoorHotspot
-        activeBackdrop={backdropImage}
-        currentTrack={currentTrack}
-        isPlaying={isPlaying}
-        onPlayTrack={handlePlayPosterTrack}
-        onTogglePlay={togglePlay}
-        onSelectTrack={(track) => {
-          setActivePlayingPlaylistId(null);
-          try { localStorage.removeItem('musicly_active_playlist_id'); } catch {}
-          setCurrentTime(0);
-          currentTimeRef.current = 0;
-          setCurrentTrackId(track.id);
-          setIsPlaying(true);
-        }}
-      />
+          {/* 🚪 Castle Gate "Knock, knock, knock on heaven's door" Hotspot */}
+          <HeavensDoorHotspot
+            activeBackdrop={backdropImage}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onPlayTrack={handlePlayPosterTrack}
+            onTogglePlay={togglePlay}
+            onSelectTrack={(track) => {
+              setActivePlayingPlaylistId(null);
+              try { localStorage.removeItem('musicly_active_playlist_id'); } catch {}
+              setCurrentTime(0);
+              currentTimeRef.current = 0;
+              setCurrentTrackId(track.id);
+              setIsPlaying(true);
+            }}
+          />
+        </>
+      )}
 
       {/* 🪐 Choose Your Vibe 3D Glass Cylindrical Scene */}
       <ChooseYourVibeScene
