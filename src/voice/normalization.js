@@ -70,6 +70,19 @@ const COMMON_ALIASES = [
   [/\bafter\s*glow\b/gi, 'afterglow'],
   [/\blo\s*fi\b/gi, 'lo-fi'],
   [/\byou\s*tube\b/gi, 'youtube'],
+  // Cross-accent command word normalization
+  [/\b(?:paws|pos|pauze|poze)\b/gi, 'pause'],
+  [/\b(?:nekst|neks|nex)\b/gi, 'next'],
+  [/\b(?:previus|privious|previos)\b/gi, 'previous'],
+  [/\b(?:volum|valume|bolume|volyoom)\b/gi, 'volume'],
+  [/\b(?:myute|miut)\b/gi, 'mute'],
+  [/\b(?:lirics|liriks|lyriks)\b/gi, 'lyrics'],
+  [/\b(?:shuffel|suffle|shafl)\b/gi, 'shuffle'],
+  [/\b(?:ripit|repeet)\b/gi, 'repeat'],
+  [/\b(?:rizoom|resum)\b/gi, 'resume'],
+  [/\b(?:forwad|forword)\b/gi, 'forward'],
+  [/\b(?:riwind|reewind)\b/gi, 'rewind'],
+  [/\b(?:ambiens|ambiant)\b/gi, 'ambient'],
 ];
 
 /**

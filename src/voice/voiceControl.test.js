@@ -79,6 +79,21 @@ assert.strictEqual(triggered, true);
 assert.strictEqual(capturedTail, 'play Faasle', 'Should capture single-breath tail command');
 console.log('✓ Single-breath tail command capture passed');
 
+// Test: Standalone "Hey" & accent variants
+triggered = false;
+wake.reset();
+wake.processTranscript('Hey');
+assert.strictEqual(triggered, true, 'Should trigger on standalone "Hey"');
+assert.strictEqual(capturedTail, '', 'Tail command should be empty');
+
+for (const accentWake of ['Hay', 'Hei', 'Aye', 'Hey play Faasle', 'Hay next song']) {
+  triggered = false;
+  wake.reset();
+  wake.processTranscript(accentWake);
+  assert.strictEqual(triggered, true, `Should trigger on accent wake: "${accentWake}"`);
+}
+console.log('✓ Standalone "Hey" & cross-accent wake variants passed');
+
 // Test: False positive rejection (Musicly MUST NOT react to ordinary speech)
 const falsePhrases = [
   'Musicly is an app',
@@ -87,7 +102,7 @@ const falsePhrases = [
   'Hey Siri play music',
   'Hey Alexa turn on lights',
   'just talking about music',
-  'Hey there'
+  'hello there'
 ];
 
 for (const phrase of falsePhrases) {

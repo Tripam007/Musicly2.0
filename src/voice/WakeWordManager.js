@@ -18,8 +18,13 @@ export class WakeWordManager {
    * @param {Function} [options.onWakeWord]
    */
   constructor(options = {}) {
-    this.wakePhrase = options.wakePhrase || 'Hey Musicly';
+    this.wakePhrase = options.wakePhrase || 'Hey';
     this.variants = options.wakePhraseVariants || [
+      'hey',
+      'hay',
+      'hei',
+      'ey',
+      'aye',
       'hey musicly',
       'hey musically',
       'hey music ly',
@@ -42,9 +47,9 @@ export class WakeWordManager {
     this.lang = options.lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US') || 'en-US';
     this.rollingBuffer = [];
 
-    // Robust wake word regex: matches standard address ("Hey Musicly", "Okay Musicly", "Hi Musicly")
-    // AND whisper transcriptions where consonants/vowels are softened or "hey" is dropped:
-    this.wakeWordRegex = /\b(?:hey|hay|ay|eh|he|hi|a|ok|okay|listen)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
+    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, ey, aye, eh)
+    // as well as "Hey Musicly", "Okay Musicly", "Musicly", and whisper/accent variants:
+    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|ey+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|\b(?:ok|okay|listen|hi|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
 
     // Reject false positives where wake word isn't addressing the assistant
     this.falsePositiveRegexes = [
@@ -382,7 +387,8 @@ export class WakeWordManager {
     // Wake word detected! Extract trailing words spoken in the same breath
     const matchEnd = match.index + match[0].length;
     const tailCommand = clean.substring(matchEnd).replace(/^[,.\s]+/, '').trim();
-    const isExact = match[0].toLowerCase() === 'hey musicly';
+    const matchedLower = match[0].toLowerCase().trim();
+    const isExact = matchedLower === 'hey' || matchedLower === 'hey musicly';
     const confidence = isExact ? 0.98 : 0.92;
 
     this.lastDetectedTime = now;

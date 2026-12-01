@@ -193,8 +193,13 @@ export const MUSICLY_ACTIONS = {
 
 export const DEFAULT_VOICE_CONFIG = {
   // Wake-word
-  wakePhrase: 'Hey Musicly',
+  wakePhrase: 'Hey',
   wakePhraseVariants: [
+    'hey',
+    'hay',
+    'hei',
+    'ey',
+    'aye',
     'hey musicly',
     'hey musically',
     'hey music ly',
