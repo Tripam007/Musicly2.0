@@ -59,11 +59,16 @@ class AudioEngine {
         view.setUint16(34, 8, true);
         writeStr(36, 'data');
         view.setUint32(40, numSamples, true);
-        new Uint8Array(buffer, 44).fill(128);
+        // Non-zero 1-LSB sub-audible signal (129/127) at low volume so Chrome's
+        // audible-frame detector grants MediaSession focus to the top-level window.
+        const samples = new Uint8Array(buffer, 44);
+        for (let i = 0; i < numSamples; i++) {
+          samples[i] = (i & 1) === 0 ? 129 : 127;
+        }
         const blob = new Blob([buffer], { type: 'audio/wav' });
         this.keepaliveAudio = new Audio(URL.createObjectURL(blob));
         this.keepaliveAudio.loop = true;
-        this.keepaliveAudio.volume = 0.001;
+        this.keepaliveAudio.volume = 0.015;
       }
       if (this.keepaliveAudio.paused) {
         this.keepaliveAudio.play().catch(() => {});
@@ -225,10 +230,15 @@ class AudioEngine {
         if (this.playbackMode === 'youtube') {
           if (window.YT && state === window.YT.PlayerState.PLAYING) {
             this.isPlaying = true;
+            this.startMediaSessionKeepalive();
             this.notifyState();
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('musicly-mediasession-sync'));
+            }
           } else if (window.YT && state === window.YT.PlayerState.PAUSED) {
             if (!this.isSeeking) {
               this.isPlaying = false;
+              this.stopMediaSessionKeepalive();
               this.notifyState();
             }
           }

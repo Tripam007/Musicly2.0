@@ -249,21 +249,35 @@ export function useHeadphoneControls({
         ms.setActionHandler('pause', handlePause);
         ms.setActionHandler('previoustrack', handlePrev);
         ms.setActionHandler('nexttrack', handleNext);
-        ms.setActionHandler('seekbackward', handleSeekBackward);
-        ms.setActionHandler('seekforward', handleSeekForward);
+        // Explicitly clear seekbackward/seekforward so Bluetooth AVRCP & OS media hubs
+        // always bind headphone Next/Prev buttons to previoustrack / nexttrack.
+        ms.setActionHandler('seekbackward', null);
+        ms.setActionHandler('seekforward', null);
         ms.setActionHandler('seekto', handleSeekTo);
         ms.setActionHandler('stop', handleStop);
+        ms.playbackState = handlersRef.current.isPlaying ? 'playing' : 'paused';
       } catch (e) {
         console.warn('[Musicly HeadphoneControls] mediaSession setActionHandler error:', e);
       }
     };
 
     registerHandlers();
-    // Re-assert after YouTube IFrame player settles so top-level window owns Next/Prev
-    const reassertTimer = setTimeout(registerHandlers, 700);
+    // Re-assert after YouTube IFrame player buffers & starts playing
+    const t1 = setTimeout(registerHandlers, 300);
+    const t2 = setTimeout(registerHandlers, 1200);
+    const t3 = setTimeout(registerHandlers, 2600);
+
+    const onSyncEvent = () => {
+      registerHandlers();
+      setTimeout(registerHandlers, 150);
+    };
+    window.addEventListener('musicly-mediasession-sync', onSyncEvent);
 
     return () => {
-      clearTimeout(reassertTimer);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      window.removeEventListener('musicly-mediasession-sync', onSyncEvent);
     };
   }, [currentTrack?.id, isPlaying]);
 
@@ -408,7 +422,7 @@ export function useHeadphoneControls({
         return;
       }
 
-      if (key === 'MediaTrackNext') {
+      if (key === 'MediaTrackNext' || e.code === 'MediaTrackNext') {
         e.preventDefault();
         e.stopImmediatePropagation();
         h.onNextTrack?.();
@@ -420,7 +434,7 @@ export function useHeadphoneControls({
         return;
       }
 
-      if (key === 'MediaTrackPrevious') {
+      if (key === 'MediaTrackPrevious' || e.code === 'MediaTrackPrevious') {
         e.preventDefault();
         e.stopImmediatePropagation();
         h.onPrevTrack?.();
