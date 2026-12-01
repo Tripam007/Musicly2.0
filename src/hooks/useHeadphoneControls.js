@@ -58,6 +58,7 @@ export function useHeadphoneControls({
 
   const isHeadphonesConnectedRef = useRef(false);
   const knownDeviceIdsRef = useRef(new Set());
+  const prevHeadphoneLabelRef = useRef('');
   const initialDetectionDoneRef = useRef(false);
   const lastVolumeTimeRef = useRef(0);
   const gattCharRef = useRef(null);
@@ -541,20 +542,21 @@ export function useHeadphoneControls({
         const currentIds = new Set(outputDevices.map(d => d.deviceId));
         const prevIds = knownDeviceIdsRef.current;
 
-        // Detect if headphone is matched by label OR if extra/external output devices exist (mobile/Safari where labels are hidden)
+        // Detect if headphone is matched by label OR if extra/external output devices exist
         const headphone = outputDevices.find(d => HEADPHONE_DEVICE_REGEX.test(d.label));
         const hasExternalOutput = outputDevices.some(
-          d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && (!d.label || !/speaker|built-in|internal|realtek|hdmi/i.test(d.label))
+          d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && (!d.label || !/speaker|built-in|internal|realtek|hdmi|nvidia|amd|digital/i.test(d.label))
         );
-        const hasHeadphones = Boolean(headphone) || (outputDevices.length > 1 && hasExternalOutput);
-        const wasDeviceRemoved = prevIds.size > 0 && Array.from(prevIds).some(id => id !== 'default' && !currentIds.has(id));
-        const wasDeviceAdded = prevIds.size > 0 && Array.from(currentIds).some(id => id !== 'default' && !prevIds.has(id));
+        const hasHeadphones = Boolean(headphone);
+        const wasDeviceRemoved = prevIds.size > 0 && Array.from(prevIds).some(id => id !== 'default' && id !== 'communications' && !currentIds.has(id));
+        const wasDeviceAdded = prevIds.size > 0 && Array.from(currentIds).some(id => id !== 'default' && id !== 'communications' && !prevIds.has(id));
 
-        // First initial pass: register devices without triggering disconnection toast
+        // First initial pass: register baseline devices without showing the live-connect popup
         if (!initialDetectionDoneRef.current) {
           initialDetectionDoneRef.current = true;
           isHeadphonesConnectedRef.current = hasHeadphones;
           knownDeviceIdsRef.current = currentIds;
+          prevHeadphoneLabelRef.current = headphone?.label || '';
 
           if (hasHeadphones) {
             const devLabel = headphone?.label || 'Wireless Audio';
@@ -584,10 +586,12 @@ export function useHeadphoneControls({
         }
 
         const wasConnected = isHeadphonesConnectedRef.current;
+        const headphoneLabelChanged = Boolean(headphone?.label && headphone.label !== prevHeadphoneLabelRef.current);
 
-        if (wasDeviceRemoved || (wasConnected && !hasHeadphones)) {
+        if (wasDeviceRemoved && !hasHeadphones) {
           // Headphones or audio output disconnected!
           isHeadphonesConnectedRef.current = false;
+          prevHeadphoneLabelRef.current = '';
           const h = handlersRef.current;
           console.log('[Musicly HeadphoneControls] Headphone/audio device disconnected');
 
@@ -614,11 +618,12 @@ export function useHeadphoneControls({
               sublabel: 'Playback paused at current time'
             });
           }
-        } else if ((!wasConnected && hasHeadphones) || wasDeviceAdded) {
+        } else if ((!wasConnected && (hasHeadphones || hasExternalOutput)) || wasDeviceAdded || headphoneLabelChanged) {
           // Headphones newly connected while app is open!
           isHeadphonesConnectedRef.current = true;
+          prevHeadphoneLabelRef.current = headphone?.label || '';
           const h = handlersRef.current;
-          console.log('[Musicly HeadphoneControls] Headphone/audio device connected:', headphone?.label);
+          console.log('[Musicly HeadphoneControls] Headphone/audio device connected:', headphone?.label || 'External Audio');
 
           if (headphone?.deviceId) {
             audioEngine.setAudioOutputSink?.(headphone.deviceId);
