@@ -67,48 +67,78 @@ export function useHeadphoneControls({
     name: '',
     isBluetooth: false,
     batteryLevel: null,
+    leftBattery: null,
+    rightBattery: null,
     batteryStatus: 'idle', // 'idle' | 'reading' | 'connected' | 'unsupported' | 'unavailable'
     justConnected: false,
     deviceId: null
   });
 
   // Helper to read live BLE Battery Service (0x180F / 0x2A19) from a BluetoothDevice
+  // Supports both single-battery devices and multi-service Left/Right bud reporting.
   const readGattBattery = useCallback(async (device) => {
     if (!device?.gatt) return false;
     try {
       setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'reading' }));
       const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
-      const service = await server.getPrimaryService('battery_service');
-      const characteristic = await service.getCharacteristic('battery_level');
-      const value = await characteristic.readValue();
-      const level = value.getUint8(0);
+      const services = await server.getPrimaryServices('battery_service');
+      const levels = [];
+      let primaryChar = null;
+
+      for (const service of services) {
+        try {
+          const chars = await service.getCharacteristics('battery_level');
+          for (const char of chars) {
+            const value = await char.readValue();
+            const lvl = Math.max(0, Math.min(100, value.getUint8(0)));
+            levels.push(lvl);
+            if (!primaryChar) primaryChar = char;
+          }
+        } catch {}
+      }
+
+      if (levels.length === 0) {
+        setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'unavailable' }));
+        return false;
+      }
+
+      const leftVal = levels[0];
+      const rightVal = levels.length > 1 ? levels[1] : levels[0];
+      const avgVal = Math.round((leftVal + rightVal) / 2);
 
       setBluetoothDevice(prev => ({
         ...prev,
         name: device.name || prev.name || 'Bluetooth Audio',
         isBluetooth: true,
-        batteryLevel: Math.max(0, Math.min(100, level)),
+        batteryLevel: avgVal,
+        leftBattery: leftVal,
+        rightBattery: rightVal,
         batteryStatus: 'connected'
       }));
 
-      // Subscribe to live battery notifications
-      if (gattCharRef.current && gattCharRef.current !== characteristic) {
-        try { await gattCharRef.current.stopNotifications(); } catch {}
+      // Subscribe to live battery notifications on primary characteristic
+      if (primaryChar) {
+        if (gattCharRef.current && gattCharRef.current !== primaryChar) {
+          try { await gattCharRef.current.stopNotifications(); } catch {}
+        }
+        gattCharRef.current = primaryChar;
+        try {
+          await primaryChar.startNotifications();
+          primaryChar.addEventListener('characteristicvaluechanged', (ev) => {
+            const updated = ev.target?.value?.getUint8(0);
+            if (typeof updated === 'number' && !isNaN(updated)) {
+              const clamped = Math.max(0, Math.min(100, updated));
+              setBluetoothDevice(prev => ({
+                ...prev,
+                batteryLevel: clamped,
+                leftBattery: clamped,
+                rightBattery: prev.rightBattery !== null && levels.length > 1 ? prev.rightBattery : clamped,
+                batteryStatus: 'connected'
+              }));
+            }
+          });
+        } catch {}
       }
-      gattCharRef.current = characteristic;
-      try {
-        await characteristic.startNotifications();
-        characteristic.addEventListener('characteristicvaluechanged', (ev) => {
-          const updated = ev.target?.value?.getUint8(0);
-          if (typeof updated === 'number' && !isNaN(updated)) {
-            setBluetoothDevice(prev => ({
-              ...prev,
-              batteryLevel: Math.max(0, Math.min(100, updated)),
-              batteryStatus: 'connected'
-            }));
-          }
-        });
-      } catch {}
 
       device.addEventListener('gattserverdisconnected', () => {
         setBluetoothDevice(prev => ({
@@ -530,6 +560,8 @@ export function useHeadphoneControls({
             name: '',
             isBluetooth: false,
             batteryLevel: null,
+            leftBattery: null,
+            rightBattery: null,
             batteryStatus: 'idle',
             justConnected: false,
             deviceId: null
