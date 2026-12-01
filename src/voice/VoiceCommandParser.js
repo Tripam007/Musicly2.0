@@ -535,15 +535,42 @@ export class VoiceCommandParser {
     }
 
     // 13. SCENE SWITCHING
-    // E.g. "open Afterglow", "switch to Drive", "open Studio", "open Indie", "switch scene"
-    const sceneMatch = text.match(/(?:switch\s+to|change\s+to|open|switch\s+scene\s+to)\s+([a-z\s]+)(?:\s+scene)?/i);
+    // E.g. "open Afterglow", "switch to Drive", "open Studio", "go to vinyl", "switch scene"
+    const SCENE_ALIASES = {
+      vinyl: 'vinyl',
+      turntable: 'vinyl',
+      'record player': 'vinyl',
+      vintage: 'vinyl',
+      minimal: 'minimal_studio',
+      studio: 'minimal_studio',
+      'minimal studio': 'minimal_studio',
+      'after hours': 'vibe_carousel',
+      afterhours: 'vibe_carousel',
+      afterglow: 'vibe_carousel',
+      vibe: 'vibe_carousel',
+      carousel: 'vibe_carousel',
+      'choose your vibe': 'vibe_carousel',
+      cozy: 'cozy_bedroom',
+      bedroom: 'cozy_bedroom',
+      'cozy bedroom': 'cozy_bedroom',
+      'cozy bedroom studio': 'cozy_bedroom'
+    };
+
+    const sceneMatch = text.match(/^(?:switch\s+to|change\s+to|open|go\s+to|show|enter|launch|switch\s+scene\s+to)\s+(?:the\s+)?([a-z0-9\s]+?)(?:\s+(?:scene|mode|view|room))?$/i);
     if (sceneMatch) {
-      const queryScene = sceneMatch[1].trim();
+      const queryScene = sceneMatch[1].trim().toLowerCase();
       const allScenes = context.allScenes || [];
+      const aliasedId = SCENE_ALIASES[queryScene];
       const matchedScene = allScenes.find((s) => {
         const sName = normalizeText(s.name);
         const sId = normalizeText(s.id);
-        return sName === queryScene || sId === queryScene || stringSimilarity(sName, queryScene) > 0.75;
+        return (
+          (aliasedId && s.id === aliasedId) ||
+          sName === queryScene ||
+          sId === queryScene ||
+          sName.includes(queryScene) ||
+          stringSimilarity(sName, queryScene) > 0.75
+        );
       });
 
       if (matchedScene) {
@@ -561,7 +588,7 @@ export class VoiceCommandParser {
       }
     }
 
-    if (/^(switch scene|next scene)$/i.test(text)) {
+    if (/^(switch scene|next scene|change scene)$/i.test(text)) {
       return {
         action: MUSICLY_ACTIONS.NEXT_SCENE,
         params: {},
@@ -572,6 +599,107 @@ export class VoiceCommandParser {
         feedback: "Switching scene.",
         spokenText: "Switching scene."
       };
+    }
+
+    // 13.5 GENRE, LANGUAGE & PLAYLIST PLAYBACK
+    const GENRE_ALIASES = {
+      all: 'All',
+      'all songs': 'All',
+      everything: 'All',
+      retro: 'Retro',
+      classic: 'Retro',
+      indie: 'Indie',
+      lofi: 'Lo-Fi',
+      'lo fi': 'Lo-Fi',
+      'lo-fi': 'Lo-Fi',
+      synthwave: 'Synthwave',
+      synth: 'Synthwave',
+      peace: 'Peace',
+      peaceful: 'Peace',
+      chill: 'Chill/Sleep',
+      sleep: 'Chill/Sleep',
+      'chill sleep': 'Chill/Sleep',
+      ghazal: 'Ghazals',
+      ghazals: 'Ghazals',
+      country: 'Country'
+    };
+
+    const genreMatch = text.match(/^(?:play|switch\s+(?:genre\s+)?to|change\s+genre\s+to|open|filter\s+by)\s+(?:some\s+|the\s+)?([a-z\s-]+?)(?:\s+(?:songs?|music|tracks?|genre|vibes?|mode))?$/i);
+    if (genreMatch) {
+      const candidateGenre = genreMatch[1].trim().toLowerCase();
+      if (GENRE_ALIASES[candidateGenre]) {
+        const canonicalGenre = GENRE_ALIASES[candidateGenre];
+        return {
+          action: MUSICLY_ACTIONS.PLAY_GENRE,
+          params: { genre: canonicalGenre },
+          rawCommand: rawTranscript,
+          intentConfidence: 0.95,
+          speechConfidence,
+          entityConfidence: 0.96,
+          actionConfidence: 0.95,
+          feedback: `Playing ${canonicalGenre}.`,
+          spokenText: `Playing ${canonicalGenre} music.`
+        };
+      }
+
+      const LANG_ALIASES = {
+        english: 'English',
+        hindi: 'Hindi',
+        bengali: 'Bengali',
+        bangla: 'Bengali',
+        other: 'Other'
+      };
+      if (LANG_ALIASES[candidateGenre]) {
+        const canonicalLang = LANG_ALIASES[candidateGenre];
+        return {
+          action: MUSICLY_ACTIONS.PLAY_LANGUAGE,
+          params: { language: canonicalLang },
+          rawCommand: rawTranscript,
+          intentConfidence: 0.95,
+          speechConfidence,
+          entityConfidence: 0.96,
+          actionConfidence: 0.95,
+          feedback: `Playing ${canonicalLang} songs.`,
+          spokenText: `Playing ${canonicalLang} songs.`
+        };
+      }
+    }
+
+    // Liked songs / Favorites / Named Playlist playback
+    if (/^(?:play\s+(?:my\s+)?(?:liked\s+songs?|favorites?|favourites?))$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.PLAY_PLAYLIST,
+        params: { isFavorites: true, playlistName: 'Liked Songs' },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.96,
+        speechConfidence,
+        actionConfidence: 0.96,
+        feedback: 'Playing your liked songs.',
+        spokenText: 'Playing your liked songs.'
+      };
+    }
+
+    const playlistMatch = text.match(/^(?:play|open|start)\s+(?:my\s+|the\s+)?(.+?)\s+playlist$/i);
+    if (playlistMatch) {
+      const plQuery = normalizeText(playlistMatch[1]);
+      const allPls = [...(context.userPlaylists || []), ...(context.publicPlaylists || [])];
+      const matchedPl = allPls.find(p => {
+        const pName = normalizeText(p.name || p.title || '');
+        return pName === plQuery || pName.includes(plQuery) || stringSimilarity(pName, plQuery) >= 0.72;
+      });
+      if (matchedPl) {
+        return {
+          action: MUSICLY_ACTIONS.PLAY_PLAYLIST,
+          params: { playlist: matchedPl, playlistName: matchedPl.name || matchedPl.title },
+          rawCommand: rawTranscript,
+          intentConfidence: 0.95,
+          speechConfidence,
+          entityConfidence: 0.94,
+          actionConfidence: 0.95,
+          feedback: `Playing ${matchedPl.name || matchedPl.title}.`,
+          spokenText: `Playing ${matchedPl.name || matchedPl.title}.`
+        };
+      }
     }
 
     // 14. ADMIN ACTIONS (Checked for context.isAdmin)

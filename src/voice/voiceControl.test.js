@@ -189,7 +189,20 @@ assert.strictEqual(scDrive.params.sceneId, 'drive');
 
 assert.strictEqual(VoiceCommandParser.parse('turn ambience on', mockContext).action, MUSICLY_ACTIONS.AMBIENCE_ON);
 assert.strictEqual(VoiceCommandParser.parse('turn ambience off', mockContext).action, MUSICLY_ACTIONS.AMBIENCE_OFF);
-console.log('✓ Scenes and ambience commands passed');
+
+const genreCmd = VoiceCommandParser.parse('hey play lo-fi', mockContext);
+assert.strictEqual(genreCmd.action, MUSICLY_ACTIONS.PLAY_GENRE);
+assert.strictEqual(genreCmd.params.genre, 'Lo-Fi');
+
+const langCmd = VoiceCommandParser.parse('hey play hindi songs', mockContext);
+assert.strictEqual(langCmd.action, MUSICLY_ACTIONS.PLAY_LANGUAGE);
+assert.strictEqual(langCmd.params.language, 'Hindi');
+
+const favCmd = VoiceCommandParser.parse('hey play liked songs', mockContext);
+assert.strictEqual(favCmd.action, MUSICLY_ACTIONS.PLAY_PLAYLIST);
+assert.strictEqual(favCmd.params.isFavorites, true);
+
+console.log('✓ Scenes, genres, languages, playlists, and ambience commands passed');
 
 // ==========================================
 // 6. MODES, LIKES, NAVIGATION & VOICE

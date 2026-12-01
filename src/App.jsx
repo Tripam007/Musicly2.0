@@ -2398,6 +2398,10 @@ export default function App() {
     setIsDrawerSearchMode,
     setIsDrawerOpen,
     handleSelectTrack,
+    handleSelectGenre,
+    setSelectedLanguages,
+    setCustomQueue,
+    setActivePlayingPlaylistId,
     handleSelectScene,
     handleNextScene,
     setIsSceneOpen,
@@ -2432,6 +2436,8 @@ export default function App() {
       currentScene: currentSceneRef.current,
       selectedGenre: selectedGenreRef.current,
       activePlaylist: activePlaylistRef.current,
+      publicPlaylists: getUnifiedMusiclyPlaylists(allTracksRef.current || [], publicPlaylists || []),
+      userPlaylists: getLocalUserPlaylists(userRef.current),
       user: userRef.current,
       isAdmin: isAdminRef.current,
       ambientVolumes: ambientVolumesRef.current,
@@ -2558,6 +2564,16 @@ export default function App() {
       return isShuffleRef.current ? 'Shuffle off.' : 'Shuffle on.';
     });
 
+    reg.register(MUSICLY_ACTIONS.SHUFFLE_ON, async () => {
+      actionsRef.current.setIsShuffle?.(true);
+      return 'Shuffle on.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.SHUFFLE_OFF, async () => {
+      actionsRef.current.setIsShuffle?.(false);
+      return 'Shuffle off.';
+    });
+
     reg.register(MUSICLY_ACTIONS.TOGGLE_REPEAT, async (params) => {
       if (params.mode) {
         actionsRef.current.setRepeatMode?.(params.mode);
@@ -2565,6 +2581,21 @@ export default function App() {
       }
       actionsRef.current.handleToggleRepeat?.();
       return 'Toggled repeat.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.REPEAT_ONE, async () => {
+      actionsRef.current.setRepeatMode?.('one');
+      return 'Repeat one.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.REPEAT_ALL, async () => {
+      actionsRef.current.setRepeatMode?.('all');
+      return 'Repeat all.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.REPEAT_OFF, async () => {
+      actionsRef.current.setRepeatMode?.('off');
+      return 'Repeat off.';
     });
 
     // Likes
@@ -2630,6 +2661,69 @@ export default function App() {
     reg.register(MUSICLY_ACTIONS.OPEN_SCENE_SELECTOR, async () => {
       actionsRef.current.setIsSceneOpen?.(true);
       return 'Scenes opened.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_GENRE, async (params) => {
+      const genre = params?.genre || 'All';
+      actionsRef.current.handleSelectGenre?.(genre);
+      const pool = (allTracksRef.current || []).filter(t => {
+        if (genre === 'All') return true;
+        const gLower = genre.toLowerCase();
+        const matchSingle = t.genre?.toLowerCase() === gLower;
+        const matchArr = Array.isArray(t.genres) && t.genres.some(g => g.toLowerCase() === gLower);
+        const matchSplit = typeof t.genre === 'string' && t.genre.split(',').map(s => s.trim().toLowerCase()).includes(gLower);
+        return matchSingle || matchArr || matchSplit;
+      });
+      if (pool.length > 0) {
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        actionsRef.current.handleSelectTrack?.(picked, true);
+        return `Playing ${genre} music.`;
+      }
+      return `Switched to ${genre}.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_LANGUAGE, async (params) => {
+      const lang = params?.language || 'English';
+      actionsRef.current.setSelectedLanguages?.([lang]);
+      const pool = (allTracksRef.current || []).filter(t => isTrackInLanguages(t.language, [lang]));
+      if (pool.length > 0) {
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        actionsRef.current.handleSelectTrack?.(picked, true);
+        return `Playing ${lang} songs.`;
+      }
+      return `Switched to ${lang}.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_PLAYLIST, async (params) => {
+      const tracks = allTracksRef.current || [];
+      let plTracks = [];
+      let label = params?.playlistName || 'Playlist';
+
+      if (params?.isFavorites) {
+        const favIds = new Set(favoritesRef.current || []);
+        plTracks = tracks.filter(t => favIds.has(t.id));
+        label = 'Liked Songs';
+      } else if (params?.playlist) {
+        const pl = params.playlist;
+        if (Array.isArray(pl.tracks) && pl.tracks.length > 0) {
+          plTracks = pl.tracks;
+        } else if (Array.isArray(pl.trackIds)) {
+          const idSet = new Set(pl.trackIds);
+          plTracks = tracks.filter(t => idSet.has(t.id));
+        }
+        if (pl.id) {
+          actionsRef.current.setActivePlayingPlaylistId?.(pl.id);
+        }
+      }
+
+      if (plTracks.length > 0) {
+        const [first, ...rest] = plTracks;
+        actionsRef.current.setCustomQueue?.(rest);
+        actionsRef.current.handleSelectTrack?.(first, true, true);
+        return `Playing ${label}.`;
+      }
+      actionsRef.current.handleOpenLibrary?.();
+      return `Opened library for ${label}.`;
     });
 
     const toggleAmbienceHandler = async (params = {}) => {
