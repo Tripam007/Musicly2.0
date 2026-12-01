@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { preloadMusiclyAssets } from '../utils/assetPreloader';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import '../styles/cinematicOpening.css';
 
 // 5 Curated Journey Chapters
@@ -68,35 +67,71 @@ const CHAPTERS = [
   }
 ];
 
+function getChapterOpacity(index, p) {
+  if (index === 1) {
+    if (p <= 0.18) return 1;
+    if (p >= 0.28) return 0;
+    return 1 - (p - 0.18) / 0.10;
+  }
+  if (index === 2) {
+    if (p < 0.18) return 0;
+    if (p <= 0.26) return (p - 0.18) / 0.08;
+    if (p <= 0.40) return 1;
+    if (p <= 0.48) return 1 - (p - 0.40) / 0.08;
+    return 0;
+  }
+  if (index === 3) {
+    if (p < 0.40) return 0;
+    if (p <= 0.48) return (p - 0.40) / 0.08;
+    if (p <= 0.64) return 1;
+    if (p <= 0.72) return 1 - (p - 0.64) / 0.08;
+    return 0;
+  }
+  if (index === 4) {
+    if (p < 0.64) return 0;
+    if (p <= 0.72) return (p - 0.64) / 0.08;
+    if (p <= 0.84) return 1;
+    if (p <= 0.90) return 1 - (p - 0.84) / 0.06;
+    return 0;
+  }
+  if (index === 5) {
+    if (p < 0.84) return 0;
+    if (p <= 0.90) return (p - 0.84) / 0.06;
+    return 1;
+  }
+  return 0;
+}
+
 export default function CinematicOpeningScreen({
   activeBackdrop = '/assets/images/cozy_bedroom.jpg',
   onEnterApp,
   _currentTrack = null
 }) {
-  const [scrollProgress, setScrollProgress] = useState(0); // 0.0 to 1.0
+  const [currentChapterIndex, setCurrentChapterIndex] = useState(1);
+  const [isArrival, setIsArrival] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   const targetProgressRef = useRef(0);
   const currentProgressRef = useRef(0);
+  const mousePosRef = useRef({ x: 0, y: 0 });
+  const lastChapterRef = useRef(1);
+  const isArrivalRef = useRef(false);
   const animFrameRef = useRef(null);
   const touchStartYRef = useRef(null);
 
-  // Continuous landscape offset refs for 60fps endless panning
+  // Continuous landscape offset refs for frame-rate-independent panning
   const landscapeOffsetRef = useRef(0);
   const polesOffsetRef = useRef(0);
 
-  // DOM node refs for high-performance direct RAF transform manipulation
+  // Direct DOM refs so 60/120fps rAF never triggers React re-renders
+  const layerRefs = useRef([]);
   const trackRefs = useRef([]);
   const polesTrackRef = useRef(null);
   const interiorStageRef = useRef(null);
   const glassSheenRef = useRef(null);
-
-  // Preload all chapter assets, genre backdrops, scene wallpapers & soundscapes silently in the background
-  useEffect(() => {
-    preloadMusiclyAssets();
-  }, []);
+  const heroRef = useRef(null);
+  const chRefs = useRef([]);
 
   // Complete opening sequence and transition into main app
   const triggerEnter = useCallback(() => {
@@ -116,12 +151,11 @@ export default function CinematicOpeningScreen({
     }, 700);
   }, [hasEntered, isExiting, onEnterApp]);
 
-  // Wheel / Scroll event listener with smooth normalized damping
+  // Wheel / Scroll / Touch / Keyboard listeners
   useEffect(() => {
     if (isExiting) return;
 
     const handleWheel = (e) => {
-      // Normalizing wheel delta across different mice / trackpads
       const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY) * 0.0015, 0.09);
       targetProgressRef.current = Math.max(0, Math.min(1, targetProgressRef.current + delta));
 
@@ -181,78 +215,115 @@ export default function CinematicOpeningScreen({
     };
   }, [isExiting, triggerEnter]);
 
-  // Normalized mouse coordinates listener (-1 to +1) for natural parallax
-  const handleMouseMove = (e) => {
-    const normX = (e.clientX / window.innerWidth) * 2 - 1;
-    const normY = (e.clientY / window.innerHeight) * 2 - 1;
-    setMousePos({ x: normX, y: normY });
-  };
+  // Normalized mouse coordinates written to ref (zero React re-renders)
+  const handleMouseMove = useCallback((e) => {
+    mousePosRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mousePosRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+  }, []);
 
-  // 60 FPS Render & Interactive Parallax Animation Loop
+  // Zero-re-render 60/120 FPS Animation Loop
   useEffect(() => {
     let isRunning = true;
     const startTime = performance.now();
-    let lastTime = performance.now();
+    let lastTime = startTime;
 
     const animate = (now) => {
       if (!isRunning) return;
 
       const elapsed = (now - startTime) / 1000;
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      const frameScale = dt * 60;
 
-      // Natural, brisk automatic forward scrolling even without user input
+      // Natural automatic forward scrolling
       if (!isExiting) {
-        const autoScrollSpeed = 0.075;
-        targetProgressRef.current = Math.min(1, targetProgressRef.current + autoScrollSpeed * dt);
+        targetProgressRef.current = Math.min(1, targetProgressRef.current + 0.075 * dt);
       }
 
-      // 1. Smooth progress interpolation (lerp)
-      const target = targetProgressRef.current;
-      const current = currentProgressRef.current;
-      const nextProgress = current + (target - current) * 0.1;
+      // Frame-rate-independent exponential smoothing
+      const lerpAlpha = 1 - Math.pow(0.9, frameScale);
+      const nextProgress = currentProgressRef.current + (targetProgressRef.current - currentProgressRef.current) * lerpAlpha;
       currentProgressRef.current = nextProgress;
-      setScrollProgress(nextProgress);
 
-      // Check arrival threshold
       if (nextProgress >= 0.97 && !isExiting) {
         triggerEnter();
       }
 
-      // 2. Continuous landscape movement (speed subtly increases with scroll progress)
-      const baseSpeed = 0.024; // percentage per frame for realistic outdoor drift
-      const speedBoost = nextProgress * 0.028;
-      const currentSpeed = baseSpeed + speedBoost;
+      // Update chapter index only when it crosses a boundary (max 5 state updates total)
+      const nextChapter =
+        nextProgress < 0.22 ? 1 :
+        nextProgress < 0.44 ? 2 :
+        nextProgress < 0.68 ? 3 :
+        nextProgress < 0.88 ? 4 : 5;
+      if (nextChapter !== lastChapterRef.current) {
+        lastChapterRef.current = nextChapter;
+        setCurrentChapterIndex(nextChapter);
+      }
+      if (nextProgress >= 0.88 && !isArrivalRef.current) {
+        isArrivalRef.current = true;
+        setIsArrival(true);
+      }
 
-      landscapeOffsetRef.current = (landscapeOffsetRef.current + currentSpeed) % 66.666667;
+      // Update scenery layer opacities & continuous landscape drift directly in DOM
+      const baseSpeed = 0.024 * frameScale;
+      const speedBoost = nextProgress * 0.028 * frameScale;
+      landscapeOffsetRef.current = (landscapeOffsetRef.current + baseSpeed + speedBoost) % 66.666667;
       polesOffsetRef.current = (polesOffsetRef.current + (baseSpeed * 2.8 + speedBoost * 3.8)) % 50;
 
-      // Update scenery track positions directly in DOM for 60 FPS buttery smoothness
-      trackRefs.current.forEach((track) => {
-        if (track) {
-          track.style.transform = `translate3d(-${landscapeOffsetRef.current}%, 0, 0)`;
+      for (let i = 0; i < CHAPTERS.length; i++) {
+        const layerEl = layerRefs.current[i];
+        const op = getChapterOpacity(CHAPTERS[i].index, nextProgress);
+        if (layerEl) {
+          layerEl.style.opacity = op.toFixed(3);
+          layerEl.style.visibility = op > 0.01 ? 'visible' : 'hidden';
         }
-      });
+        const trackEl = trackRefs.current[i];
+        if (trackEl && op > 0.01) {
+          trackEl.style.transform = `translate3d(-${landscapeOffsetRef.current}%, 0, 0)`;
+        }
+      }
 
       if (polesTrackRef.current) {
         polesTrackRef.current.style.transform = `translate3d(-${polesOffsetRef.current}%, 0, 0)`;
       }
 
-      // 3. Subtle physical train motion (microscopic rail sway, natural and physical)
+      // Update editorial text opacities directly in DOM
+      const heroOp = Math.max(0, 1 - nextProgress * 5.0);
+      if (heroRef.current) {
+        heroRef.current.style.opacity = heroOp.toFixed(3);
+        heroRef.current.style.visibility = heroOp > 0.01 ? 'visible' : 'hidden';
+        heroRef.current.style.transform = `translate3d(0, ${-nextProgress * 40}px, 0)`;
+      }
+
+      const chOps = [
+        nextProgress >= 0.22 && nextProgress <= 0.42 ? Math.sin(((nextProgress - 0.22) / 0.20) * Math.PI) : 0,
+        nextProgress >= 0.44 && nextProgress <= 0.66 ? Math.sin(((nextProgress - 0.44) / 0.22) * Math.PI) : 0,
+        nextProgress >= 0.68 && nextProgress <= 0.86 ? Math.sin(((nextProgress - 0.68) / 0.18) * Math.PI) : 0,
+        nextProgress >= 0.88 ? Math.min(1, (nextProgress - 0.88) * 10) : 0
+      ];
+      for (let i = 0; i < 4; i++) {
+        const el = chRefs.current[i];
+        if (el) {
+          const op = chOps[i];
+          el.style.opacity = op.toFixed(3);
+          el.style.visibility = op > 0.01 ? 'visible' : 'hidden';
+          el.style.transform = `translate3d(0, ${(1 - op) * 20}px, 0)`;
+        }
+      }
+
+      // Subtle physical train motion
       const swayX = Math.sin(elapsed * 1.8) * 0.7;
       const swayY = Math.cos(elapsed * 2.4) * 0.5 + Math.sin(elapsed * 5.6) * 0.15;
-
-      // Camera approach towards window as progress increases
       const cameraZoom = 1.0 + nextProgress * 0.15;
 
       if (interiorStageRef.current) {
         interiorStageRef.current.style.transform = `scale(${cameraZoom}) translate3d(${swayX}px, ${swayY}px, 0)`;
       }
 
-      // 4. Subtle specular sheen movement on glass
+      // Subtle specular sheen movement on glass
       if (glassSheenRef.current) {
-        const sheenX = mousePos.x * 16 + Math.sin(elapsed * 0.8) * 6;
-        const sheenY = mousePos.y * 12 + Math.cos(elapsed * 0.6) * 4;
+        const sheenX = mousePosRef.current.x * 16 + Math.sin(elapsed * 0.8) * 6;
+        const sheenY = mousePosRef.current.y * 12 + Math.cos(elapsed * 0.6) * 4;
         glassSheenRef.current.style.transform = `translate3d(${sheenX}px, ${sheenY}px, 0)`;
       }
 
@@ -265,72 +336,9 @@ export default function CinematicOpeningScreen({
       isRunning = false;
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [mousePos.x, mousePos.y, isExiting, triggerEnter]);
+  }, [isExiting, triggerEnter]);
 
-  // Compute chapter opacities and active chapter index based on scrollProgress
-  const currentChapterIndex = useMemo(() => {
-    if (scrollProgress < 0.22) return 1;
-    if (scrollProgress < 0.44) return 2;
-    if (scrollProgress < 0.68) return 3;
-    if (scrollProgress < 0.88) return 4;
-    return 5;
-  }, [scrollProgress]);
-
-  // Helper to calculate smooth opacity curve for each chapter's scenery
-  const getChapterOpacity = (index) => {
-    const p = scrollProgress;
-    if (index === 1) {
-      if (p <= 0.18) return 1;
-      if (p >= 0.28) return 0;
-      return 1 - (p - 0.18) / 0.10;
-    }
-    if (index === 2) {
-      if (p < 0.18) return 0;
-      if (p >= 0.18 && p <= 0.26) return (p - 0.18) / 0.08;
-      if (p > 0.26 && p <= 0.40) return 1;
-      if (p > 0.40 && p <= 0.48) return 1 - (p - 0.40) / 0.08;
-      return 0;
-    }
-    if (index === 3) {
-      if (p < 0.40) return 0;
-      if (p >= 0.40 && p <= 0.48) return (p - 0.40) / 0.08;
-      if (p > 0.48 && p <= 0.64) return 1;
-      if (p > 0.64 && p <= 0.72) return 1 - (p - 0.64) / 0.08;
-      return 0;
-    }
-    if (index === 4) {
-      if (p < 0.64) return 0;
-      if (p >= 0.64 && p <= 0.72) return (p - 0.64) / 0.08;
-      if (p > 0.72 && p <= 0.84) return 1;
-      if (p > 0.84 && p <= 0.90) return 1 - (p - 0.84) / 0.06;
-      return 0;
-    }
-    if (index === 5) {
-      if (p < 0.84) return 0;
-      if (p >= 0.84 && p <= 0.90) return (p - 0.84) / 0.06;
-      return 1;
-    }
-    return 0;
-  };
-
-  // Compute text opacities for seamless chapter editorial fading
-  const heroOpacity = Math.max(0, 1 - scrollProgress * 5.0); // Fades out before chapter 2
-  const ch2Opacity = scrollProgress >= 0.22 && scrollProgress <= 0.42
-    ? Math.sin(((scrollProgress - 0.22) / 0.20) * Math.PI)
-    : 0;
-  const ch3Opacity = scrollProgress >= 0.44 && scrollProgress <= 0.66
-    ? Math.sin(((scrollProgress - 0.44) / 0.22) * Math.PI)
-    : 0;
-  const ch4Opacity = scrollProgress >= 0.68 && scrollProgress <= 0.86
-    ? Math.sin(((scrollProgress - 0.68) / 0.18) * Math.PI)
-    : 0;
-  const ch5Opacity = scrollProgress >= 0.88
-    ? Math.min(1, (scrollProgress - 0.88) * 10)
-    : 0;
-
-  // Active lighting tint & cabin state
   const isNightChapter = currentChapterIndex === 4;
-  const isArrival = scrollProgress >= 0.88;
 
   return (
     <div
@@ -350,44 +358,41 @@ export default function CinematicOpeningScreen({
 
       {/* 2. Panoramic Scenery Viewport (Outside the Window) */}
       <div className="train-scenery-viewport">
-        {CHAPTERS.map((ch, idx) => {
-          const opacity = getChapterOpacity(ch.index);
-          return (
+        {CHAPTERS.map((ch, idx) => (
+          <div
+            key={ch.id}
+            ref={(el) => (layerRefs.current[idx] = el)}
+            className="train-scenery-layer"
+            style={{
+              opacity: idx === 0 ? 1 : 0,
+              visibility: idx === 0 ? 'visible' : 'hidden'
+            }}
+            aria-hidden="true"
+          >
             <div
-              key={ch.id}
-              className="train-scenery-layer"
-              style={{
-                opacity: opacity.toFixed(3),
-                visibility: opacity > 0.01 ? 'visible' : 'hidden'
-              }}
-              aria-hidden="true"
+              ref={(el) => (trackRefs.current[idx] = el)}
+              className="train-panorama-track"
             >
               <div
-                ref={(el) => (trackRefs.current[idx] = el)}
-                className="train-panorama-track"
-              >
-                <div
-                  className="train-panorama-tile"
-                  style={{ backgroundImage: `url(${ch.landscape})` }}
-                />
-                <div
-                  className="train-panorama-tile is-mirrored"
-                  style={{ backgroundImage: `url(${ch.landscape})` }}
-                />
-                <div
-                  className="train-panorama-tile"
-                  style={{ backgroundImage: `url(${ch.landscape})` }}
-                />
-              </div>
-
-              {/* Outdoor Atmospheric Haze */}
+                className="train-panorama-tile"
+                style={{ backgroundImage: `url(${ch.landscape})` }}
+              />
               <div
-                className="train-outdoor-atmosphere"
-                style={{ backgroundColor: ch.outdoorHaze }}
+                className="train-panorama-tile is-mirrored"
+                style={{ backgroundImage: `url(${ch.landscape})` }}
+              />
+              <div
+                className="train-panorama-tile"
+                style={{ backgroundImage: `url(${ch.landscape})` }}
               />
             </div>
-          );
-        })}
+
+            <div
+              className="train-outdoor-atmosphere"
+              style={{ backgroundColor: ch.outdoorHaze }}
+            />
+          </div>
+        ))}
 
         {/* Passing Foreground Speed Silhouettes (fences / poles / grass) */}
         <div
@@ -421,7 +426,6 @@ export default function CinematicOpeningScreen({
           aria-hidden="true"
         />
 
-        {/* Interior Cabin Lighting shifts with time of day */}
         <div
           className="train-interior-ambient-tint"
           style={{
@@ -430,100 +434,57 @@ export default function CinematicOpeningScreen({
           aria-hidden="true"
         />
 
-        {/* Night Cabin Lantern Warmth */}
         <div
           className={`train-interior-night-lamp ${isNightChapter ? 'is-active' : ''}`}
           aria-hidden="true"
         />
 
-        {/* Cabin Corner Vignette & Natural Depth */}
         <div className="train-cabin-shadows" aria-hidden="true" />
       </div>
 
-
-
       {/* 6. Centered Window Editorial Content Stage */}
       <main className="train-center-editorial-stage">
-        {/* Chapter 01 — Opening Hero Content */}
-        {heroOpacity > 0.01 && (
-          <div
-            className="train-hero-content"
-            style={{
-              opacity: heroOpacity.toFixed(2),
-              transform: `translate3d(0, ${-scrollProgress * 40}px, 0)`
-            }}
-          >
-            <h1 className="train-hero-title">MUSICLY</h1>
+        <div
+          ref={heroRef}
+          className="train-hero-content"
+          style={{ opacity: 1 }}
+        >
+          <h1 className="train-hero-title">MUSICLY</h1>
+          <h2 className="train-hero-subtitle">A DIFFERENT WAY TO FEEL MUSIC.</h2>
+          <p className="train-hero-desc">Every song takes you somewhere.</p>
+        </div>
 
-            <h2 className="train-hero-subtitle">
-              A DIFFERENT WAY TO FEEL MUSIC.
-            </h2>
+        <div
+          ref={(el) => (chRefs.current[0] = el)}
+          className="train-chapter-editorial"
+          style={{ opacity: 0, visibility: 'hidden' }}
+        >
+          <p className="train-chapter-quote">Somewhere between the noise and the silence.</p>
+        </div>
 
-            <p className="train-hero-desc">
-              Every song takes you somewhere.
-            </p>
-          </div>
-        )}
+        <div
+          ref={(el) => (chRefs.current[1] = el)}
+          className="train-chapter-editorial"
+          style={{ opacity: 0, visibility: 'hidden' }}
+        >
+          <p className="train-chapter-quote">Find your own rhythm.</p>
+        </div>
 
-        {/* Chapter 02 — The City */}
-        {ch2Opacity > 0.01 && (
-          <div
-            className="train-chapter-editorial"
-            style={{
-              opacity: ch2Opacity.toFixed(2),
-              transform: `translate3d(0, ${(1 - ch2Opacity) * 20}px, 0)`
-            }}
-          >
-            <p className="train-chapter-quote">
-              Somewhere between the noise and the silence.
-            </p>
-          </div>
-        )}
+        <div
+          ref={(el) => (chRefs.current[2] = el)}
+          className="train-chapter-editorial"
+          style={{ opacity: 0, visibility: 'hidden' }}
+        >
+          <p className="train-chapter-quote">Let the music take you further.</p>
+        </div>
 
-        {/* Chapter 03 — The Mountains */}
-        {ch3Opacity > 0.01 && (
-          <div
-            className="train-chapter-editorial"
-            style={{
-              opacity: ch3Opacity.toFixed(2),
-              transform: `translate3d(0, ${(1 - ch3Opacity) * 20}px, 0)`
-            }}
-          >
-            <p className="train-chapter-quote">
-              Find your own rhythm.
-            </p>
-          </div>
-        )}
-
-        {/* Chapter 04 — The Night Journey */}
-        {ch4Opacity > 0.01 && (
-          <div
-            className="train-chapter-editorial"
-            style={{
-              opacity: ch4Opacity.toFixed(2),
-              transform: `translate3d(0, ${(1 - ch4Opacity) * 20}px, 0)`
-            }}
-          >
-            <p className="train-chapter-quote">
-              Let the music take you further.
-            </p>
-          </div>
-        )}
-
-        {/* Chapter 05 — Arrival */}
-        {ch5Opacity > 0.01 && (
-          <div
-            className="train-chapter-editorial"
-            style={{
-              opacity: ch5Opacity.toFixed(2),
-              transform: `translate3d(0, ${(1 - ch5Opacity) * 20}px, 0)`
-            }}
-          >
-            <p className="train-chapter-quote">
-              Arriving at Musicly.
-            </p>
-          </div>
-        )}
+        <div
+          ref={(el) => (chRefs.current[3] = el)}
+          className="train-chapter-editorial"
+          style={{ opacity: 0, visibility: 'hidden' }}
+        >
+          <p className="train-chapter-quote">Arriving at Musicly.</p>
+        </div>
       </main>
     </div>
   );
