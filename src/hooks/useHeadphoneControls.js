@@ -4,8 +4,8 @@ import { audioEngine } from '../utils/audioEngine';
 /**
  * Regex to detect headphones, headsets, earphones, and bluetooth audio devices
  */
-const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|airpod|buds|bluetooth|hands-free|wireless|iem|wh-|wf-|sony|jbl|bose|beats|boat|oneplus|nothing/i;
-const BLUETOOTH_DEVICE_REGEX = /airpod|buds|bluetooth|hands-free|wireless|wh-|wf-|beats|bose|jbl|boat|oneplus|nothing/i;
+const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|earbud|airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|iem|wh-|wf-|sony|jbl|bose|beats|boat|oneplus|nothing|cmf|galaxy\s*buds|pixel\s*buds|redmi|realme|boult|noise/i;
+const BLUETOOTH_DEVICE_REGEX = /airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|wh-|wf-|beats|bose|jbl|boat|oneplus|nothing|cmf/i;
 
 /**
  * Dedicated Headphone & Hardware Media Remote Controller
@@ -541,9 +541,12 @@ export function useHeadphoneControls({
         const currentIds = new Set(outputDevices.map(d => d.deviceId));
         const prevIds = knownDeviceIdsRef.current;
 
-        // Detect if headphone is matched by label or if output device was removed/added
+        // Detect if headphone is matched by label OR if extra/external output devices exist (mobile/Safari where labels are hidden)
         const headphone = outputDevices.find(d => HEADPHONE_DEVICE_REGEX.test(d.label));
-        const hasHeadphones = Boolean(headphone);
+        const hasExternalOutput = outputDevices.some(
+          d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && (!d.label || !/speaker|built-in|internal|realtek|hdmi/i.test(d.label))
+        );
+        const hasHeadphones = Boolean(headphone) || (outputDevices.length > 1 && hasExternalOutput);
         const wasDeviceRemoved = prevIds.size > 0 && Array.from(prevIds).some(id => id !== 'default' && !currentIds.has(id));
         const wasDeviceAdded = prevIds.size > 0 && Array.from(currentIds).some(id => id !== 'default' && !prevIds.has(id));
 
@@ -553,16 +556,19 @@ export function useHeadphoneControls({
           isHeadphonesConnectedRef.current = hasHeadphones;
           knownDeviceIdsRef.current = currentIds;
 
-          if (hasHeadphones && headphone) {
-            console.log('[Musicly HeadphoneControls] Headphones detected at launch:', headphone.label);
-            audioEngine.setAudioOutputSink?.(headphone.deviceId);
+          if (hasHeadphones) {
+            const devLabel = headphone?.label || 'Wireless Audio';
+            console.log('[Musicly HeadphoneControls] Headphones detected at launch:', devLabel);
+            if (headphone?.deviceId) {
+              audioEngine.setAudioOutputSink?.(headphone.deviceId);
+            }
             setBluetoothDevice(prev => ({
               ...prev,
               connected: true,
-              name: headphone.label || 'Wireless Audio',
-              isBluetooth: BLUETOOTH_DEVICE_REGEX.test(headphone.label || ''),
+              name: devLabel,
+              isBluetooth: headphone?.label ? BLUETOOTH_DEVICE_REGEX.test(headphone.label) : true,
               justConnected: false,
-              deviceId: headphone.deviceId
+              deviceId: headphone?.deviceId || null
             }));
           }
 

@@ -1,48 +1,33 @@
-/* Premium Frosted Glass White AirPods Pro Overlay (Right Corner) */
+/* Clean Minimal AirPods Earbuds + Green Dot Indicator (Right Corner) */
 .bt-airpods-anchor {
   position: fixed;
   top: 76px;
   right: 20px;
   z-index: 950;
   pointer-events: none;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
 }
 
-.bt-airpods-anchor > * {
+.bt-airpods-minimal-badge {
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px 9px;
+  border-radius: 20px;
+  background: rgba(18, 22, 30, 0.42);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  animation: btBudsPopIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.bt-airpods-glass-card {
-  width: 276px;
-  padding: 15px 15px 14px;
-  border-radius: 26px;
-  background: linear-gradient(155deg, rgba(26, 29, 38, 0.72), rgba(12, 14, 21, 0.84));
-  backdrop-filter: blur(32px) saturate(195%);
-  -webkit-backdrop-filter: blur(32px) saturate(195%);
-  border: 1px solid rgba(255, 255, 255, 0.17);
-  box-shadow:
-    0 28px 68px rgba(0, 0, 0, 0.54),
-    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
-    0 1px 0 rgba(255, 255, 255, 0.25) inset;
-  color: #f8fafc;
-  position: relative;
-  overflow: hidden;
-  animation: btCardPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.bt-airpods-glass-card::before {
-  content: '';
-  position: absolute;
-  inset: -35% -15% auto;
-  height: 120px;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.16), transparent 72%);
-  pointer-events: none;
-}
-
-@keyframes btCardPopIn {
+@keyframes btBudsPopIn {
   0% {
     opacity: 0;
-    transform: translateY(-14px) scale(0.92);
+    transform: translateY(-10px) scale(0.86);
   }
   100% {
     opacity: 1;
@@ -50,401 +35,56 @@
   }
 }
 
-.bt-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-  position: relative;
-  z-index: 2;
-}
-
-.bt-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3.5px 9px;
-  border-radius: 999px;
-  background: rgba(52, 211, 153, 0.13);
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #6ee7b7;
-}
-
-.bt-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 8px #34d399;
-  animation: btDotPulse 2.2s ease-in-out infinite;
-}
-
-@keyframes btDotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(0.82); }
-}
-
-.bt-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.bt-icon-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.72);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.bt-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-/* Unified 3D White Case + Popping Earbuds Stage */
-.bt-airpods-stage {
-  position: relative;
-  height: 146px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 2px 0 6px;
-  cursor: pointer;
+.bt-buds-img {
+  width: 62px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  animation: btBudsFloat 3.6s ease-in-out infinite;
   user-select: none;
-  border-radius: 18px;
-  transition: background 0.25s ease;
+  -webkit-user-drag: none;
 }
 
-.bt-airpods-stage:hover {
-  background: rgba(255, 255, 255, 0.03);
+.bt-buds-img.is-playing {
+  animation: btBudsFloat 2.8s ease-in-out infinite;
 }
 
-.bt-stage-floor-shadow {
-  position: absolute;
-  bottom: 7px;
-  width: 102px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, transparent 72%);
-  pointer-events: none;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-}
-
-.bt-airpods-stage.is-pods-open .bt-stage-floor-shadow {
-  transform: scaleX(1.12);
-  opacity: 0.75;
-}
-
-.bt-aura-ring {
-  position: absolute;
-  width: 94px;
-  height: 94px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bt-airpods-stage.is-playing .bt-aura-ring-1 {
-  animation: btAuraPulse 2.6s ease-out infinite;
-}
-
-.bt-airpods-stage.is-playing .bt-aura-ring-2 {
-  animation: btAuraPulse 2.6s ease-out 1.3s infinite;
-}
-
-@keyframes btAuraPulse {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.45;
-  }
-  100% {
-    transform: scale(1.68);
-    opacity: 0;
-  }
-}
-
-.bt-scene-svg {
-  width: 186px;
-  height: 142px;
-  overflow: visible;
-  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.48));
-}
-
-.bt-case-assembly {
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: 90px 102px;
-  animation: btCaseFloat 4s ease-in-out infinite;
-}
-
-.bt-airpods-stage:hover .bt-case-assembly {
-  transform: translateY(-2px) scale(1.025);
-}
-
-.bt-airpods-stage.is-pods-open .bt-case-assembly {
-  transform: translateY(14px) scale(0.95);
-}
-
-@keyframes btCaseFloat {
+@keyframes btBudsFloat {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-3px); }
 }
 
-/* White Case Lid Opening */
-.bt-white-lid {
-  transform-origin: 90px 76px;
-  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+.bt-green-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.9), 0 0 16px rgba(34, 197, 94, 0.45);
+  animation: btGreenPulse 2.2s ease-in-out infinite;
 }
 
-.bt-airpods-stage.is-pods-open .bt-white-lid {
-  transform: translateY(-24px) scaleY(1.12);
-}
-
-.bt-cavity-group {
-  opacity: 0;
-  transition: opacity 0.36s ease 0.08s;
-}
-
-.bt-airpods-stage.is-pods-open .bt-cavity-group {
-  opacity: 1;
-}
-
-/* Earbuds literally rising/popping UP out of the white case wells */
-.bt-pop-bud-left {
-  transform-origin: 68px 82px;
-  opacity: 0;
-  transform: translate(8px, 44px) scale(0.42) rotate(6deg);
-  transition:
-    transform 0.64s cubic-bezier(0.22, 1.18, 0.36, 1),
-    opacity 0.28s ease;
-}
-
-.bt-pop-bud-right {
-  transform-origin: 112px 82px;
-  opacity: 0;
-  transform: translate(-8px, 44px) scale(0.42) rotate(-6deg);
-  transition:
-    transform 0.64s cubic-bezier(0.22, 1.18, 0.36, 1) 0.06s,
-    opacity 0.28s ease 0.06s;
-}
-
-.bt-airpods-stage.is-pods-open .bt-pop-bud-left {
-  opacity: 1;
-  transform: translate(0px, 0px) scale(1) rotate(-3deg);
-  animation: btBudHoverL 3.6s ease-in-out 0.68s infinite;
-}
-
-.bt-airpods-stage.is-pods-open .bt-pop-bud-right {
-  opacity: 1;
-  transform: translate(0px, 0px) scale(1) rotate(3deg);
-  animation: btBudHoverR 3.6s ease-in-out 0.88s infinite;
-}
-
-@keyframes btBudHoverL {
-  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(-3deg); }
-  50% { transform: translate(0px, -4px) scale(1) rotate(-1deg); }
-}
-
-@keyframes btBudHoverR {
-  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(3deg); }
-  50% { transform: translate(0px, -4px) scale(1) rotate(1deg); }
-}
-
-.bt-stage-hint {
-  position: absolute;
-  bottom: 2px;
-  right: 8px;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.45);
-  transition: color 0.2s ease;
-  pointer-events: none;
-}
-
-.bt-airpods-stage:hover .bt-stage-hint {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.bt-device-info {
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.bt-device-name {
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bt-device-sub {
-  font-size: 10.5px;
-  color: rgba(226, 232, 240, 0.62);
-  margin-top: 2px;
-}
-
-/* Separate Left & Right Battery Panel */
-.bt-battery-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.075);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.bt-buds-battery-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.bt-bud-battery-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.bt-battery-ring-wrap {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.bt-battery-ring-svg {
-  transform: rotate(-90deg);
-}
-
-.bt-bud-letter {
-  position: absolute;
-  font-size: 9px;
-  font-weight: 800;
-  color: #f8fafc;
-}
-
-.bt-battery-pct {
-  font-size: 13px;
-  font-weight: 700;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.bt-battery-label {
-  font-size: 9.5px;
-  color: rgba(226, 232, 240, 0.65);
-}
-
-.bt-battery-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.bt-battery-status-text {
-  font-size: 10px;
-  color: rgba(226, 232, 240, 0.64);
-}
-
-.bt-battery-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.11);
-  color: #f8fafc;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.bt-battery-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-}
-
-.bt-battery-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-/* Compact Minimized Pill */
-.bt-airpods-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px 7px 9px;
-  border-radius: 999px;
-  background: rgba(18, 21, 30, 0.66);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
-  color: #f8fafc;
-  cursor: pointer;
-  transition: transform 0.22s ease, background 0.22s ease;
-  animation: btCardPopIn 0.35s ease forwards;
-}
-
-.bt-airpods-pill:hover {
-  transform: translateY(-1px) scale(1.02);
-  background: rgba(26, 30, 42, 0.8);
-}
-
-.bt-pill-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  max-width: 116px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bt-pill-battery {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #6ee7b7;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(52, 211, 153, 0.16);
+@keyframes btGreenPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(0.85);
+  }
 }
 
 @media (max-width: 640px) {
   .bt-airpods-anchor {
-    top: 66px;
+    top: 64px;
     right: 12px;
   }
-  .bt-airpods-glass-card {
-    width: 248px;
-    padding: 13px;
+  .bt-airpods-minimal-badge {
+    padding: 8px 10px 7px;
+    border-radius: 16px;
+  }
+  .bt-buds-img {
+    width: 50px;
   }
 }
