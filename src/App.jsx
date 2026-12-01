@@ -943,14 +943,19 @@ export default function App() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isAudioSettingsOpen, setIsAudioSettingsOpen] = useState(false);
 
-  // Defer heavy asset preloading until after the opening intro finishes so animations stay 60fps
+  // Defer heavy asset & scene chunk preloading until after the opening intro finishes so animations stay 60fps
   useEffect(() => {
     if (typeof window === 'undefined' || showCinematicIntro) return;
+    const warmUp = () => {
+      preloadMusiclyAssets();
+      import('./components/MinimalStudioScene').catch(() => {});
+      import('./components/VinylScene').catch(() => {});
+    };
     if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(() => preloadMusiclyAssets(), { timeout: 1500 });
+      const id = window.requestIdleCallback(warmUp, { timeout: 1500 });
       return () => window.cancelIdleCallback?.(id);
     }
-    const timer = setTimeout(() => preloadMusiclyAssets(), 800);
+    const timer = setTimeout(warmUp, 800);
     return () => clearTimeout(timer);
   }, [showCinematicIntro]);
 
@@ -1847,7 +1852,12 @@ export default function App() {
       setAfterglowMode('film');
     }
     setCurrentScene(scene);
-    setBackdropImage(scene.id === 'cozy_bedroom' ? '/assets/images/cozy_bedroom.jpg' : scene.image);
+    // Interactive fullscreen scenes (Minimal, Vinyl, After Hours) render their own stage;
+    // avoid flashing their card preview thumbnail onto the underlying room backdrop.
+    const isFullscreenInteractive = scene.id === 'minimal_studio' || scene.id === 'vinyl' || scene.id === 'vibe_carousel';
+    if (!isFullscreenInteractive) {
+      setBackdropImage(scene.id === 'cozy_bedroom' ? '/assets/images/cozy_bedroom.jpg' : scene.image);
+    }
     try {
       localStorage.setItem('musicly_selected_scene_id', scene.id);
       if (scene.id === 'cozy_bedroom') {
