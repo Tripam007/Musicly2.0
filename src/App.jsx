@@ -942,16 +942,16 @@ export default function App() {
   // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed)
   const [showCinematicIntro, setShowCinematicIntro] = useState(true);
 
-  // Defer heavy asset preloading to browser idle time so startup animations stay silky smooth
+  // Defer heavy asset preloading until after the opening intro finishes so animations stay 60fps
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || showCinematicIntro) return;
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(() => preloadMusiclyAssets(), { timeout: 1500 });
       return () => window.cancelIdleCallback?.(id);
     }
-    const timer = setTimeout(() => preloadMusiclyAssets(), 1200);
+    const timer = setTimeout(() => preloadMusiclyAssets(), 800);
     return () => clearTimeout(timer);
-  }, []);
+  }, [showCinematicIntro]);
 
   const handleEnterCinematicIntro = useCallback(() => {
     setShowCinematicIntro(false);
@@ -3298,7 +3298,7 @@ export default function App() {
       <div className="ambient-glow-layer" />
 
       {/* 🌠 Interactive Shooting Star Sky (Flyout on hover & click) */}
-      <ShootingStarSky activeBackdrop={backdropImage} />
+      {!showCinematicIntro && <ShootingStarSky activeBackdrop={backdropImage} />}
 
       {/* Interactive Room Posters & Wallpaper Hotspots */}
       <InteractiveBackdropHotspots 
