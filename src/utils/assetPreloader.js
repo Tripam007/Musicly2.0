@@ -148,19 +148,19 @@ export function preloadMusiclyAssets(onProgress) {
       '/assets/images/train_window_frame.png'
     ];
 
-    // 5. Gather top track covers for EACH genre
+    // 5. Gather top track covers (capped to keep initial load jitter-free)
     const trackCoverUrls = [];
     const addedCoverUrls = new Set();
 
-    // Add first 15 default tracks
-    (TRACKS || []).slice(0, 15).forEach(t => {
+    // Add first 8 default tracks
+    (TRACKS || []).slice(0, 8).forEach(t => {
       if (t.cover && !addedCoverUrls.has(t.cover)) {
         addedCoverUrls.add(t.cover);
         trackCoverUrls.push(t.cover);
       }
     });
 
-    // Add top 5 tracks for each individual genre
+    // Add top 2 tracks per genre
     (GENRES || []).forEach(genre => {
       if (genre === 'All') return;
       const target = genre.toLowerCase();
@@ -171,7 +171,7 @@ export function preloadMusiclyAssets(onProgress) {
         return matchGenre || matchArray || matchSplit;
       });
 
-      genreMatches.slice(0, 5).forEach(t => {
+      genreMatches.slice(0, 2).forEach(t => {
         if (t.cover && !addedCoverUrls.has(t.cover)) {
           addedCoverUrls.add(t.cover);
           trackCoverUrls.push(t.cover);
@@ -213,9 +213,13 @@ export function preloadMusiclyAssets(onProgress) {
       getSharedAudioContext();
     } catch {}
 
-    // 8. Download & decode images with concurrency of 6 parallel requests
-    const concurrency = 6;
-    await runWithConcurrency(prioritizedUrls, concurrency, preloadImage, () => {
+    // 8. Download & decode images gently (concurrency 2 + small yield) so UI animations stay 60fps
+    const concurrency = 2;
+    const gentlePreload = async (url) => {
+      await preloadImage(url);
+      await new Promise((r) => setTimeout(r, 24));
+    };
+    await runWithConcurrency(prioritizedUrls, concurrency, gentlePreload, () => {
       preloadStatus.loaded += 1;
       preloadStatus.percent = Math.min(100, Math.round((preloadStatus.loaded / preloadStatus.total) * 100));
       emitProgress();

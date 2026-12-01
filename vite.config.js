@@ -67,6 +67,21 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src')
     }
   },
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase')) return 'firebase-vendor';
+            if (id.includes('@mediapipe')) return 'mediapipe-vendor';
+            if (id.includes('lucide-react')) return 'lucide-vendor';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'react-vendor';
+          }
+        }
+      }
+    }
+  },
   server: {
     proxy: {
       '/api/wallhaven': {

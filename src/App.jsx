@@ -1,41 +1,43 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from 'react';
 import TopBar from './components/TopBar';
 import Player from './components/Player';
-import PlaylistDrawer from './components/PlaylistDrawer';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
-import AuthModal from './components/AuthModal';
-import SceneSelector from './components/SceneSelector';
-import UploadModal from './components/UploadModal';
-import FirebaseConfigModal from './components/FirebaseConfigModal';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
 import RetroTVMonitor from './components/RetroTVMonitor';
 import LofiTurntableHotspot from './components/LofiTurntableHotspot';
 import HeavensDoorHotspot from './components/HeavensDoorHotspot';
-import ChooseYourVibeScene from './components/ChooseYourVibeScene';
-import AfterglowScene from './components/AfterglowScene';
-import AfterglowCinematicFilm from './components/AfterglowCinematicFilm';
-import MinimalStudioScene from './components/MinimalStudioScene';
-import VinylScene from './components/VinylScene';
 import AfterglowIntro from './components/AfterglowIntro';
 import CinematicOpeningScreen from './components/CinematicOpeningScreen';
-import VelocityScene from './components/VelocityScene';
-import CoffeeSupportModal from './components/CoffeeSupportModal';
-import AboutUsExperience from './components/AboutUsExperience';
-import AdminDashboardModal from './components/AdminDashboardModal';
-import FeedbackModal from './components/FeedbackModal';
 import FloatingFeedbackNote from './components/FloatingFeedbackNote';
-import SongRequestModal from './components/SongRequestModal';
-import CommandPalette from './components/CommandPalette';
-import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
-import AudioSettingsModal from './components/AudioSettingsModal';
-import AirControlsPreview from './components/AirControlsPreview';
-import AirControlsModal from './components/AirControlsModal';
 import AirControlsFeedback from './components/AirControlsFeedback';
 import BluetoothAirpodsOverlay from './components/BluetoothAirpodsOverlay';
-import AirInstructionsGlassBox from './components/AirInstructionsGlassBox';
-import AirAiAdminDashboard from './components/AirAiAdminDashboard';
-import AirAiDatasetCollector from './components/AirAiDatasetCollector';
+
+// Lazy-loaded heavy scenes & modals to keep initial bundle small and startup jitter-free
+const PlaylistDrawer = lazy(() => import('./components/PlaylistDrawer'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const SceneSelector = lazy(() => import('./components/SceneSelector'));
+const UploadModal = lazy(() => import('./components/UploadModal'));
+const FirebaseConfigModal = lazy(() => import('./components/FirebaseConfigModal'));
+const ChooseYourVibeScene = lazy(() => import('./components/ChooseYourVibeScene'));
+const AfterglowScene = lazy(() => import('./components/AfterglowScene'));
+const AfterglowCinematicFilm = lazy(() => import('./components/AfterglowCinematicFilm'));
+const MinimalStudioScene = lazy(() => import('./components/MinimalStudioScene'));
+const VinylScene = lazy(() => import('./components/VinylScene'));
+const VelocityScene = lazy(() => import('./components/VelocityScene'));
+const CoffeeSupportModal = lazy(() => import('./components/CoffeeSupportModal'));
+const AboutUsExperience = lazy(() => import('./components/AboutUsExperience'));
+const AdminDashboardModal = lazy(() => import('./components/AdminDashboardModal'));
+const FeedbackModal = lazy(() => import('./components/FeedbackModal'));
+const SongRequestModal = lazy(() => import('./components/SongRequestModal'));
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
+const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal'));
+const AudioSettingsModal = lazy(() => import('./components/AudioSettingsModal'));
+const AirControlsPreview = lazy(() => import('./components/AirControlsPreview'));
+const AirControlsModal = lazy(() => import('./components/AirControlsModal'));
+const AirInstructionsGlassBox = lazy(() => import('./components/AirInstructionsGlassBox'));
+const AirAiAdminDashboard = lazy(() => import('./components/AirAiAdminDashboard'));
+const AirAiDatasetCollector = lazy(() => import('./components/AirAiDatasetCollector'));
 import { airControlsService } from './utils/airControlsService';
 import './styles/airControls.css';
 import { VoiceControlManager, MUSICLY_ACTIONS } from './voice';
@@ -939,9 +941,15 @@ export default function App() {
   // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed)
   const [showCinematicIntro, setShowCinematicIntro] = useState(true);
 
-  // Preload all genre pages, backdrops, scenes, and visual assets immediately on startup
+  // Defer heavy asset preloading to browser idle time so startup animations stay silky smooth
   useEffect(() => {
-    preloadMusiclyAssets();
+    if (typeof window === 'undefined') return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => preloadMusiclyAssets(), { timeout: 1500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const timer = setTimeout(() => preloadMusiclyAssets(), 1200);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleEnterCinematicIntro = useCallback(() => {
@@ -3428,6 +3436,7 @@ export default function App() {
       />
 
       {/* 🌌 AFTERGLOW Immersive Editorial Cinematic Scene (9-Panel Continuous Scroll Film) */}
+      <Suspense fallback={null}>
       {currentScene?.id === 'afterglow' && (
         afterglowMode === 'classic' ? (
           <AfterglowScene
@@ -4205,6 +4214,7 @@ export default function App() {
           currentTrack={currentTrack}
         />
       )}
+      </Suspense>
     </main>
   );
 }
