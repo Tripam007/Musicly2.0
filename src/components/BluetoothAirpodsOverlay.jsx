@@ -43,7 +43,9 @@ function BudBatteryRing({ side, pct }) {
         <span className="bt-bud-letter">{side}</span>
       </div>
       <div>
-        <div className="bt-battery-pct">{hasVal ? `${pct}%` : '--%'}</div>
+        <div className="bt-battery-pct">
+          {hasVal ? `${pct}%` : 'OS'}
+        </div>
         <div className="bt-battery-label">{side === 'L' ? 'Left Bud' : 'Right Bud'}</div>
       </div>
     </div>
@@ -353,13 +355,16 @@ export default function BluetoothAirpodsOverlay({
           </div>
 
           <div className="bt-battery-footer">
-            <span className="bt-battery-status-text">
+            <span
+              className="bt-battery-status-text"
+              title="Browsers only read battery from BLE GATT devices; Classic Bluetooth headphones show battery in your OS tray."
+            >
               {hasBattery
                 ? 'Live BLE Battery'
                 : bluetoothDevice.batteryStatus === 'unavailable'
-                  ? 'OS Managed Battery'
+                  ? 'Classic BT (check OS tray)'
                   : bluetoothDevice.batteryStatus === 'unsupported'
-                    ? 'Browser N/A'
+                    ? 'Web Bluetooth N/A'
                     : 'Pair BLE for live %'}
             </span>
 
@@ -371,7 +376,11 @@ export default function BluetoothAirpodsOverlay({
                 disabled={bluetoothDevice.batteryStatus === 'reading'}
                 title="Pair via Web Bluetooth to read live L/R battery %"
               >
-                {bluetoothDevice.batteryStatus === 'reading' ? 'Reading...' : 'Check %'}
+                {bluetoothDevice.batteryStatus === 'reading'
+                  ? 'Reading...'
+                  : bluetoothDevice.batteryStatus === 'unavailable'
+                    ? 'Retry BLE'
+                    : 'Check %'}
               </button>
             )}
           </div>

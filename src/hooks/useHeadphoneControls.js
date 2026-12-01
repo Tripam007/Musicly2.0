@@ -98,6 +98,36 @@ export function useHeadphoneControls({
       }
 
       if (levels.length === 0) {
+        // Fallback: try BLE manufacturer advertisements (e.g. Apple Continuity 0x004C when supported)
+        if (typeof device.watchAdvertisements === 'function') {
+          try {
+            const onAdv = (event) => {
+              const appleData = event.manufacturerData?.get(0x004c);
+              if (appleData && appleData.byteLength >= 15 && appleData.getUint8(0) === 0x07) {
+                const b6 = appleData.getUint8(6);
+                const rawL = (b6 >> 4) & 0x0f;
+                const rawR = b6 & 0x0f;
+                const toPct = (v) => (v <= 10 ? Math.min(100, v * 10) : null);
+                const lPct = toPct(rawL);
+                const rPct = toPct(rawR);
+                if (lPct !== null || rPct !== null) {
+                  setBluetoothDevice(prev => ({
+                    ...prev,
+                    name: device.name || prev.name || 'AirPods',
+                    isBluetooth: true,
+                    leftBattery: lPct ?? rPct,
+                    rightBattery: rPct ?? lPct,
+                    batteryLevel: lPct !== null && rPct !== null ? Math.round((lPct + rPct) / 2) : (lPct ?? rPct),
+                    batteryStatus: 'connected'
+                  }));
+                }
+              }
+            };
+            device.addEventListener('advertisementreceived', onAdv, { once: true });
+            await device.watchAdvertisements();
+            return true;
+          } catch {}
+        }
         setBluetoothDevice(prev => ({ ...prev, batteryStatus: 'unavailable' }));
         return false;
       }
