@@ -1219,8 +1219,7 @@ export default function App() {
   // When playing any playlist, keep the Cozy Bedroom Studio background image (/assets/images/cozy_bedroom.jpg).
   // Do not dynamically swap the backdrop to other scenes (country, ghazals, etc.) when any playlist is played.
   useEffect(() => {
-    const bedroomScene = SCENES.find(s => s.id === 'cozy_bedroom') || SCENES[0];
-    const defaultBedroomImg = (sceneOverrides?.['cozy_bedroom']?.image || sceneOverrides?.['cozy_bedroom']) || bedroomScene?.image || '/assets/images/cozy_bedroom.jpg';
+    const defaultBedroomImg = '/assets/images/cozy_bedroom.jpg';
 
     if (activePlayingPlaylistId) {
       // While playing any playlist, enforce keeping the Cozy Bedroom Studio background image
