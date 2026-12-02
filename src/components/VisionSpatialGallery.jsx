@@ -23,7 +23,9 @@ import {
   Sparkles,
   Compass,
   Crown,
-  X
+  X,
+  ArrowLeft,
+  Home
 } from 'lucide-react';
 import { getUniqueSongQuote } from '../utils/songQuoteGenerator';
 import '../styles/visionSpatialGallery.css';
@@ -52,6 +54,7 @@ export default function VisionSpatialGallery({
   onSelectTrack,
   onTogglePlay,
   onClose,
+  onGoHome,
   favorites = [],
   onToggleFavorite,
   user = null,
@@ -357,6 +360,21 @@ export default function VisionSpatialGallery({
         </div>
       )}
 
+      {/* Top-Left Back Button (flips back to previous Choose Your Vibe page) */}
+      <button
+        type="button"
+        className="vision-top-left-back-btn"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onClose) onClose();
+        }}
+        title="Back to previous page"
+        aria-label="Back to previous page"
+      >
+        <ArrowLeft size={16} />
+        <span>Back</span>
+      </button>
+
       {/* =====================================================================
           1. TOP FLOATING NAVIGATION BAR: FLANKING PLAIN ICONS & CENTER SEARCH BAR
          ===================================================================== */}
@@ -499,6 +517,20 @@ export default function VisionSpatialGallery({
           2. LEFT FLOATING VERTICAL MINI DOCK
          ===================================================================== */}
       <aside className="vision-left-floating-dock" onPointerDown={e => e.stopPropagation()}>
+        {/* Home */}
+        <button
+          type="button"
+          className="vision-dock-btn"
+          onClick={() => {
+            if (onGoHome) onGoHome();
+            else if (onClose) onClose();
+          }}
+          title="Return Home"
+          aria-label="Return Home"
+        >
+          <Home size={16} />
+        </button>
+
         {/* Paperclip / Pin link */}
         <button 
           type="button" 

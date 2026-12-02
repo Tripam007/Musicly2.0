@@ -1229,6 +1229,10 @@ function ChooseYourVibeScene({
           onSelectTrack={onSelectTrack}
           onTogglePlay={onTogglePlay}
           onClose={() => setIsVisionSpatialMode(false)}
+          onGoHome={() => {
+            setIsVisionSpatialMode(false);
+            if (onClose) onClose();
+          }}
           favorites={favorites}
           onToggleFavorite={onToggleFavorite}
           user={user}
