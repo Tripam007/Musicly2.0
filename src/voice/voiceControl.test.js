@@ -357,6 +357,28 @@ assert.strictEqual(executedParam, 0.65);
 
 console.log('✓ MusiclyActionRegistry safe execution and unified dispatch passed');
 
+console.log('\n--- 11. Testing Universal In-App Commands (Ambience, Lighting, Queue, Moods, Navigation) ---');
+
+assert.strictEqual(VoiceCommandParser.parse('turn on rain', mockContext).action, MUSICLY_ACTIONS.SET_AMBIENT_SOUND);
+assert.strictEqual(VoiceCommandParser.parse('turn on rain', mockContext).params.enabled, true);
+assert.strictEqual(VoiceCommandParser.parse('turn off fireplace', mockContext).params.enabled, false);
+assert.strictEqual(VoiceCommandParser.parse('open ambient mixer', mockContext).action, MUSICLY_ACTIONS.OPEN_AMBIENT_MIXER);
+assert.strictEqual(VoiceCommandParser.parse('dim the lights', mockContext).action, MUSICLY_ACTIONS.SET_BRIGHTNESS);
+assert.strictEqual(VoiceCommandParser.parse('set brightness to 60%', mockContext).params.value, 0.6);
+assert.strictEqual(VoiceCommandParser.parse('toggle lamp', mockContext).action, MUSICLY_ACTIONS.TOGGLE_LAMP);
+assert.strictEqual(VoiceCommandParser.parse('add Yellow to queue', mockContext).action, MUSICLY_ACTIONS.QUEUE_TRACK);
+assert.strictEqual(VoiceCommandParser.parse('clear queue', mockContext).action, MUSICLY_ACTIONS.CLEAR_QUEUE);
+assert.strictEqual(VoiceCommandParser.parse('play a random song', mockContext).action, MUSICLY_ACTIONS.PLAY_RANDOM);
+assert.strictEqual(VoiceCommandParser.parse('play something relaxing', mockContext).action, MUSICLY_ACTIONS.PLAY_MOOD);
+assert.strictEqual(VoiceCommandParser.parse('open about us', mockContext).action, MUSICLY_ACTIONS.OPEN_ABOUT_US);
+assert.strictEqual(VoiceCommandParser.parse('open audio settings', mockContext).action, MUSICLY_ACTIONS.OPEN_AUDIO_SETTINGS);
+assert.strictEqual(VoiceCommandParser.parse('show keyboard shortcuts', mockContext).action, MUSICLY_ACTIONS.OPEN_SHORTCUTS);
+assert.strictEqual(VoiceCommandParser.parse('open command palette', mockContext).action, MUSICLY_ACTIONS.OPEN_COMMAND_PALETTE);
+assert.strictEqual(VoiceCommandParser.parse('enable hand gestures', mockContext).action, MUSICLY_ACTIONS.TOGGLE_AIR_CONTROLS);
+assert.strictEqual(VoiceCommandParser.parse('close modal', mockContext).action, MUSICLY_ACTIONS.CLOSE_MODALS);
+
+console.log('✓ Universal in-app commands passed (17 assertions)');
+
 console.log('\n==================================================');
-console.log('ALL 42 VOICE AI SYSTEM UNIT TESTS PASSED SUCCESSFULLY!');
+console.log('ALL 59 VOICE AI SYSTEM UNIT TESTS PASSED SUCCESSFULLY!');
 console.log('==================================================\n');

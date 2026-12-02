@@ -752,6 +752,264 @@ export class VoiceCommandParser {
       };
     }
 
+    // 14.5 EXTENDED IN-APP CONTROLS (Ambient channels, Lighting, Queue, Moods, Navigation, Air Controls)
+    // Close modals / panels
+    if (/^(?:close|close\s+(?:this|modal|panel|drawer|window|all)|dismiss|exit\s+modal)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.CLOSE_MODALS,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Closed open panels.",
+        spokenText: "Closed."
+      };
+    }
+
+    // About Us / Story
+    if (/^(?:open\s+about(?:\s+us)?|about\s+(?:us|musicly|page)|show\s+(?:the\s+)?story|open\s+(?:the\s+)?story)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_ABOUT_US,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.96,
+        speechConfidence,
+        actionConfidence: 0.96,
+        feedback: "Opening About Musicly.",
+        spokenText: "Opening About Musicly."
+      };
+    }
+
+    // Audio Settings / Equalizer
+    if (/^(?:open\s+audio\s+settings|audio\s+settings|open\s+equalizer|equalizer|sound\s+settings)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_AUDIO_SETTINGS,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Opening audio settings.",
+        spokenText: "Opening audio settings."
+      };
+    }
+
+    // Keyboard Shortcuts & Command Palette & Upload
+    if (/^(?:open\s+|show\s+)?(?:keyboard\s+)?shortcuts$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_SHORTCUTS,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Showing keyboard shortcuts.",
+        spokenText: "Showing keyboard shortcuts."
+      };
+    }
+    if (/^(?:open\s+|show\s+)?command\s+palette$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_COMMAND_PALETTE,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Opening command palette.",
+        spokenText: "Opening command palette."
+      };
+    }
+    if (/^(?:upload(?:\s+a)?\s+(?:song|track|music)|open\s+upload)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_UPLOAD,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Opening track uploader.",
+        spokenText: "Opening uploader."
+      };
+    }
+
+    // Air Controls (Hand Gestures)
+    if (/^(?:turn\s+on|enable|start|activate)\s+(?:air\s+controls?|hand\s+gestures?|gestures?)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.TOGGLE_AIR_CONTROLS,
+        params: { enabled: true },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Air controls enabled.",
+        spokenText: "Air controls enabled."
+      };
+    }
+    if (/^(?:turn\s+off|disable|stop|deactivate)\s+(?:air\s+controls?|hand\s+gestures?|gestures?)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.TOGGLE_AIR_CONTROLS,
+        params: { enabled: false },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Air controls disabled.",
+        spokenText: "Air controls disabled."
+      };
+    }
+    if (/^(?:open\s+)?air\s+controls?\s+settings$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_AIR_CONTROLS_SETTINGS,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.94,
+        speechConfidence,
+        actionConfidence: 0.94,
+        feedback: "Opening air controls settings.",
+        spokenText: "Opening air controls settings."
+      };
+    }
+
+    // Lighting / Brightness / Lamp
+    const brightnessNumMatch = text.match(/^(?:set\s+)?(?:room\s+)?brightness\s+(?:to\s+)?(\d{1,3})\s*%?$/i);
+    if (brightnessNumMatch) {
+      const pct = Math.max(25, Math.min(115, parseInt(brightnessNumMatch[1], 10)));
+      return {
+        action: MUSICLY_ACTIONS.SET_BRIGHTNESS,
+        params: { value: pct / 100 },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.96,
+        speechConfidence,
+        actionConfidence: 0.96,
+        feedback: `Brightness set to ${pct}%.`,
+        spokenText: `Brightness set to ${pct} percent.`
+      };
+    }
+    if (/^(?:dim\s+(?:the\s+)?lights?|darker|lower\s+brightness|brightness\s+down)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.SET_BRIGHTNESS,
+        params: { direction: 'down' },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.94,
+        speechConfidence,
+        actionConfidence: 0.94,
+        feedback: "Dimming the lights.",
+        spokenText: "Dimming the lights."
+      };
+    }
+    if (/^(?:brighten\s+(?:the\s+)?(?:lights?|room)|brighter|increase\s+brightness|brightness\s+up)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.SET_BRIGHTNESS,
+        params: { direction: 'up' },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.94,
+        speechConfidence,
+        actionConfidence: 0.94,
+        feedback: "Brightening the room.",
+        spokenText: "Brightening the room."
+      };
+    }
+    if (/^(?:toggle\s+(?:the\s+)?lamp|turn\s+(?:on|off)\s+(?:the\s+)?lamp)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.TOGGLE_LAMP,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Toggled room lamp.",
+        spokenText: "Toggled lamp."
+      };
+    }
+
+    // Specific Ambient Sounds & Mixer
+    if (/^(?:open\s+(?:the\s+)?ambient(?:\s+sound)?\s+mixer|open\s+sound\s+mixer)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.OPEN_AMBIENT_MIXER,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Opening ambient mixer.",
+        spokenText: "Opening ambient mixer."
+      };
+    }
+    const ambientChannelMatch = text.match(/^(turn\s+on|enable|start|play|add|turn\s+off|disable|stop|remove)\s+(?:the\s+)?(rain|rainfall|thunder|cafe|coffee\s*shop|fire|fireplace|campfire|vinyl|crackle|keyboard|typing|bugs|crickets|forest|night)(?:\s+(?:sound|ambience|noise))?$/i);
+    if (ambientChannelMatch) {
+      const verb = ambientChannelMatch[1].toLowerCase();
+      const sound = ambientChannelMatch[2].toLowerCase().replace(/\s+/g, '');
+      const enabled = !/off|disable|stop|remove/.test(verb);
+      return {
+        action: MUSICLY_ACTIONS.SET_AMBIENT_SOUND,
+        params: { sound, enabled },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: enabled ? `Turning on ${sound} ambience.` : `Turning off ${sound} ambience.`,
+        spokenText: enabled ? `Turned on ${sound}.` : `Turned off ${sound}.`
+      };
+    }
+
+    // Queue & Random & Moods
+    if (/^(?:clear\s+(?:the\s+)?queue|empty\s+queue)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.CLEAR_QUEUE,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Queue cleared.",
+        spokenText: "Queue cleared."
+      };
+    }
+    const queueMatch = text.match(/^(?:add\s+(.+?)\s+to\s+(?:the\s+)?queue|queue\s+(.+)|play\s+(.+?)\s+next)$/i);
+    if (queueMatch) {
+      const q = (queueMatch[1] || queueMatch[2] || queueMatch[3] || '').trim();
+      if (q) {
+        return {
+          action: MUSICLY_ACTIONS.QUEUE_TRACK,
+          params: { query: q },
+          rawCommand: rawTranscript,
+          intentConfidence: 0.93,
+          speechConfidence,
+          actionConfidence: 0.93,
+          feedback: `Adding ${q} to queue.`,
+          spokenText: `Adding ${q} to queue.`
+        };
+      }
+    }
+    if (/^(?:play\s+(?:a\s+)?random(?:\s+song)?|surprise\s+me|play\s+anything)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.PLAY_RANDOM,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: "Playing a surprise track.",
+        spokenText: "Playing a random song."
+      };
+    }
+    const moodMatch = text.match(/^(?:play\s+(?:something\s+|some\s+)?)(chill|relax|relaxing|sleep|sleepy|focus|study|sad|happy|energetic|workout|romantic|late\s*night|night)(?:\s+(?:music|songs?|vibes?))?$/i);
+    if (moodMatch) {
+      const rawMood = moodMatch[1].toLowerCase().replace(/\s+/g, '');
+      const mood = rawMood === 'relaxing' ? 'relax' : rawMood === 'sleepy' ? 'sleep' : rawMood === 'latenight' ? 'night' : rawMood;
+      return {
+        action: MUSICLY_ACTIONS.PLAY_MOOD,
+        params: { mood },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.93,
+        speechConfidence,
+        actionConfidence: 0.93,
+        feedback: `Playing ${mood} music.`,
+        spokenText: `Playing something ${mood}.`
+      };
+    }
+
     // 15. MUSIC SEARCH & PLAY ENTITY EXTRACTION
     // E.g. "play Faasle", "play something by Kaavish", "play Coldplay", "put on Yellow", "listen to Faasle", "search for Coldplay"
     const searchPlayMatch = text.match(/(?:play\s+something\s+(?:by|from)|play\s+(?:some\s+)?|search\s+(?:for\s+)?|find\s+|put\s+on\s+|listen\s+to\s+)(.+)/i);

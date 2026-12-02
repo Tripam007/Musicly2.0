@@ -19,6 +19,7 @@ import { VoiceCommandParser } from './VoiceCommandParser.js';
 import { MusiclyActionRegistry } from './MusiclyActionRegistry.js';
 import { VoiceResponseManager } from './VoiceResponseManager.js';
 import { ConversationalAgentClient } from './ConversationalAgentClient.js';
+import { geminiVoiceAgent } from './GeminiVoiceAgent.js';
 import { getSelectedVoiceId, setSelectedVoiceId } from '../utils/voiceRegistryDB.js';
 
 export class VoiceControlManager {
@@ -655,7 +656,16 @@ export class VoiceControlManager {
       // If an action was chosen (e.g. from ambiguity or normal command), clear any pending candidates
       this.ambiguousCandidates = [];
 
-      // 3. Unknown Command
+      // 3. Unknown or Compound Natural-Language Command -> Route to Google Gemini AI NLU
+      const looksCompound = /\b(?:and|then)\b/i.test(commandText) && commandText.split(/\s+/).length >= 5;
+      if (parsed.action === MUSICLY_ACTIONS.UNKNOWN || (looksCompound && parsed.intentConfidence < 0.96)) {
+        const geminiResult = await geminiVoiceAgent.interpret(commandText, context);
+        if (geminiResult?.actions?.length > 0) {
+          await this._executeActionSequence(geminiResult.actions, geminiResult.spokenText);
+          return;
+        }
+      }
+
       if (parsed.action === MUSICLY_ACTIONS.UNKNOWN) {
         this._recordTelemetry(MUSICLY_ACTIONS.UNKNOWN, false);
         this._setState(VOICE_STATES.ERROR, { lastResponse: parsed.feedback || "Didn't catch that." });
@@ -699,6 +709,64 @@ export class VoiceControlManager {
       }
       this._finishCommandCycle(2000);
     }
+  }
+
+  async _executeActionSequence(actions = [], spokenSummary = null) {
+    this._setState(VOICE_STATES.EXECUTING_ACTION);
+    this._playChime('confirm');
+
+    let lastResponseText = spokenSummary;
+    let anySuccess = false;
+    let modifiedPlayback = false;
+
+    const playbackModifyingActions = [
+      MUSICLY_ACTIONS.PLAY,
+      MUSICLY_ACTIONS.PLAY_TRACK,
+      MUSICLY_ACTIONS.PLAY_SEARCH_RESULT,
+      MUSICLY_ACTIONS.PLAY_SPECIFIC_SONG,
+      MUSICLY_ACTIONS.PLAY_MOOD,
+      MUSICLY_ACTIONS.PLAY_RANDOM,
+      MUSICLY_ACTIONS.PLAY_LIKED_SONGS,
+      MUSICLY_ACTIONS.PLAY_GENRE,
+      MUSICLY_ACTIONS.PLAY_LANGUAGE,
+      MUSICLY_ACTIONS.PLAY_PLAYLIST,
+      MUSICLY_ACTIONS.PAUSE,
+      MUSICLY_ACTIONS.STOP,
+      MUSICLY_ACTIONS.TOGGLE_PLAY,
+      MUSICLY_ACTIONS.NEXT_TRACK,
+      MUSICLY_ACTIONS.PREVIOUS_TRACK,
+      MUSICLY_ACTIONS.CHANGE_SCENE,
+      MUSICLY_ACTIONS.REPLAY,
+    ];
+
+    for (const item of actions) {
+      const result = await this.actionRegistry.execute(item);
+      this._recordTelemetry(item.action, result.success);
+      if (result.success) {
+        anySuccess = true;
+        if (!spokenSummary && result.responseText) {
+          lastResponseText = result.responseText;
+        }
+        if (playbackModifyingActions.includes(item.action)) {
+          modifiedPlayback = true;
+        }
+      }
+    }
+
+    const finalText = lastResponseText || (anySuccess ? 'Done.' : "Sorry, I couldn't complete that.");
+    this._setState(anySuccess ? VOICE_STATES.SUCCESS : VOICE_STATES.ERROR, { lastResponse: finalText });
+
+    if (finalText && this.config.enableVoiceResponses) {
+      await this.responseManager.speak(finalText);
+    }
+
+    if (this.wasPlayingBeforeCommand && !modifiedPlayback) {
+      try {
+        this.resumePlayback();
+      } catch {}
+    }
+    this.wasPlayingBeforeCommand = false;
+    this._finishCommandCycle(1400);
   }
 
   async _executeAction(parsedAction) {

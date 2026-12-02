@@ -2434,9 +2434,20 @@ export default function App() {
     setIsSceneOpen,
     handleResetAmbient,
     setAmbientVolumes,
+    handleAmbientVolumeChange,
+    setIsAmbientOpen,
+    setRoomBrightness,
+    handleToggleLamp,
     handleOpenLibrary,
     handleGoHome,
+    navigateTo,
     setIsShortcutsOpen,
+    setIsAudioSettingsOpen,
+    setIsCommandPaletteOpen,
+    setIsUploadOpen,
+    setIsAirControlsEnabled,
+    setIsAirControlsModalOpen,
+    setIsDrawerOpen,
     setIsFeedbackOpen,
     setIsCoffeeOpen,
     setIsAuthOpen,
@@ -2876,6 +2887,200 @@ export default function App() {
       }
       actionsRef.current.setIsAdminDashboardOpen?.(true);
       return 'Showing song requests.';
+    });
+
+    // Queue, Liked Songs, Random & Mood Playback
+    reg.register(MUSICLY_ACTIONS.QUEUE_TRACK, async (params = {}) => {
+      const tracks = allTracksRef.current || [];
+      let target = params.track || null;
+      if (!target && params.query) {
+        const q = String(params.query).toLowerCase().trim();
+        target = tracks.find(t =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.artist || '').toLowerCase().includes(q)
+        );
+      }
+      if (!target) {
+        return params.query ? `Couldn't find "${params.query}" to queue.` : 'Specify a song to add to queue.';
+      }
+      actionsRef.current.setCustomQueue?.(prev => [...prev, target]);
+      return `Added ${target.title} to your queue.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.CLEAR_QUEUE, async () => {
+      actionsRef.current.setCustomQueue?.([]);
+      return 'Queue cleared.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_LIKED_SONGS, async () => {
+      const favIds = favoritesRef.current || [];
+      const tracks = allTracksRef.current || [];
+      const likedTracks = tracks.filter(t => favIds.includes(t.id));
+      if (likedTracks.length === 0) {
+        actionsRef.current.handleOpenLibrary?.();
+        return 'You have no liked songs yet. Opened your library.';
+      }
+      const [first, ...rest] = likedTracks;
+      actionsRef.current.setActivePlayingPlaylistId?.(null);
+      actionsRef.current.handleSelectTrack?.(first, true);
+      actionsRef.current.setCustomQueue?.(rest);
+      return `Playing your liked songs, starting with ${first.title}.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_RANDOM, async () => {
+      const tracks = allTracksRef.current || [];
+      if (tracks.length === 0) return 'No tracks available.';
+      const pool = tracks.filter(t => t.id !== currentTrackRef.current?.id);
+      const list = pool.length > 0 ? pool : tracks;
+      const pick = list[Math.floor(Math.random() * list.length)];
+      actionsRef.current.setActivePlayingPlaylistId?.(null);
+      actionsRef.current.handleSelectTrack?.(pick, true);
+      return `Playing ${pick.title}${pick.artist ? ` by ${pick.artist}` : ''}.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.PLAY_MOOD, async (params = {}) => {
+      const mood = String(params.mood || params.query || '').toLowerCase().trim();
+      const tracks = allTracksRef.current || [];
+      const moodMap = {
+        chill: ['chill', 'sleep', 'lofi', 'lo-fi', 'calm', 'peace', 'relax', 'ambient', 'slow'],
+        relax: ['chill', 'sleep', 'lofi', 'calm', 'peace', 'relax', 'acoustic', 'soft'],
+        sleep: ['sleep', 'chill', 'calm', 'night', 'lullaby', 'rain', 'peace'],
+        focus: ['focus', 'study', 'instrumental', 'lofi', 'piano', 'ambient', 'coding'],
+        study: ['focus', 'study', 'lofi', 'instrumental', 'piano', 'chill'],
+        sad: ['sad', 'heartbreak', 'melancholy', 'slow', 'acoustic', 'ghazal', 'rain', 'emotional'],
+        happy: ['happy', 'pop', 'upbeat', 'feel good', 'dance', 'party', 'summer', 'bright'],
+        energetic: ['pop', 'rock', 'workout', 'energy', 'electronic', 'drive', 'fast', 'upbeat'],
+        workout: ['rock', 'pop', 'electronic', 'energy', 'workout', 'hip hop', 'rap'],
+        romantic: ['love', 'romantic', 'bollywood', 'acoustic', 'soft', 'ghazal'],
+        night: ['after hours', 'night', 'midnight', 'lofi', 'chill', 'afterglow'],
+      };
+      const keywords = moodMap[mood] || [mood];
+      const matches = tracks.filter(t => {
+        const hay = `${t.title || ''} ${t.artist || ''} ${t.genre || ''} ${(t.genres || []).join(' ')} ${t.mood || ''}`.toLowerCase();
+        return keywords.some(k => hay.includes(k));
+      });
+      const pick = matches.length > 0
+        ? matches[Math.floor(Math.random() * Math.min(matches.length, 6))]
+        : tracks[0];
+      if (!pick) return 'No matching tracks found.';
+      actionsRef.current.setActivePlayingPlaylistId?.(null);
+      actionsRef.current.handleSelectTrack?.(pick, true);
+      return `Playing ${pick.title} for a ${mood || 'fresh'} vibe.`;
+    });
+
+    // Individual Ambient Sounds & Lighting
+    reg.register(MUSICLY_ACTIONS.SET_AMBIENT_SOUND, async (params = {}) => {
+      const rawSound = String(params.sound || params.channel || '').toLowerCase().trim();
+      const aliasMap = {
+        rain: 'rain', rainfall: 'rain', storm: 'rain', drizzle: 'rain',
+        thunder: 'thunder', lightning: 'thunder',
+        cafe: 'cafe', coffee: 'cafe', coffeeshop: 'cafe', chatter: 'cafe',
+        fire: 'fire', fireplace: 'fire', campfire: 'fire', crackling: 'fire',
+        vinyl: 'vinyl', crackle: 'vinyl', static: 'vinyl', record: 'vinyl',
+        keyboard: 'keyboard', typing: 'keyboard', keys: 'keyboard',
+        bugs: 'bugs', crickets: 'bugs', night: 'bugs', forest: 'bugs', nature: 'bugs'
+      };
+      const channel = aliasMap[rawSound] || Object.keys(ambientVolumesRef.current || {}).find(k => rawSound.includes(k));
+      if (!channel) {
+        actionsRef.current.setIsAmbientOpen?.(true);
+        return 'Opened ambient sound mixer.';
+      }
+      const enabled = params.enabled !== undefined ? Boolean(params.enabled) : true;
+      const targetVol = enabled
+        ? Math.max(0, Math.min(1, params.volume !== undefined ? Number(params.volume) : 0.4))
+        : 0;
+      actionsRef.current.handleAmbientVolumeChange?.(channel, targetVol);
+      return enabled ? `${channel} ambience set.` : `${channel} ambience off.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_AMBIENT_MIXER, async () => {
+      actionsRef.current.setIsAmbientOpen?.(true);
+      return 'Opening ambient mixer.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.SET_BRIGHTNESS, async (params = {}) => {
+      let next = Number(params.value);
+      if (Number.isNaN(next)) {
+        const dir = String(params.direction || '').toLowerCase();
+        const curr = Number(localStorage.getItem('musicly_room_brightness') || 0.9);
+        next = dir === 'down' || dir === 'dim' ? Math.max(0.25, curr - 0.25) : Math.min(1.15, curr + 0.25);
+      } else if (next > 1.5) {
+        next = Math.max(0.25, Math.min(1.15, next / 100));
+      }
+      actionsRef.current.setRoomBrightness?.(next);
+      return `Room brightness set to ${Math.round(next * 100)}%.`;
+    });
+
+    reg.register(MUSICLY_ACTIONS.TOGGLE_LAMP, async () => {
+      actionsRef.current.handleToggleLamp?.();
+      return 'Toggled room lamp.';
+    });
+
+    // Extended Navigation & App Controls
+    reg.register(MUSICLY_ACTIONS.OPEN_ABOUT_US, async () => {
+      actionsRef.current.navigateTo?.('/about-us');
+      return 'Opening About Musicly.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_AUDIO_SETTINGS, async () => {
+      actionsRef.current.setIsAudioSettingsOpen?.(true);
+      return 'Opening audio settings.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_SHORTCUTS, async () => {
+      actionsRef.current.setIsShortcutsOpen?.(true);
+      return 'Showing keyboard shortcuts.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_COMMAND_PALETTE, async () => {
+      actionsRef.current.setIsCommandPaletteOpen?.(true);
+      return 'Opening command palette.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_UPLOAD, async () => {
+      const u = userRef.current;
+      if (!u || u.isAnonymous) {
+        actionsRef.current.setIsAuthOpen?.(true);
+        return 'Sign in to upload a track.';
+      }
+      actionsRef.current.setIsUploadOpen?.(true);
+      return 'Opening track uploader.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.TOGGLE_AIR_CONTROLS, async (params = {}) => {
+      const next = params.enabled !== undefined ? Boolean(params.enabled) : undefined;
+      if (next !== undefined) {
+        actionsRef.current.setIsAirControlsEnabled?.(next);
+        return next ? 'Air controls enabled.' : 'Air controls disabled.';
+      }
+      actionsRef.current.setIsAirControlsEnabled?.(prev => !prev);
+      return 'Toggled air controls.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.OPEN_AIR_CONTROLS_SETTINGS, async () => {
+      actionsRef.current.setIsAirControlsModalOpen?.(true);
+      return 'Opening air controls settings.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.CLOSE_MODALS, async () => {
+      actionsRef.current.setIsDrawerOpen?.(false);
+      actionsRef.current.setIsAmbientOpen?.(false);
+      actionsRef.current.setIsSceneOpen?.(false);
+      actionsRef.current.setIsAuthOpen?.(false);
+      actionsRef.current.setIsCoffeeOpen?.(false);
+      actionsRef.current.setIsFeedbackOpen?.(false);
+      actionsRef.current.setIsSongRequestOpen?.(false);
+      actionsRef.current.setIsCommandPaletteOpen?.(false);
+      actionsRef.current.setIsShortcutsOpen?.(false);
+      actionsRef.current.setIsAudioSettingsOpen?.(false);
+      actionsRef.current.setIsUploadOpen?.(false);
+      actionsRef.current.setIsAdminDashboardOpen?.(false);
+      actionsRef.current.setIsAirControlsModalOpen?.(false);
+      return 'Closed open panels.';
+    });
+
+    reg.register(MUSICLY_ACTIONS.GENERAL_ANSWER, async (params = {}) => {
+      return params.answer || params.spokenText || 'Done.';
     });
 
     // Auto-resume wake-word listening if user previously enabled voice control

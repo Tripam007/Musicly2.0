@@ -454,3 +454,28 @@ export function setCustomElevenLabsApiKey(apiKey) {
     console.warn('[voiceRegistryDB] Save API key note:', e);
   }
 }
+
+const GEMINI_KEY_STORAGE = 'musicly_gemini_api_key';
+
+/**
+ * Get / Set custom Google Gemini API key for universal Voice AI NLU
+ */
+export function getCustomGeminiApiKey() {
+  try {
+    return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setCustomGeminiApiKey(apiKey) {
+  try {
+    if (apiKey) {
+      localStorage.setItem(GEMINI_KEY_STORAGE, apiKey.trim());
+    } else {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+    }
+  } catch (e) {
+    console.warn('[voiceRegistryDB] Save Gemini API key note:', e);
+  }
+}

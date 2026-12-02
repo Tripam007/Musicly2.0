@@ -43,7 +43,9 @@ import {
   setSelectedVoiceId,
   extractVoiceId,
   getCustomElevenLabsApiKey,
-  setCustomElevenLabsApiKey
+  setCustomElevenLabsApiKey,
+  getCustomGeminiApiKey,
+  setCustomGeminiApiKey
 } from '../utils/voiceRegistryDB';
 import { playVoicePreview, stopVoicePreview } from '../utils/elevenLabsTTS';
 
@@ -71,6 +73,8 @@ export const VoiceSettingsModal = ({
   const [showAdminAddVoice, setShowAdminAddVoice] = useState(false);
   const [showApiKeyInput, setShowApiKeyInput] = useState(false);
   const [apiKey, setApiKey] = useState(getCustomElevenLabsApiKey());
+  const [showGeminiKeyInput, setShowGeminiKeyInput] = useState(false);
+  const [geminiApiKey, setGeminiApiKey] = useState(getCustomGeminiApiKey());
   const [isVoiceActive, setIsVoiceActive] = useState(
     voiceManager ? voiceManager.state !== VOICE_STATES.IDLE : false
   );
@@ -261,6 +265,12 @@ export const VoiceSettingsModal = ({
   const handleSaveApiKey = () => {
     setCustomElevenLabsApiKey(apiKey);
     setFormFeedback({ type: 'success', message: 'ElevenLabs API key updated successfully.' });
+    setTimeout(() => setFormFeedback(null), 3000);
+  };
+
+  const handleSaveGeminiApiKey = () => {
+    setCustomGeminiApiKey(geminiApiKey);
+    setFormFeedback({ type: 'success', message: 'Google Gemini AI key updated successfully.' });
     setTimeout(() => setFormFeedback(null), 3000);
   };
 
@@ -554,6 +564,37 @@ export const VoiceSettingsModal = ({
                   type="button"
                   className="voice-apikey-save-btn"
                   onClick={handleSaveApiKey}
+                >
+                  Save Key
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Google Gemini AI Key Setup for Universal Natural-Language Understanding */}
+          <div className="voice-apikey-accordion" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="voice-apikey-toggle"
+              onClick={() => setShowGeminiKeyInput(!showGeminiKeyInput)}
+            >
+              <Sparkles size={13} />
+              <span>{geminiApiKey ? 'Google Gemini AI Connected (Click to edit)' : '✨ Connect Google Gemini AI Key for Universal Commands'}</span>
+            </button>
+
+            {showGeminiKeyInput && (
+              <div className="voice-apikey-panel" style={{ marginTop: 8 }}>
+                <input
+                  type="password"
+                  className="voice-form-input"
+                  placeholder="Paste Gemini API key here (from aistudio.google.com)"
+                  value={geminiApiKey}
+                  onChange={(e) => setGeminiApiKey(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="voice-apikey-save-btn"
+                  onClick={handleSaveGeminiApiKey}
                 >
                   Save Key
                 </button>
