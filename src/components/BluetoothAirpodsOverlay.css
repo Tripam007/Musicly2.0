@@ -3,7 +3,7 @@
   position: fixed;
   top: 76px;
   right: 20px;
-  z-index: 950;
+  z-index: 10050;
   pointer-events: none;
 }
 
@@ -22,6 +22,12 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
   animation: btBudsPopIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.bt-airpods-minimal-badge.is-exiting {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.92);
 }
 
 @keyframes btBudsPopIn {

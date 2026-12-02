@@ -4185,13 +4185,6 @@ export default function App() {
       {/* ✋ Air Controls Floating Confirmation Toast */}
       <AirControlsFeedback feedback={airFeedback} />
 
-      {/* 🎧 Bluetooth / AirPods Frosted Glass Connection & Battery Overlay */}
-      <BluetoothAirpodsOverlay
-        bluetoothDevice={bluetoothDevice}
-        isPlaying={isPlaying}
-        onRequestBattery={requestBluetoothBattery}
-      />
-
       {/* 📹 Air Controls Floating Camera Preview - Only Enabled for Admin */}
       {isAirControlsEnabled && showAirPreview && isAdmin && (
         <AirControlsPreview
@@ -4255,6 +4248,13 @@ export default function App() {
           currentTrack={currentTrack}
         />
       )}
+
+      {/* 🎧 Bluetooth / AirPods 5-Second Connection Overlay (kept outside Suspense & above all scenes) */}
+      <BluetoothAirpodsOverlay
+        bluetoothDevice={bluetoothDevice}
+        isPlaying={isPlaying}
+        onRequestBattery={requestBluetoothBattery}
+      />
     </main>
   );
 }

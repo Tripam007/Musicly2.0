@@ -10,19 +10,31 @@ export default function BluetoothAirpodsOverlay({
   isPlaying
 }) {
   const [visible, setVisible] = useState(false);
+  const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
     if (!bluetoothDevice?.connected || !bluetoothDevice?.justConnected || !bluetoothDevice?.connectedAt) {
       setVisible(false);
+      setIsExiting(false);
       return;
     }
 
+    setIsExiting(false);
     setVisible(true);
-    const timer = setTimeout(() => {
+
+    const fadeTimer = setTimeout(() => {
+      setIsExiting(true);
+    }, 4650);
+
+    const hideTimer = setTimeout(() => {
       setVisible(false);
+      setIsExiting(false);
     }, 5000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, [bluetoothDevice?.connected, bluetoothDevice?.justConnected, bluetoothDevice?.connectedAt]);
 
   if (!visible) return null;
@@ -34,7 +46,7 @@ export default function BluetoothAirpodsOverlay({
       aria-live="polite"
       title={bluetoothDevice.name || 'Bluetooth Headphones Connected'}
     >
-      <div className="bt-airpods-minimal-badge">
+      <div className={`bt-airpods-minimal-badge ${isExiting ? 'is-exiting' : ''}`}>
         <img
           src="/assets/images/airpods_buds.png"
           alt="Connected Earbuds"

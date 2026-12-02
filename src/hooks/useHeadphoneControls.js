@@ -532,6 +532,8 @@ export function useHeadphoneControls({
     }
 
     let isMounted = true;
+    let deviceChangeFollowupTimer = null;
+    let justConnectedResetTimer = null;
 
     const checkHeadphoneDevices = async () => {
       try {
@@ -539,17 +541,27 @@ export function useHeadphoneControls({
         if (!isMounted) return;
 
         const outputDevices = devices.filter(d => d.kind === 'audiooutput');
+        const inputDevices = devices.filter(d => d.kind === 'audioinput');
         const currentIds = new Set(outputDevices.map(d => d.deviceId));
         const prevIds = knownDeviceIdsRef.current;
 
-        // Detect if headphone is matched by label OR if extra/external output devices exist
-        const headphone = outputDevices.find(d => HEADPHONE_DEVICE_REGEX.test(d.label));
+        const newlyAddedOutputs = prevIds.size > 0
+          ? outputDevices.filter(d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && !prevIds.has(d.deviceId))
+          : [];
+
+        // Prefer newly added headphone output device if multiple headphone devices exist (e.g. wired + Bluetooth)
+        const newlyAddedHeadphone = newlyAddedOutputs.find(d => HEADPHONE_DEVICE_REGEX.test(d.label))
+          || newlyAddedOutputs.find(d => !d.label || !/speaker|built-in|internal|realtek|hdmi|nvidia|amd|digital/i.test(d.label));
+        const fallbackHeadphone = outputDevices.find(d => HEADPHONE_DEVICE_REGEX.test(d.label))
+          || inputDevices.find(d => HEADPHONE_DEVICE_REGEX.test(d.label));
+        const headphone = newlyAddedHeadphone || fallbackHeadphone;
+
         const hasExternalOutput = outputDevices.some(
           d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && (!d.label || !/speaker|built-in|internal|realtek|hdmi|nvidia|amd|digital/i.test(d.label))
         );
         const hasHeadphones = Boolean(headphone);
         const wasDeviceRemoved = prevIds.size > 0 && Array.from(prevIds).some(id => id !== 'default' && id !== 'communications' && !currentIds.has(id));
-        const wasDeviceAdded = prevIds.size > 0 && Array.from(currentIds).some(id => id !== 'default' && id !== 'communications' && !prevIds.has(id));
+        const wasDeviceAdded = newlyAddedOutputs.length > 0;
 
         // First initial pass: register baseline devices without showing the live-connect popup
         if (!initialDetectionDoneRef.current) {
@@ -640,6 +652,12 @@ export function useHeadphoneControls({
             deviceId: headphone?.deviceId || null
           }));
 
+          if (justConnectedResetTimer) clearTimeout(justConnectedResetTimer);
+          justConnectedResetTimer = setTimeout(() => {
+            if (!isMounted) return;
+            setBluetoothDevice(prev => (prev.justConnected ? { ...prev, justConnected: false } : prev));
+          }, 5200);
+
           // Auto-check previously paired Web Bluetooth devices for battery
           if (navigator.bluetooth?.getDevices) {
             navigator.bluetooth.getDevices().then((paired) => {
@@ -668,11 +686,18 @@ export function useHeadphoneControls({
     // Listen for device change events (Bluetooth connect/disconnect, USB headset plug/unplug)
     const onDeviceChange = () => {
       checkHeadphoneDevices();
+      // Windows/Chrome often fires devicechange slightly before the Bluetooth A2DP sink appears in enumerateDevices()
+      if (deviceChangeFollowupTimer) clearTimeout(deviceChangeFollowupTimer);
+      deviceChangeFollowupTimer = setTimeout(() => {
+        if (isMounted) checkHeadphoneDevices();
+      }, 450);
     };
 
     navigator.mediaDevices.addEventListener('devicechange', onDeviceChange);
     return () => {
       isMounted = false;
+      if (deviceChangeFollowupTimer) clearTimeout(deviceChangeFollowupTimer);
+      if (justConnectedResetTimer) clearTimeout(justConnectedResetTimer);
       navigator.mediaDevices.removeEventListener('devicechange', onDeviceChange);
     };
   }, [readGattBattery]);
