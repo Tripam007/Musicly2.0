@@ -8,7 +8,7 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: #07090d;
+  background-color: #17120d;
   color: #f8fafc;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-y: auto;
@@ -63,15 +63,15 @@
   pointer-events: auto !important;
 }
 
-/* Film grain & cinematic vignette overlay */
+/* Film grain & warm cinematic vignette overlay */
 .about-stage-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
     circle at 50% 50%,
-    transparent 40%,
-    rgba(4, 6, 10, 0.45) 80%,
-    rgba(3, 4, 7, 0.88) 100%
+    transparent 45%,
+    rgba(22, 15, 9, 0.24) 80%,
+    rgba(16, 11, 7, 0.50) 100%
   );
   pointer-events: none;
   z-index: 10;
@@ -333,44 +333,44 @@
 
 .about-bg-slide.bg-piano {
   opacity: 1;
-  filter: brightness(0.72) contrast(108%);
+  filter: brightness(0.96) sepia(0.14) saturate(120%) contrast(106%);
 }
 
 .about-bg-slide.bg-nature {
-  filter: brightness(0.68) saturate(115%) contrast(105%);
+  filter: brightness(0.94) sepia(0.12) saturate(122%) contrast(104%);
 }
 
 .about-bg-slide.bg-airplane {
-  filter: brightness(0.7) contrast(110%);
+  filter: brightness(0.96) sepia(0.14) saturate(118%) contrast(106%);
 }
 
 .about-bg-slide.bg-cassette {
   background-position: center 52%;
-  filter: brightness(0.84) saturate(125%) contrast(112%);
+  filter: brightness(1.02) sepia(0.14) saturate(128%) contrast(108%);
   animation: cassetteGoldenDrift 16s ease-in-out infinite alternate;
 }
 
 @keyframes cassetteGoldenDrift {
   0% {
-    filter: brightness(0.82) saturate(120%) contrast(110%);
+    filter: brightness(0.98) sepia(0.12) saturate(124%) contrast(108%);
   }
   50% {
-    filter: brightness(0.92) saturate(132%) contrast(114%);
+    filter: brightness(1.06) sepia(0.16) saturate(134%) contrast(110%);
   }
   100% {
-    filter: brightness(0.85) saturate(122%) contrast(110%);
+    filter: brightness(1.0) sepia(0.14) saturate(126%) contrast(108%);
   }
 }
 
-/* Atmospheric darkening veil ensuring razor-sharp typography legibility */
+/* Warm atmospheric veil balancing background visibility and typography legibility */
 .about-bg-overlay-veil {
   position: absolute;
   inset: 0;
   background: radial-gradient(
     ellipse at 50% 50%,
-    rgba(6, 8, 12, 0.78) 0%,
-    rgba(5, 7, 11, 0.88) 60%,
-    rgba(3, 4, 7, 0.96) 100%
+    rgba(30, 21, 13, 0.32) 0%,
+    rgba(24, 17, 10, 0.46) 62%,
+    rgba(18, 12, 7, 0.62) 100%
   );
   pointer-events: none;
   z-index: 5;

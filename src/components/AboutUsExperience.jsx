@@ -504,23 +504,18 @@ export default function AboutUsExperience({
         setScrollPercent(roundedPct);
       }
 
-      // Background color atmospheric shifts across chapters
+      // Warm atmospheric background color shifts across chapters
       if (stageRef.current) {
         if (progress < 0.20) {
-          // Chapter 01: Deep obsidian / charcoal
-          stageRef.current.style.backgroundColor = '#07090d';
+          stageRef.current.style.backgroundColor = '#18120c';
         } else if (progress < 0.40) {
-          // Chapter 02: Warm deep charcoal with brass tint
-          stageRef.current.style.backgroundColor = '#0b0d13';
+          stageRef.current.style.backgroundColor = '#1c150e';
         } else if (progress < 0.60) {
-          // Chapter 03: Atmospheric scene darkness
-          stageRef.current.style.backgroundColor = '#080a0f';
+          stageRef.current.style.backgroundColor = '#17120d';
         } else if (progress < 0.80) {
-          // Chapter 04: Warm dark espresso
-          stageRef.current.style.backgroundColor = '#0a0a0f';
+          stageRef.current.style.backgroundColor = '#1a130c';
         } else {
-          // Chapter 05: Deepest midnight obsidian
-          stageRef.current.style.backgroundColor = '#040507';
+          stageRef.current.style.backgroundColor = '#140f0a';
         }
       }
 
@@ -822,7 +817,7 @@ export default function AboutUsExperience({
         <div 
           className={`about-stage-ambient-glow ${isPlaying ? 'is-playing' : ''}`}
           ref={ambientGlowRef}
-          style={{ background: 'radial-gradient(circle, #fb8500 0%, #1e1b4b 60%, transparent 80%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(251, 146, 60, 0.55) 0%, rgba(180, 83, 9, 0.25) 55%, transparent 80%)' }}
         />
 
         {/* Film Grain & Vignette */}
