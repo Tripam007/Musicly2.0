@@ -537,7 +537,7 @@ export default function AboutUsExperience({
       if (bgPiano) {
         const pPiano = progress < 0.16 ? 1 : Math.max(0, 1 - (progress - 0.16) / 0.12);
         bgPiano.style.opacity = pPiano.toFixed(3);
-        bgPiano.style.transform = `scale(${1.04 + progress * 0.06}) translate3d(${mx * -15}px, ${my * -10}px, 0)`;
+        bgPiano.style.transform = `scale(${1.01 + progress * 0.04}) translate3d(${mx * -12}px, ${my * -8}px, 0)`;
       }
 
       if (bgNature) {
@@ -550,7 +550,7 @@ export default function AboutUsExperience({
           pNature = Math.max(0, 1 - (progress - 0.45) / 0.13);
         }
         bgNature.style.opacity = pNature.toFixed(3);
-        bgNature.style.transform = `scale(${1.05 + (progress - 0.2) * 0.05}) translate3d(${mx * -16}px, ${my * -12}px, 0)`;
+        bgNature.style.transform = `scale(${1.01 + (progress - 0.2) * 0.04}) translate3d(${mx * -12}px, ${my * -8}px, 0)`;
       }
 
       if (bgAirplane) {
@@ -563,7 +563,7 @@ export default function AboutUsExperience({
           pAirplane = Math.max(0, 1 - (progress - 0.76) / 0.12);
         }
         bgAirplane.style.opacity = pAirplane.toFixed(3);
-        bgAirplane.style.transform = `scale(${1.05 + (progress - 0.5) * 0.05}) translate3d(${mx * -18}px, ${my * -14}px, 0)`;
+        bgAirplane.style.transform = `scale(${1.01 + (progress - 0.5) * 0.04}) translate3d(${mx * -12}px, ${my * -8}px, 0)`;
       }
 
       // 📼 Warm Golden Sunlight Cassette Tape (Chapter 05 Finale Background Animation)
@@ -575,8 +575,8 @@ export default function AboutUsExperience({
           pCassette = 1;
         }
         bgCassette.style.opacity = pCassette.toFixed(3);
-        const cassetteZoom = 1.04 + (progress - 0.75) * 0.08;
-        bgCassette.style.transform = `scale(${cassetteZoom.toFixed(3)}) translate3d(${mx * -20}px, ${my * -14}px, 0)`;
+        const cassetteZoom = 1.01 + (progress - 0.75) * 0.05;
+        bgCassette.style.transform = `scale(${cassetteZoom.toFixed(3)}) translate3d(${mx * -14}px, ${my * -10}px, 0)`;
       }
 
       // ====================================================================
@@ -843,7 +843,7 @@ export default function AboutUsExperience({
           <div 
             className="about-bg-slide bg-cassette" 
             ref={(el) => { if (bgSlidesRef.current) bgSlidesRef.current.cassette = el; }}
-            style={{ backgroundImage: `url('/assets/about/cassette_sunlight.png')` }}
+            style={{ backgroundImage: `url('/assets/about/cassette_sunlight.jpg')` }}
           />
           <div className="about-bg-overlay-veil" />
         </div>

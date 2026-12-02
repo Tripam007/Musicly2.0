@@ -320,12 +320,13 @@
 
 .about-bg-slide {
   position: absolute;
-  inset: -6%;
-  width: 112%;
-  height: 112%;
+  inset: -2.5%;
+  width: 105%;
+  height: 105%;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  image-rendering: high-quality;
   will-change: transform, opacity;
   transition: opacity 0.4s ease-out;
   opacity: 0;

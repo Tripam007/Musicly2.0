@@ -24,7 +24,7 @@ const STORY_CHAPTERS = [
     subtitle: 'The Genesis of a Personal Sanctuary',
     description: 'In an era of endless algorithmic noise, Musicly started with a simple thought: what if listening to music felt like stepping inside a quiet room built just for you? A space where sound, atmosphere, and imagination come together without distraction.',
     quote: 'Every song has a place. Every mood has a story.',
-    image: '/assets/about/cassette_sunlight.png',
+    image: '/assets/about/cassette_sunlight.jpg',
     accentColor: '#b45309', // Warm Amber
     aspectNote: 'WARM ANALOG TAPE • 1982'
   },
