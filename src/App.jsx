@@ -954,6 +954,10 @@ export default function App() {
       preloadMusiclyAssets();
       import('./components/MinimalStudioScene').catch(() => {});
       import('./components/VinylScene').catch(() => {});
+      import('./components/ChooseYourVibeScene').catch(() => {});
+      import('./components/AfterglowScene').catch(() => {});
+      import('./components/AfterglowCinematicFilm').catch(() => {});
+      import('./components/AboutUsExperience').catch(() => {});
     };
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(warmUp, { timeout: 1500 });
@@ -3373,7 +3377,9 @@ export default function App() {
       )}
 
       {/* 🪐 Choose Your Vibe 3D Glass Cylindrical Scene */}
-      <ChooseYourVibeScene
+      {currentScene?.id === 'vibe_carousel' && (
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+          <ChooseYourVibeScene
         currentScene={currentScene}
         onClose={handleReturnToHomeScene}
         onSelectGenre={handleSelectGenre}
@@ -3454,11 +3460,14 @@ export default function App() {
           setIsDrawerOpen(true);
         }}
       />
+        </Suspense>
+      )}
 
       {/* 🌌 AFTERGLOW Immersive Editorial Cinematic Scene (9-Panel Continuous Scroll Film) */}
       <Suspense fallback={null}>
       {currentScene?.id === 'afterglow' && (
-        afterglowMode === 'classic' ? (
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+        {afterglowMode === 'classic' ? (
           <AfterglowScene
             currentScene={currentScene}
             onClose={handleReturnToHomeScene}
@@ -3553,11 +3562,13 @@ export default function App() {
             audioElement={audioRef.current}
             selectedLanguage={selectedLanguages}
           />
-        )
+        )}
+        </Suspense>
       )}
 
       {/* 🏛️ MINIMAL Modern Architectural Studio Scene */}
       {currentScene?.id === 'minimal_studio' && (
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
         <MinimalStudioScene
           currentScene={currentScene}
           allTracks={allTracks}
@@ -3632,10 +3643,12 @@ export default function App() {
           customQueue={customQueue}
           onSetCustomQueue={setCustomQueue}
         />
+        </Suspense>
       )}
 
       {/* 💽 VINYL Retro Hi-Fi Editorial Scene */}
       {currentScene?.id === 'vinyl' && (
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
         <VinylScene
           currentScene={currentScene}
           allTracks={allTracks}
@@ -3719,6 +3732,7 @@ export default function App() {
           onOpenAboutUs={() => navigateTo('/about-us')}
           isAnyModalOpen={isAnyModalOpen}
         />
+        </Suspense>
       )}
 
       {/* Application UI Shell */}
