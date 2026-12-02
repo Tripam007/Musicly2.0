@@ -42,10 +42,10 @@ export class VoiceCommandParser {
     // 1. Pipeline: Normalize text
     let cleanLower = normalizeText(rawTranscript);
 
-    // Strip leading or trailing wake words ("Hey", "Hey Musicly", accent variants) & polite conversational prefixes
+    // Strip leading or trailing wake words ("Hey", "Hello", "Hey Musicly", accent variants) & polite conversational prefixes
     cleanLower = cleanLower
-      .replace(/^(?:(?:hey+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant))?|(?:hello|ok|okay)\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant)|(?:musicly|musically|music\s*ly|music\s*lee|assistant))\b[,:\s]*/i, '')
-      .replace(/^(?:please|could you|can you|would you|i want to|i want you to|help me|just)\s+/i, '')
+      .replace(/^(?:(?:hey+|hello+|helo+|hallo+|hullo+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant))?|(?:ok|okay)\s+(?:musicly|musically|music\s*ly|music\s*lee|assistant)|(?:musicly|musically|music\s*ly|music\s*lee|assistant))\b[,:\s]*/i, '')
+      .replace(/^(?:(?:please|could you|can you|would you|will you|i want to|i'd like to|i would like to|i want you to|help me|go ahead and|let's|lets|tell me|show me|just)\s+)+/i, '')
       .replace(/\b(?:please|musicly|musically)\b$/i, '')
       .trim();
 
@@ -749,6 +749,70 @@ export class VoiceCommandParser {
         actionConfidence: 0.95,
         feedback: "Showing song requests.",
         spokenText: "Showing song requests."
+      };
+    }
+
+    // Natural-language comfort / help phrases
+    if (/^(?:what\s+can\s+you\s+(?:do|2)|help|help\s+me|commands)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.GENERAL_ANSWER,
+        params: {
+          answer: 'I can play songs or moods, control volume, switch scenes, toggle ambient sounds, dim lights, queue tracks, and open any page.'
+        },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: 'Showing voice capabilities.',
+        spokenText: 'I can play songs or moods, control volume, switch scenes, toggle ambient sounds, dim lights, queue tracks, and open any page.'
+      };
+    }
+    if (/^(?:it'?s\s+)?too\s+loud$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.VOLUME_DOWN,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.93,
+        speechConfidence,
+        actionConfidence: 0.93,
+        feedback: 'Lowering volume.',
+        spokenText: 'Lowering volume.'
+      };
+    }
+    if (/^(?:it'?s\s+)?too\s+dark$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.SET_BRIGHTNESS,
+        params: { direction: 'up' },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.93,
+        speechConfidence,
+        actionConfidence: 0.93,
+        feedback: 'Brightening the room.',
+        spokenText: 'Brightening the room.'
+      };
+    }
+    if (/^(?:it'?s\s+)?too\s+bright$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.SET_BRIGHTNESS,
+        params: { direction: 'down' },
+        rawCommand: rawTranscript,
+        intentConfidence: 0.93,
+        speechConfidence,
+        actionConfidence: 0.93,
+        feedback: 'Dimming the lights.',
+        spokenText: 'Dimming the lights.'
+      };
+    }
+    if (/^(?:who\s+sings\s+this|what\s+song\s+is\s+this|what\s+track\s+is\s+this)$/i.test(text)) {
+      return {
+        action: MUSICLY_ACTIONS.WHAT_IS_PLAYING,
+        params: {},
+        rawCommand: rawTranscript,
+        intentConfidence: 0.95,
+        speechConfidence,
+        actionConfidence: 0.95,
+        feedback: 'Checking current track.',
+        spokenText: 'Checking what is playing.'
       };
     }
 

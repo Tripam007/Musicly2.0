@@ -376,9 +376,24 @@ assert.strictEqual(VoiceCommandParser.parse('show keyboard shortcuts', mockConte
 assert.strictEqual(VoiceCommandParser.parse('open command palette', mockContext).action, MUSICLY_ACTIONS.OPEN_COMMAND_PALETTE);
 assert.strictEqual(VoiceCommandParser.parse('enable hand gestures', mockContext).action, MUSICLY_ACTIONS.TOGGLE_AIR_CONTROLS);
 assert.strictEqual(VoiceCommandParser.parse('close modal', mockContext).action, MUSICLY_ACTIONS.CLOSE_MODALS);
+assert.strictEqual(VoiceCommandParser.parse('hello play Tum Mile', mockContext).action, MUSICLY_ACTIONS.PLAY_SEARCH_RESULT);
+assert.strictEqual(VoiceCommandParser.parse('can you please dim the lights', mockContext).action, MUSICLY_ACTIONS.SET_BRIGHTNESS);
+assert.strictEqual(VoiceCommandParser.parse('too loud', mockContext).action, MUSICLY_ACTIONS.VOLUME_DOWN);
+assert.strictEqual(VoiceCommandParser.parse('who sings this', mockContext).action, MUSICLY_ACTIONS.WHAT_IS_PLAYING);
+assert.strictEqual(VoiceCommandParser.parse('what can you do', mockContext).action, MUSICLY_ACTIONS.GENERAL_ANSWER);
+triggered = false;
+wake.reset();
+wake.processTranscript('hello');
+assert.strictEqual(triggered, true);
 
-console.log('✓ Universal in-app commands passed (17 assertions)');
+triggered = false;
+wake.reset();
+wake.processTranscript('hello musicly play Tum Mile');
+assert.strictEqual(triggered, true);
+assert.strictEqual(capturedTail, 'play Tum Mile');
+
+console.log('✓ Universal in-app commands & Hello wake word passed (25 assertions)');
 
 console.log('\n==================================================');
-console.log('ALL 59 VOICE AI SYSTEM UNIT TESTS PASSED SUCCESSFULLY!');
+console.log('ALL 67 VOICE AI SYSTEM UNIT TESTS PASSED SUCCESSFULLY!');
 console.log('==================================================\n');

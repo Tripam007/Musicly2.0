@@ -16,6 +16,7 @@ import { functions } from '../firebase.js';
 import { getCustomGeminiApiKey } from '../utils/voiceRegistryDB.js';
 import { MUSICLY_ACTIONS } from './voiceConfig.js';
 import { filterAndRankTracks } from '../utils/fuzzySearch.js';
+import { VoiceCommandParser } from './VoiceCommandParser.js';
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
@@ -221,7 +222,34 @@ export class GeminiVoiceAgent {
       }
     }
 
-    return null;
+    // 3. Offline / no-key multi-clause fallback so compound commands still work locally
+    return this._localMultiStepFallback(transcript, context);
+  }
+
+  _localMultiStepFallback(transcript, context = {}) {
+    const clauses = String(transcript)
+      .split(/\s*(?:,|;|\band\b|\bthen\b)\s*/i)
+      .map(c => c.trim())
+      .filter(Boolean);
+
+    if (clauses.length <= 1) return null;
+
+    const actions = [];
+    const responses = [];
+    for (const clause of clauses) {
+      const parsed = VoiceCommandParser.parse(clause, context, 0.9);
+      if (parsed && parsed.action && parsed.action !== MUSICLY_ACTIONS.UNKNOWN) {
+        actions.push({ action: parsed.action, ...(parsed.params || {}) });
+        if (parsed.spokenText) responses.push(parsed.spokenText);
+      }
+    }
+
+    if (actions.length === 0) return null;
+    return {
+      actions,
+      spokenText: responses[responses.length - 1] || 'Done.',
+      source: 'local_compound',
+    };
   }
 
   _formatResult(geminiJson, context) {

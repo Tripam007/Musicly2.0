@@ -21,11 +21,15 @@ export class WakeWordManager {
     this.wakePhrase = options.wakePhrase || 'Hey';
     this.variants = options.wakePhraseVariants || [
       'hey',
+      'hello',
+      'helo',
+      'hi',
       'hay',
       'hei',
       'ey',
       'aye',
       'hey musicly',
+      'hello musicly',
       'hey musically',
       'hey music ly',
       'hey music lee',
@@ -51,15 +55,16 @@ export class WakeWordManager {
       : (options.lang || browserLang || 'en-US');
     this.rollingBuffer = [];
 
-    // Robust wake word regex: triggers on standalone "Hey" (across accents: hey, hay, hei, hi, ey, ay, aye, eh)
-    // as well as "Hey Musicly", "Okay Musicly", "Musicly", and whisper/accent variants where "hey" is heard as "he":
-    this.wakeWordRegex = /\b(?:hey+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|^(?:he)\b(?:\s+(?:play|pause|next|prev|previous|stop|resume|volume|mute|unmute|shuffle|repeat|open|switch|go|turn|like|unlike)\b.*)?$|\b(?:ok|okay|listen|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
+    // Robust wake word regex: triggers on standalone "Hey" / "Hello" (across accents: hey, hello, helo, hallo, hullo, hay, hei, hi, ey, ay, aye, eh)
+    // as well as "Hey Musicly", "Hello Musicly", "Okay Musicly", "Musicly", and whisper/accent variants:
+    this.wakeWordRegex = /\b(?:hey+|hello+|helo+|hallo+|hullo+|hay+|hei+|hi+|ey+|ay+|aye+|eh)\b(?:\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music))?|^(?:he)\b(?:\s+(?:play|pause|next|prev|previous|stop|resume|volume|mute|unmute|shuffle|repeat|open|switch|go|turn|like|unlike)\b.*)?$|\b(?:ok|okay|listen|a)\s+(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly|musely|macely|mixly|musical|music\s*(?:live|life|line|light|like)?|music)\b|^(?:musicly|musically|music\s*ly|music\s*lee|misicly|muzicly)\b/i;
 
     // Reject false positives where wake word isn't addressing the assistant
     this.falsePositiveRegexes = [
-      /\bhey\s+google\b/i,
-      /\bhey\s+siri\b/i,
-      /\bhey\s+alexa\b/i,
+      /\b(?:hey|hello)\s+google\b/i,
+      /\b(?:hey|hello)\s+siri\b/i,
+      /\b(?:hey|hello)\s+alexa\b/i,
+      /\bhello\s+(?:there|world|everyone|guys|friends|all)\b/i,
       /\bmusicly\s+is\b/i,
       /\bi\s+like\s+musicly\b/i
     ];
