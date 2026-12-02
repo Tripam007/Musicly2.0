@@ -249,8 +249,8 @@ export const DEFAULT_VOICE_CONFIG = {
   language: 'en-IN',
   supportedLanguages: ['en-IN', 'en-US', 'hi-IN', 'bn-IN'],
 
-  // Audio Ducking & TTS
-  enableVoiceResponses: true,
+  // Audio Ducking & TTS (Silent by default: wait for commands without speaking)
+  enableVoiceResponses: false,
   enableDucking: false,
   duckingVolumeRatio: 0.28,         // Temporarily duck music to 28% of current level
   voicePersonality: 'cinematic',

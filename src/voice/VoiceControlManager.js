@@ -549,7 +549,9 @@ export class VoiceControlManager {
 
     if (!audioBase64 || durationMs < this.config.minSpeechDurationMs) {
       this._setState(VOICE_STATES.ERROR, { lastResponse: "Didn't hear a command." });
-      await this.responseManager.speak("Sorry, I didn't hear a command.");
+      if (this.config.enableVoiceResponses) {
+        await this.responseManager.speak("Sorry, I didn't hear a command.");
+      }
       this._returnToWakeWordListening();
       return;
     }
@@ -568,7 +570,9 @@ export class VoiceControlManager {
 
     if (!sttResult.success || !sttResult.transcript) {
       this._setState(VOICE_STATES.ERROR, { lastResponse: "Couldn't understand." });
-      await this.responseManager.speak("I couldn't understand that.");
+      if (this.config.enableVoiceResponses) {
+        await this.responseManager.speak("I couldn't understand that.");
+      }
       this._returnToWakeWordListening();
       return;
     }
