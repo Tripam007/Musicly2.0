@@ -768,8 +768,12 @@ export default function App() {
   const [overlayOpacity, setOverlayOpacity] = useState(0.45);
   const [isLightBackdrop, setIsLightBackdrop] = useState(false);
 
-  // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed)
-  const [showCinematicIntro, setShowCinematicIntro] = useState(true);
+  // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed on home)
+  const [showCinematicIntro, setShowCinematicIntro] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const p = window.location.pathname;
+    return p !== '/about-us' && !p.startsWith('/admin/air-ai');
+  });
 
   // Automatically detect light/bright backgrounds after intro closes so startup stays 60fps
   useEffect(() => {
@@ -4075,24 +4079,29 @@ export default function App() {
 
       {/* 🎬 Cinematic Editorial "ABOUT US" Experience */}
       {currentRoute === '/about-us' && (
-        <AboutUsExperience
-          onBack={() => navigateTo('/')}
-          onReplayIntro={() => setShowCinematicIntro(true)}
-          currentTrack={currentTrack}
-          isPlaying={isPlaying}
-          onTogglePlay={togglePlay}
-          allTracks={allTracks}
-          onPlayTrack={(track) => {
-            if (currentTrackId === track.id) {
-              setIsPlaying(prev => !prev);
-            } else {
-              setCurrentTime(0);
-              currentTimeRef.current = 0;
-              setCurrentTrackId(track.id);
-              setIsPlaying(true);
-            }
-          }}
-        />
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#17120d' }} />}>
+          <AboutUsExperience
+            onBack={() => navigateTo('/')}
+            onReplayIntro={() => {
+              navigateTo('/');
+              setShowCinematicIntro(true);
+            }}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onTogglePlay={togglePlay}
+            allTracks={allTracks}
+            onPlayTrack={(track) => {
+              if (currentTrackId === track.id) {
+                setIsPlaying(prev => !prev);
+              } else {
+                setCurrentTime(0);
+                currentTimeRef.current = 0;
+                setCurrentTrackId(track.id);
+                setIsPlaying(true);
+              }
+            }}
+          />
+        </Suspense>
       )}
 
       {/* ⌘ Musicly Command Palette */}
@@ -4222,7 +4231,9 @@ export default function App() {
         />
       )}
 
-      {/* 🎬 Cinematic Scroll Intro / Entry Experience */}
+      </Suspense>
+
+      {/* 🎬 Cinematic Scroll Intro / Entry Experience (kept outside Suspense so lazy chunks never blank it) */}
       {showCinematicIntro && (
         <CinematicOpeningScreen
           activeBackdrop={backdropImage}
@@ -4230,7 +4241,6 @@ export default function App() {
           currentTrack={currentTrack}
         />
       )}
-      </Suspense>
     </main>
   );
 }
