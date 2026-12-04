@@ -351,51 +351,61 @@ export function getVisualCanonicalKey(item) {
  */
 export function deduplicateBackgrounds(list) {
   if (!Array.isArray(list)) return [];
+
+  // First pass: if two items share the same canonicalKey, prefer the non-data URL
+  const bestByCanonical = new Map();
+  for (const item of list) {
+    if (!item) continue;
+    const url = typeof item === 'string' ? item : (item.url || '');
+    const cleanUrl = typeof url === 'string' ? url.trim() : '';
+    if (!cleanUrl) continue;
+    const canonicalKey = getVisualCanonicalKey(item);
+    if (!canonicalKey) continue;
+
+    const existing = bestByCanonical.get(canonicalKey);
+    if (!existing) {
+      bestByCanonical.set(canonicalKey, item);
+    } else {
+      const existingUrl = typeof existing === 'string' ? existing : (existing.url || '');
+      if (existingUrl.startsWith('data:') && !cleanUrl.startsWith('data:')) {
+        bestByCanonical.set(canonicalKey, item);
+      }
+    }
+  }
+
+  // Second pass: preserve original list order (so newly added live/custom wallpapers stay at the front)
   const seenCanonicalKeys = new Set();
   const seenUrls = new Set();
   const seenIds = new Set();
   const result = [];
 
-  // Sort static presets ahead of data URLs so the clean 4K asset is always retained
-  const sorted = [...list].sort((a, b) => {
-    const aUrl = typeof a === 'string' ? a : (a?.url || '');
-    const bUrl = typeof b === 'string' ? b : (b?.url || '');
-    const aIsData = aUrl.startsWith('data:');
-    const bIsData = bUrl.startsWith('data:');
-    if (aIsData && !bIsData) return 1;
-    if (!aIsData && bIsData) return -1;
-    return 0;
-  });
+  for (let i = 0; i < list.length; i++) {
+    const rawItem = list[i];
+    if (!rawItem) continue;
+    const canonicalKey = getVisualCanonicalKey(rawItem);
+    const item = (canonicalKey && bestByCanonical.get(canonicalKey)) || rawItem;
 
-  for (let i = 0; i < sorted.length; i++) {
-    const item = sorted[i];
-    if (!item) continue;
     const url = typeof item === 'string' ? item : (item.url || '');
     const id = typeof item === 'string' ? '' : (item.id || '');
     const cleanUrl = typeof url === 'string' ? url.trim() : '';
     if (!cleanUrl) continue;
 
-    const canonicalKey = getVisualCanonicalKey(item);
     if (canonicalKey) {
-      if (seenCanonicalKeys.has(canonicalKey)) {
-        continue;
-      }
+      if (seenCanonicalKeys.has(canonicalKey)) continue;
       seenCanonicalKeys.add(canonicalKey);
     }
 
-    let fingerprint = cleanUrl;
-    if (cleanUrl.startsWith('data:')) {
-      fingerprint = `data:${cleanUrl.length}:${cleanUrl.slice(0, 120)}:${cleanUrl.slice(-120)}`;
-    } else {
-      fingerprint = cleanUrl.toLowerCase().split('?')[0];
-    }
+    const fingerprint = cleanUrl.startsWith('data:')
+      ? `data:${cleanUrl.length}:${cleanUrl.slice(0, 120)}:${cleanUrl.slice(-120)}`
+      : cleanUrl.toLowerCase().split('?')[0];
     if (seenUrls.has(fingerprint)) continue;
     seenUrls.add(fingerprint);
 
     if (id && seenIds.has(id)) continue;
     if (id) seenIds.add(id);
 
-    result.push(typeof item === 'string' ? { id: `bg-${result.length}`, url: cleanUrl } : { ...item, id: item.id || `bg-${result.length}` });
+    const stableId = id || `vis_${(canonicalKey || fingerprint).replace(/[^a-zA-Z0-9]/g, '').slice(-16) || i}`;
+    result.push(typeof item === 'string' ? { id: stableId, url: cleanUrl } : { ...item, id: stableId });
   }
 
   return result;
@@ -466,7 +476,7 @@ export async function getStudioBackgrounds() {
       const url = typeof item === 'string' ? item : (item?.url || '');
       const cleanUrl = typeof url === 'string' && !url.startsWith('data:') ? url.toLowerCase().split('?')[0] : '';
       if (key && deletedSet.has(key)) return false;
-      if (id && deletedSet.has(id)) return false;
+      if (id && !/^bg-\d+$/.test(id) && deletedSet.has(id)) return false;
       if (cleanUrl && deletedSet.has(cleanUrl)) return false;
       return true;
     };
@@ -765,7 +775,7 @@ export function subscribeStudioBackgrounds(callback) {
             const url = typeof item === 'string' ? item : (item?.url || '');
             const cleanUrl = typeof url === 'string' && !url.startsWith('data:') ? url.toLowerCase().split('?')[0] : '';
             if (key && deletedSet.has(key)) return false;
-            if (id && deletedSet.has(id)) return false;
+            if (id && !/^bg-\d+$/.test(id) && deletedSet.has(id)) return false;
             if (cleanUrl && deletedSet.has(cleanUrl)) return false;
             return true;
           };
@@ -787,7 +797,7 @@ export function subscribeStudioBackgrounds(callback) {
             const k = getVisualCanonicalKey(cg) || cg?.id || cg?.url;
             return !customKeys.has(k) && filterDeleted(cg);
           });
-          const mergedGallery = deduplicateBackgrounds([...nonCustomFromCloud, ...localCustoms]);
+          const mergedGallery = deduplicateBackgrounds([...localCustoms, ...nonCustomFromCloud]);
 
           openDB().then((db) => {
             if (db) {
