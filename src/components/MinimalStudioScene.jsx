@@ -540,7 +540,7 @@ export default function MinimalStudioScene({
     return '/assets/images/zenitsu_clean_wallpaper.jpg';
   }, [activeVisualUrl, studioBackgrounds, mediaPhotoIndex]);
 
-  // Detect ONLY the misty sunlit autumn forest wallpaper (live video or image) by metadata or live frame color signature
+  // Detect ONLY the misty sunlit autumn forest wallpaper (live video or image) by clean filename/title or strict HSL green-forest signature
   const evaluateForestVisual = useCallback((mediaEl) => {
     if (!currentStudioBgUrl) {
       setIsForestVisualMatched(false);
@@ -549,13 +549,17 @@ export default function MinimalStudioScene({
     const activeItem = Array.isArray(studioBackgroundsRef.current)
       ? studioBackgroundsRef.current.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
       : null;
-    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
-    if (/forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText)) {
-      setIsForestVisualMatched(true);
+    const urlPathOnly = currentStudioBgUrl.startsWith('data:')
+      ? ''
+      : currentStudioBgUrl.split('?')[0].split('/').pop() || '';
+    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${decodeURIComponent(urlPathOnly)}`;
+
+    if (/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown|black[\s_-]*hole|interstellar|galaxy|nebula|cosmos|space|eclipse|void/i.test(labelText)) {
+      setIsForestVisualMatched(false);
       return;
     }
-    if (/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown|black\s*hole|space/i.test(labelText)) {
-      setIsForestVisualMatched(false);
+    if (/forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText)) {
+      setIsForestVisualMatched(true);
       return;
     }
     if (!mediaEl) {
@@ -573,32 +577,50 @@ export default function MinimalStudioScene({
       let forestPixels = 0;
       const total = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        // Strictly green-dominant coniferous forest signature (excludes space/cyan/brown/amber)
-        if (g > r * 1.06 && g > b * 1.22 && (r + g + b) > 75) {
+        const r = data[i] / 255;
+        const g = data[i + 1] / 255;
+        const b = data[i + 2] / 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        if (max < 0.08 || d < 0.04) continue;
+        const sat = d / max;
+        if (sat < 0.15) continue;
+
+        let hue = 0;
+        if (max === g) {
+          hue = ((b - r) / d + 2) * 60;
+        } else if (max === r) {
+          hue = (((g - b) / d) % 6) * 60;
+        } else {
+          hue = ((r - g) / d + 4) * 60;
+        }
+        if (hue < 0) hue += 360;
+
+        // Strictly coniferous/forest green hue range (75°–155°), excludes cyan/blue (>=165°) and brown/orange (<=55°)
+        if (hue >= 75 && hue <= 155) {
           forestPixels++;
         }
       }
-      setIsForestVisualMatched(forestPixels / total >= 0.24);
+      setIsForestVisualMatched(forestPixels / total >= 0.25);
     } catch {
-      // Cross-origin fallback: check fresh autoTheme for images
-      setIsForestVisualMatched(
-        !isLiveVisual(currentStudioBgUrl) &&
-        autoThemeUrl === currentStudioBgUrl &&
-        autoTheme?.curatedId === 'nordic_pine'
-      );
+      setIsForestVisualMatched(false);
     }
-  }, [currentStudioBgUrl, autoTheme?.curatedId, autoThemeUrl]);
+  }, [currentStudioBgUrl]);
 
   useEffect(() => {
     setIsForestVisualMatched(false);
     const activeItem = Array.isArray(studioBackgroundsRef.current)
       ? studioBackgroundsRef.current.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
       : null;
-    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
-    if (/forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText)) {
+    const urlPathOnly = !currentStudioBgUrl || currentStudioBgUrl.startsWith('data:')
+      ? ''
+      : currentStudioBgUrl.split('?')[0].split('/').pop() || '';
+    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${decodeURIComponent(urlPathOnly)}`;
+    if (
+      /forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText) &&
+      !/black[\s_-]*hole|interstellar|galaxy|nebula|cosmos|space/i.test(labelText)
+    ) {
       setIsForestVisualMatched(true);
     }
   }, [currentStudioBgUrl]);
