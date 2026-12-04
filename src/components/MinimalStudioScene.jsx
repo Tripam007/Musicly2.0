@@ -312,6 +312,8 @@ export default function MinimalStudioScene({
   const [isAutoTheme, setIsAutoTheme] = useState(() => getIsAutoThemeEnabled());
   const [autoTheme, setAutoTheme] = useState(null);
   const [autoThemeUrl, setAutoThemeUrl] = useState('');
+  const [isForestVisualMatched, setIsForestVisualMatched] = useState(false);
+  const bgVisualRef = useRef(null);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(() => getUnreadStudioNotificationCount());
@@ -538,20 +540,70 @@ export default function MinimalStudioScene({
     return '/assets/images/zenitsu_clean_wallpaper.jpg';
   }, [activeVisualUrl, studioBackgrounds, mediaPhotoIndex]);
 
-  // Show falling leaves ONLY for the misty sunlit autumn forest image in Minimal Studio (never on live videos or stale themes)
-  const showFallingLeaves = useMemo(() => {
-    if (!currentStudioBgUrl || isLiveVisual(currentStudioBgUrl)) return false;
-    const activeItem = Array.isArray(studioBackgrounds)
-      ? studioBackgrounds.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
+  // Detect ONLY the misty sunlit autumn forest wallpaper (live video or image) by metadata or live frame color signature
+  const evaluateForestVisual = useCallback((mediaEl) => {
+    if (!currentStudioBgUrl) {
+      setIsForestVisualMatched(false);
+      return;
+    }
+    const activeItem = Array.isArray(studioBackgroundsRef.current)
+      ? studioBackgroundsRef.current.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
       : null;
     const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
-    const isForestUrlOrTitle = /forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText);
-    const isFreshNordicPine =
-      autoThemeUrl === currentStudioBgUrl &&
-      autoTheme?.curatedId === 'nordic_pine' &&
-      !/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown/i.test(labelText);
-    return isForestUrlOrTitle || isFreshNordicPine;
-  }, [studioBackgrounds, currentStudioBgUrl, autoTheme?.curatedId, autoThemeUrl]);
+    if (/forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText)) {
+      setIsForestVisualMatched(true);
+      return;
+    }
+    if (/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown|black\s*hole|space/i.test(labelText)) {
+      setIsForestVisualMatched(false);
+      return;
+    }
+    if (!mediaEl) {
+      setIsForestVisualMatched(false);
+      return;
+    }
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 16;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(mediaEl, 0, 0, 16, 16);
+      const { data } = ctx.getImageData(0, 0, 16, 16);
+      let forestPixels = 0;
+      const total = data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        // Misty coniferous green / sunlit golden-olive foliage signature
+        if (g >= r * 0.85 && g > b * 1.12 && (r + g + b) > 90) {
+          forestPixels++;
+        }
+      }
+      setIsForestVisualMatched(forestPixels / total >= 0.22);
+    } catch {
+      // Cross-origin fallback: check fresh autoTheme for images
+      setIsForestVisualMatched(
+        !isLiveVisual(currentStudioBgUrl) &&
+        autoThemeUrl === currentStudioBgUrl &&
+        autoTheme?.curatedId === 'nordic_pine'
+      );
+    }
+  }, [currentStudioBgUrl, autoTheme?.curatedId, autoThemeUrl]);
+
+  useEffect(() => {
+    setIsForestVisualMatched(false);
+    if (bgVisualRef.current) {
+      const el = bgVisualRef.current;
+      const isReady = el.tagName === 'VIDEO' ? el.readyState >= 2 : el.complete;
+      if (isReady) {
+        evaluateForestVisual(el);
+      }
+    }
+  }, [currentStudioBgUrl, evaluateForestVisual]);
+
+  const showFallingLeaves = isForestVisualMatched;
 
   // Ensure any active custom/live wallpaper is permanently persisted in studioBackgrounds so switching away never loses it
   useEffect(() => {
@@ -2044,17 +2096,21 @@ export default function MinimalStudioScene({
           <div className="ref-main-photo-frame">
             {isLiveVisual(currentStudioBgUrl) ? (
               <video 
+                ref={bgVisualRef}
                 src={currentStudioBgUrl} 
                 autoPlay 
                 loop 
                 muted 
                 playsInline 
+                onLoadedData={(e) => evaluateForestVisual(e.currentTarget)}
                 className="ref-main-photo-img" 
               />
             ) : (
               <img 
+                ref={bgVisualRef}
                 src={currentStudioBgUrl} 
                 alt={activeTrack.title || "Studio Visual"}
+                onLoad={(e) => evaluateForestVisual(e.currentTarget)}
                 className="ref-main-photo-img"
               />
             )}
