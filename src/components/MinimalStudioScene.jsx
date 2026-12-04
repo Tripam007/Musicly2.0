@@ -576,12 +576,12 @@ export default function MinimalStudioScene({
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
-        // Strictly green-dominant coniferous forest signature (excludes brown/amber/white/blue space scenes)
-        if (g > r * 1.03 && g > b * 1.18 && (r + g + b) > 75) {
+        // Strictly green-dominant coniferous forest signature (excludes space/cyan/brown/amber)
+        if (g > r * 1.06 && g > b * 1.22 && (r + g + b) > 75) {
           forestPixels++;
         }
       }
-      setIsForestVisualMatched(forestPixels / total >= 0.20);
+      setIsForestVisualMatched(forestPixels / total >= 0.24);
     } catch {
       // Cross-origin fallback: check fresh autoTheme for images
       setIsForestVisualMatched(
