@@ -2024,12 +2024,13 @@ export default function MinimalStudioScene({
               />
             )}
 
-            {/* 🍂 Falling Autumn Leaves (active only for the misty forest background) */}
+            {/* 🍂 Falling Autumn Leaves (active only for the misty forest background, full screen) */}
             {showFallingLeaves && (
               <FallingLeaves
-                zIndex={2}
-                count={22}
-                size={[11, 21]}
+                fullScreen
+                zIndex={9999}
+                count={28}
+                size={[12, 22]}
                 speed={[0.45, 1.05]}
                 wind={[-0.2, 0.45]}
                 opacity={0.82}
