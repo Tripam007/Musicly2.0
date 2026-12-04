@@ -576,12 +576,12 @@ export default function MinimalStudioScene({
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
-        // Misty coniferous green / sunlit golden-olive foliage signature
-        if (g >= r * 0.85 && g > b * 1.12 && (r + g + b) > 90) {
+        // Strictly green-dominant coniferous forest signature (excludes brown/amber/white/blue space scenes)
+        if (g > r * 1.03 && g > b * 1.18 && (r + g + b) > 75) {
           forestPixels++;
         }
       }
-      setIsForestVisualMatched(forestPixels / total >= 0.22);
+      setIsForestVisualMatched(forestPixels / total >= 0.20);
     } catch {
       // Cross-origin fallback: check fresh autoTheme for images
       setIsForestVisualMatched(
@@ -594,14 +594,14 @@ export default function MinimalStudioScene({
 
   useEffect(() => {
     setIsForestVisualMatched(false);
-    if (bgVisualRef.current) {
-      const el = bgVisualRef.current;
-      const isReady = el.tagName === 'VIDEO' ? el.readyState >= 2 : el.complete;
-      if (isReady) {
-        evaluateForestVisual(el);
-      }
+    const activeItem = Array.isArray(studioBackgroundsRef.current)
+      ? studioBackgroundsRef.current.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
+      : null;
+    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
+    if (/forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText)) {
+      setIsForestVisualMatched(true);
     }
-  }, [currentStudioBgUrl, evaluateForestVisual]);
+  }, [currentStudioBgUrl]);
 
   const showFallingLeaves = isForestVisualMatched;
 
@@ -2096,6 +2096,7 @@ export default function MinimalStudioScene({
           <div className="ref-main-photo-frame">
             {isLiveVisual(currentStudioBgUrl) ? (
               <video 
+                key={currentStudioBgUrl}
                 ref={bgVisualRef}
                 src={currentStudioBgUrl} 
                 autoPlay 
@@ -2107,6 +2108,7 @@ export default function MinimalStudioScene({
               />
             ) : (
               <img 
+                key={currentStudioBgUrl}
                 ref={bgVisualRef}
                 src={currentStudioBgUrl} 
                 alt={activeTrack.title || "Studio Visual"}
