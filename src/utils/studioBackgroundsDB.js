@@ -646,6 +646,19 @@ export async function saveStudioBackgrounds(imagesList) {
           gallery: compressedList,
           updatedAt: Date.now()
         }, { merge: true });
+
+        // Also persist cloud-hosted live video/image URLs locally so reloads never lose large live wallpapers
+        if (compressedList.length > 0) {
+          try {
+            const safeCloudLocal = compressedList.filter(item => {
+              const u = typeof item === 'string' ? item : (item?.url || '');
+              return !u.startsWith('data:') || u.length < 500000;
+            });
+            if (safeCloudLocal.length > 0) {
+              localStorage.setItem('musicly_studio_bg_gallery', JSON.stringify(safeCloudLocal));
+            }
+          } catch {}
+        }
       } catch (err) {
         console.warn('Firestore studio gallery save notice:', err);
       }

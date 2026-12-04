@@ -311,6 +311,7 @@ export default function MinimalStudioScene({
   const [currentTheme, setCurrentTheme] = useState(() => getSavedStudioTheme());
   const [isAutoTheme, setIsAutoTheme] = useState(() => getIsAutoThemeEnabled());
   const [autoTheme, setAutoTheme] = useState(null);
+  const [autoThemeUrl, setAutoThemeUrl] = useState('');
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(() => getUnreadStudioNotificationCount());
@@ -422,7 +423,13 @@ export default function MinimalStudioScene({
     const reload = () => {
       getStudioBackgrounds().then((bgs) => {
         if (isMounted && Array.isArray(bgs) && bgs.length > 0) {
-          const deduped = deduplicateBackgrounds(bgs);
+          const prevCustom = (studioBackgroundsRef.current || []).filter((item) => {
+            if (!item) return false;
+            const u = typeof item === 'string' ? item : (item?.url || '');
+            const id = typeof item === 'string' ? '' : (item?.id || '');
+            return item.isCustom === true || id.startsWith('bg-') || id.startsWith('custom-') || u.startsWith('data:') || item.type === 'video' || isLiveVisual(u);
+          });
+          const deduped = deduplicateBackgrounds([...prevCustom, ...bgs]);
           setStudioBackgrounds(deduped);
           try {
             const activeUrl = localStorage.getItem('musicly_active_studio_bg_url');
@@ -531,18 +538,45 @@ export default function MinimalStudioScene({
     return '/assets/images/zenitsu_clean_wallpaper.jpg';
   }, [activeVisualUrl, studioBackgrounds, mediaPhotoIndex]);
 
-  // Show falling leaves ONLY for the misty sunlit autumn forest background in Minimal Studio
+  // Show falling leaves ONLY for the misty sunlit autumn forest image in Minimal Studio (never on live videos or stale themes)
   const showFallingLeaves = useMemo(() => {
+    if (!currentStudioBgUrl || isLiveVisual(currentStudioBgUrl)) return false;
     const activeItem = Array.isArray(studioBackgrounds)
       ? studioBackgrounds.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
       : null;
     const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
     const isForestUrlOrTitle = /forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText);
-    const isNordicPineAuto =
+    const isFreshNordicPine =
+      autoThemeUrl === currentStudioBgUrl &&
       autoTheme?.curatedId === 'nordic_pine' &&
       !/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown/i.test(labelText);
-    return isForestUrlOrTitle || isNordicPineAuto;
-  }, [studioBackgrounds, currentStudioBgUrl, autoTheme?.curatedId]);
+    return isForestUrlOrTitle || isFreshNordicPine;
+  }, [studioBackgrounds, currentStudioBgUrl, autoTheme?.curatedId, autoThemeUrl]);
+
+  // Ensure any active custom/live wallpaper is permanently persisted in studioBackgrounds so switching away never loses it
+  useEffect(() => {
+    if (!currentStudioBgUrl || currentStudioBgUrl.startsWith('data_ref:')) return;
+    const list = studioBackgroundsRef.current || [];
+    const exists = list.some((item) => {
+      const u = typeof item === 'string' ? item : (item?.url || '');
+      return u === currentStudioBgUrl;
+    });
+    if (!exists) {
+      const isVid = isLiveVisual(currentStudioBgUrl);
+      const newEntry = {
+        id: `custom-${Date.now()}`,
+        url: currentStudioBgUrl,
+        title: isVid ? 'Live Studio Wallpaper' : 'Custom Studio Visual',
+        type: isVid ? 'video' : 'image',
+        isCustom: true,
+        is4K: true,
+      };
+      const next = deduplicateBackgrounds([newEntry, ...list]);
+      studioBackgroundsRef.current = next;
+      setStudioBackgrounds(next);
+      saveStudioBackgrounds(next);
+    }
+  }, [currentStudioBgUrl]);
 
   // When the user plays something else (outside the country playlist), automatically clear country playlist state
   useEffect(() => {
@@ -793,6 +827,7 @@ export default function MinimalStudioScene({
     extractThemeFromImage(currentStudioBgUrl).then((extracted) => {
       if (!isMounted || !extracted) return;
       setAutoTheme(extracted);
+      setAutoThemeUrl(currentStudioBgUrl);
 
       // If user has Auto-theme enabled or an auto-theme is active, apply the accurate extracted theme!
       if (getIsAutoThemeEnabled() || isAutoTheme || currentTheme?.isAuto || currentTheme?.id === 'auto_from_bg') {
