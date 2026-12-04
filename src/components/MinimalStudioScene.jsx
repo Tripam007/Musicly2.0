@@ -43,6 +43,7 @@ import StudioNotificationsDropdown from './StudioNotificationsDropdown';
 import { STUDIO_THEMES, getSavedStudioTheme, saveStudioTheme, getIsAutoThemeEnabled, setIsAutoThemeEnabled } from '../data/studioThemes';
 import { LANGUAGES, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, isTrackInLanguages } from '../data/tracks';
 import { extractThemeFromImage, generateThemeFromHex } from '../utils/themeExtractor';
+import { FallingLeaves } from 'falling-leaves/react';
 import { fetchLyrics, getLyricOffset } from '../utils/lyricsService';
 import { ytEngine } from '../utils/youtubePlayer';
 import { playClickSound, playPeacefulLikeSound } from '../utils/audioSynth';
@@ -529,6 +530,19 @@ export default function MinimalStudioScene({
 
     return '/assets/images/zenitsu_clean_wallpaper.jpg';
   }, [activeVisualUrl, studioBackgrounds, mediaPhotoIndex]);
+
+  // Show falling leaves ONLY for the misty sunlit autumn forest background in Minimal Studio
+  const showFallingLeaves = useMemo(() => {
+    const activeItem = Array.isArray(studioBackgrounds)
+      ? studioBackgrounds.find((b) => (typeof b === 'string' ? b : b?.url) === currentStudioBgUrl)
+      : null;
+    const labelText = `${activeItem?.id || ''} ${activeItem?.title || ''} ${currentStudioBgUrl || ''}`;
+    const isForestUrlOrTitle = /forest|mist|autumn|leaves|pine|woods|foliage|canopy|glade/i.test(labelText);
+    const isNordicPineAuto =
+      autoTheme?.curatedId === 'nordic_pine' &&
+      !/statue|gojo|luffy|batman|shelby|zenitsu|knight|cat|classroom|route|astronaut|crown/i.test(labelText);
+    return isForestUrlOrTitle || isNordicPineAuto;
+  }, [studioBackgrounds, currentStudioBgUrl, autoTheme?.curatedId]);
 
   // When the user plays something else (outside the country playlist), automatically clear country playlist state
   useEffect(() => {
@@ -2007,6 +2021,19 @@ export default function MinimalStudioScene({
                 src={currentStudioBgUrl} 
                 alt={activeTrack.title || "Studio Visual"}
                 className="ref-main-photo-img"
+              />
+            )}
+
+            {/* 🍂 Falling Autumn Leaves (active only for the misty forest background) */}
+            {showFallingLeaves && (
+              <FallingLeaves
+                zIndex={2}
+                count={22}
+                size={[11, 21]}
+                speed={[0.45, 1.05]}
+                wind={[-0.2, 0.45]}
+                opacity={0.82}
+                colors={['#d97706', '#b45309', '#f59e0b', '#dc2626', '#84cc16']}
               />
             )}
 

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { TRACKS } from '../data/tracks';
 import { playCatSound } from '../utils/audioSynth';
+import { FallingLeaves } from 'falling-leaves/react';
 import '../styles/aboutUs.css';
 
 // SVG Icons for Social Links
@@ -847,6 +848,16 @@ export default function AboutUsExperience({
           />
           <div className="about-bg-overlay-veil" />
         </div>
+
+        {/* 🍂 Falling Autumn Leaves Effect */}
+        <FallingLeaves
+          zIndex={12}
+          count={24}
+          size={[13, 24]}
+          speed={[0.45, 1.1]}
+          wind={[-0.2, 0.5]}
+          opacity={0.78}
+        />
 
         {/* ================= FIXED HUD (Clean Minimal Header) ================= */}
         <header className="about-hud" aria-label="About Us Header">
