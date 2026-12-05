@@ -3,13 +3,13 @@
 import { isLiveVisual, compressImageIfNeeded } from './publicScenesDB';
 import { firestore, storage } from '../firebase';
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
-import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { ref as storageRef, uploadBytes, uploadString, getDownloadURL } from 'firebase/storage';
 import { broadcastStudioVisual } from './realtimeRelay';
 
 const cloudVisualUrlCache = new Map();
 const pendingCloudUploads = new Map();
 const CHUNK_PREFIX = 'firestore_chunk://';
-const CHUNK_SIZE = 520000;
+const CHUNK_SIZE = 450000;
 
 function getVisualCacheKey(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return '';
@@ -38,7 +38,12 @@ async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
         const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
         const ext = mime.split('/')[1]?.replace('quicktime', 'mov') || 'bin';
         const fileRef = storageRef(storage, `studio_visuals/${safeId}.${ext}`);
-        await uploadString(fileRef, dataUrl, 'data_url');
+        try {
+          const blob = await (await fetch(dataUrl)).blob();
+          await uploadBytes(fileRef, blob, { contentType: mime });
+        } catch {
+          await uploadString(fileRef, dataUrl, 'data_url');
+        }
         const downloadUrl = await getDownloadURL(fileRef);
         if (downloadUrl) {
           cloudVisualUrlCache.set(cacheKey, downloadUrl);
@@ -642,17 +647,55 @@ export async function saveStudioBackgrounds(imagesList) {
           }
         }
         const docRef = doc(firestore, 'public_settings', 'studio_gallery');
+        // Preserve any existing cloud custom/live visuals that aren't explicitly deleted
+        const deletedSet = getDeletedVisualKeysSet();
+        let existingCloudCustoms = [];
+        try {
+          const existingSnap = await getDoc(docRef);
+          const existingGallery = existingSnap.exists() ? existingSnap.data()?.gallery : null;
+          if (Array.isArray(existingGallery)) {
+            existingCloudCustoms = existingGallery.filter((eg) => {
+              if (!eg) return false;
+              const u = typeof eg === 'string' ? eg : (eg?.url || '');
+              const k = getVisualCanonicalKey(eg);
+              const id = typeof eg === 'object' ? eg?.id : '';
+              if ((k && deletedSet.has(k)) || (id && !/^bg-\d+$/.test(id) && deletedSet.has(id))) return false;
+              return !defaultUrls.has(u) && (eg?.isCustom || eg?.type === 'video' || isLiveVisual(u));
+            });
+          }
+        } catch {}
+
+        const finalCloudGallery = deduplicateBackgrounds([...compressedList, ...existingCloudCustoms]);
         await setDoc(docRef, {
-          gallery: compressedList,
+          gallery: finalCloudGallery,
           updatedAt: Date.now()
         }, { merge: true });
 
-        // Also persist cloud-hosted live video/image URLs locally so reloads never lose large live wallpapers
-        if (compressedList.length > 0) {
-          try {
-            const safeCloudLocal = compressedList.filter(item => {
+        // Persist cloud-hosted https:// live video/image URLs locally so reloads & switches never lose them
+        if (finalCloudGallery.length > 0) {
+          const hasChunkRefs = finalCloudGallery.some(item => {
+            const u = typeof item === 'string' ? item : (item?.url || '');
+            return u.startsWith(CHUNK_PREFIX);
+          });
+          if (!hasChunkRefs) {
+            const customCloudItems = finalCloudGallery.filter(item => {
               const u = typeof item === 'string' ? item : (item?.url || '');
-              return !u.startsWith('data:') || u.length < 500000;
+              const id = typeof item === 'string' ? '' : (item?.id || '');
+              return item?.isCustom === true || id.startsWith('bg-') || id.startsWith('custom-') || item?.type === 'video' || isLiveVisual(u) || !defaultUrls.has(u);
+            });
+            if (customCloudItems.length > 0) {
+              saveCustomStudioPool(customCloudItems).catch(() => {});
+            }
+            try {
+              const db = await openDB();
+              const tx = db.transaction(STORE_NAME, 'readwrite');
+              tx.objectStore(STORE_NAME).put(finalCloudGallery, KEY);
+            } catch {}
+          }
+          try {
+            const safeCloudLocal = finalCloudGallery.filter(item => {
+              const u = typeof item === 'string' ? item : (item?.url || '');
+              return (!u.startsWith('data:') && !u.startsWith(CHUNK_PREFIX)) || (u.startsWith('data:') && u.length < 500000);
             });
             if (safeCloudLocal.length > 0) {
               localStorage.setItem('musicly_studio_bg_gallery', JSON.stringify(safeCloudLocal));
@@ -811,6 +854,18 @@ export function subscribeStudioBackgrounds(callback) {
             return !customKeys.has(k) && filterDeleted(cg);
           });
           const mergedGallery = deduplicateBackgrounds([...localCustoms, ...nonCustomFromCloud]);
+
+          // Persist any synced cloud custom/live wallpapers into KEY_CUSTOM_POOL on this device too
+          const defaultUrlsSet = new Set(DEFAULT_STUDIO_PHOTOS.map(d => d.url));
+          const allCustomItems = mergedGallery.filter(item => {
+            if (!item) return false;
+            const u = typeof item === 'string' ? item : (item?.url || '');
+            const id = typeof item === 'string' ? '' : (item?.id || '');
+            return item.isCustom === true || id.startsWith('custom-') || item.type === 'video' || isLiveVisual(u) || !defaultUrlsSet.has(u);
+          });
+          if (allCustomItems.length > 0) {
+            saveCustomStudioPool(allCustomItems).catch(() => {});
+          }
 
           openDB().then((db) => {
             if (db) {
