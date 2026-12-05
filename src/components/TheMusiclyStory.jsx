@@ -60,7 +60,7 @@ const STORY_CHAPTERS = [
     subtitle: 'Where Autonomous Intelligence Meets Analog Care',
     description: 'Behind the calm, editorial surface lies precision engineering: custom Web Audio synthesizers, autonomous live stream agents scanning global broadcasts, and zero-latency pipelines built with pure devotion to sound fidelity.',
     quote: 'Complexity hidden beneath effortless stillness.',
-    image: '/assets/about/nature_music_widgets.jpg',
+    image: '/assets/about/music_wall_personal.jpg',
     accentColor: '#059669', // Emerald
     aspectNote: 'AUTONOMOUS STREAM AGENTS • WEB AUDIO'
   },

@@ -834,7 +834,7 @@ export default function AboutUsExperience({
           <div 
             className="about-bg-slide bg-nature" 
             ref={(el) => { if (bgSlidesRef.current) bgSlidesRef.current.nature = el; }}
-            style={{ backgroundImage: `url('/assets/about/nature_music_widgets.jpg')` }}
+            style={{ backgroundImage: `url('/assets/about/music_wall_personal.jpg')` }}
           />
           <div 
             className="about-bg-slide bg-airplane" 
