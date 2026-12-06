@@ -435,7 +435,7 @@ export default function TopBar({
                 opacity: langIndicatorStyle.opacity,
                 transition: langIndicatorStyle.skipTransition
                   ? 'none'
-                  : 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), width 0.32s cubic-bezier(0.16, 1, 0.3, 1), height 0.32s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.2s ease',
+                  : 'transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1), height 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.24s ease',
               }}
               aria-hidden="true"
             />
@@ -496,7 +496,7 @@ export default function TopBar({
                 opacity: indicatorStyle.opacity,
                 transition: indicatorStyle.skipTransition
                   ? 'none'
-                  : 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), width 0.32s cubic-bezier(0.16, 1, 0.3, 1), height 0.32s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.2s ease',
+                  : 'transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1), height 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.24s ease',
               }}
               aria-hidden="true"
             />

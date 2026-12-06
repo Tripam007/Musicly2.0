@@ -581,32 +581,32 @@ body, html, #root {
   will-change: transform, width, height;
 }
 
-/* Active State (Warm Amber/Gold Glass with Radiant Bottom Rim - exact ok.mp4 effect) */
+/* Active State (Apple Liquid Glass with Radiant Warm Amber Bottom Rim) */
 .genre-sliding-indicator.is-active {
-  background: rgba(26, 28, 38, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-bottom: 2px solid #f59e0b;
   box-shadow: 
-    0 4px 20px rgba(245, 158, 11, 0.55),
-    0 1px 4px rgba(251, 191, 36, 0.8),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -2px 6px rgba(245, 158, 11, 0.38);
+    0 4px 20px rgba(245, 158, 11, 0.45),
+    0 1px 4px rgba(251, 191, 36, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(245, 158, 11, 0.32);
 }
 
-/* Hovering Inactive Items State (Subtle Frosted Glass Flow with Warm Amber Underglow) */
+/* Hovering Inactive Items State (Smooth Flowing Liquid Glass Capsule) */
 .genre-sliding-indicator.is-hover {
-  background: rgba(28, 30, 42, 0.68);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-bottom: 2px solid rgba(251, 191, 36, 0.85);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 2px solid rgba(251, 191, 36, 0.8);
   box-shadow: 
-    0 4px 16px rgba(245, 158, 11, 0.42),
-    0 1px 3px rgba(255, 255, 255, 0.2),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    inset 0 -2px 5px rgba(245, 158, 11, 0.25);
+    0 4px 18px rgba(245, 158, 11, 0.36),
+    0 1px 3px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -2px 5px rgba(245, 158, 11, 0.22);
 }
 
 .genre-pill {
