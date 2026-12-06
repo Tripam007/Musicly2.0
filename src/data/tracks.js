@@ -249,8 +249,22 @@ export const isTrackGymOnly = (track) => {
   return false;
 };
 
+export const isTrackChillSleep = (track) => {
+  if (!track) return false;
+  const checkChillSleep = (v) => {
+    const s = String(v || '').toLowerCase();
+    return s.includes('chill/sleep') || s === 'chill' || s === 'sleep';
+  };
+  if (checkChillSleep(track.genre) || checkChillSleep(track.section) || checkChillSleep(track.playlistId)) {
+    return true;
+  }
+  if (Array.isArray(track.genres) && track.genres.some(checkChillSleep)) return true;
+  if (Array.isArray(track.sections) && track.sections.some(checkChillSleep)) return true;
+  return false;
+};
+
 /**
- * Exclude "Other" language songs and "gym1" songs from automatic playback
+ * Exclude "Other" language songs, "gym1" songs, and "Chill/Sleep" songs from automatic playback
  * unless the user explicitly selected them or is playing a playlist containing them.
  */
 export const isAutoPlayEligible = (
@@ -264,7 +278,9 @@ export const isAutoPlayEligible = (
     ? selectedLanguages.map(l => String(l).toLowerCase())
     : [];
   const explicitlyOther = lowerLangs.includes('other');
-  const explicitlyGym = String(selectedGenre || '').toLowerCase().includes('gym');
+  const lowerGenre = String(selectedGenre || '').toLowerCase();
+  const explicitlyGym = lowerGenre.includes('gym');
+  const explicitlyChillSleep = lowerGenre.includes('chill') || lowerGenre.includes('sleep');
 
   const tLang = String(track.language || 'English').trim().toLowerCase();
   const isOtherLang = tLang === 'other' || (!['english', 'hindi', 'bengali'].includes(tLang) && tLang !== '');
@@ -273,6 +289,10 @@ export const isAutoPlayEligible = (
   }
 
   if (isTrackGymOnly(track) && !explicitlyGym) {
+    return false;
+  }
+
+  if (isTrackChillSleep(track) && !explicitlyChillSleep) {
     return false;
   }
 
