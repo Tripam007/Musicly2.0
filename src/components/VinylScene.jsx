@@ -379,6 +379,15 @@ export default function VinylScene({
     }
   }, [isCreatePlaylistOpen, activeLanguages]);
 
+  // Blur the underlying Vinyl scene whenever a playlist modal is open
+  useEffect(() => {
+    const isOpen = Boolean(
+      isCreatePlaylistOpen || selectedCustomPlaylist || isAddSongsToExistingOpen || songForPlaylistModal
+    );
+    document.body.classList.toggle('vinyl-playlist-modal-open', isOpen);
+    return () => document.body.classList.remove('vinyl-playlist-modal-open');
+  }, [isCreatePlaylistOpen, selectedCustomPlaylist, isAddSongsToExistingOpen, songForPlaylistModal]);
+
   // Open create playlist modal with pre-selected language and reset fields
   const openCreatePlaylistModal = useCallback((target = 'user') => {
     setNewPlaylistTitle('');

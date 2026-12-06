@@ -3960,13 +3960,20 @@
   border-left: 3px solid #ffd166;
 }
 
+/* Blur underlying Vinyl scene when any playlist modal is open */
+body.vinyl-playlist-modal-open .vinyl-scene-root {
+  filter: blur(18px) brightness(1.02) saturate(115%) !important;
+  transform: scale(1.01);
+  transition: filter 0.22s ease-out, transform 0.22s ease-out;
+}
+
 /* Modal Backdrop */
 .vinyl-playlist-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(245, 242, 235, 0.35) !important;
-  backdrop-filter: blur(18px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  background: rgba(245, 242, 235, 0.22) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
   z-index: 999999;
   display: flex;
   align-items: center;
@@ -3982,7 +3989,7 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 246, 240, 0.64) 100%) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.56) 0%, rgba(248, 246, 240, 0.44) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.85) !important;
   border-radius: 28px;
   box-shadow: 
