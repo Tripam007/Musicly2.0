@@ -227,11 +227,16 @@ export default function TopBar({
     }
   }, [topBarMode, currentTargetGenre, currentTargetLang, updateIndicatorPosition, updateLangIndicatorPosition]);
 
-  // Window resize, ResizeObserver, and font load observers
+  const currentTargetGenreRef = useRef(currentTargetGenre);
+  currentTargetGenreRef.current = currentTargetGenre;
+  const currentTargetLangRef = useRef(currentTargetLang);
+  currentTargetLangRef.current = currentTargetLang;
+
+  // Window resize, ResizeObserver, and one-time font load observers (never reset skipTransition on hover)
   useEffect(() => {
     const handleResize = () => {
-      updateIndicatorPosition(currentTargetGenre, false);
-      updateLangIndicatorPosition(currentTargetLang, false);
+      updateIndicatorPosition(currentTargetGenreRef.current, false);
+      updateLangIndicatorPosition(currentTargetLangRef.current, false);
     };
 
     window.addEventListener('resize', handleResize);
@@ -239,8 +244,8 @@ export default function TopBar({
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
-        updateIndicatorPosition(currentTargetGenre, false);
-        updateLangIndicatorPosition(currentTargetLang, false);
+        updateIndicatorPosition(currentTargetGenreRef.current, false);
+        updateLangIndicatorPosition(currentTargetLangRef.current, false);
       });
       if (navRef.current) resizeObserver.observe(navRef.current);
       if (langNavRef.current) resizeObserver.observe(langNavRef.current);
@@ -248,14 +253,14 @@ export default function TopBar({
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        updateIndicatorPosition(currentTargetGenre, true);
-        updateLangIndicatorPosition(currentTargetLang, true);
+        updateIndicatorPosition(currentTargetGenreRef.current, true);
+        updateLangIndicatorPosition(currentTargetLangRef.current, true);
       }).catch(() => {});
     }
 
     const timer = setTimeout(() => {
-      updateIndicatorPosition(currentTargetGenre, true);
-      updateLangIndicatorPosition(currentTargetLang, true);
+      updateIndicatorPosition(currentTargetGenreRef.current, true);
+      updateLangIndicatorPosition(currentTargetLangRef.current, true);
     }, 120);
 
     return () => {
@@ -263,7 +268,7 @@ export default function TopBar({
       if (resizeObserver) resizeObserver.disconnect();
       clearTimeout(timer);
     };
-  }, [currentTargetGenre, currentTargetLang, updateIndicatorPosition, updateLangIndicatorPosition]);
+  }, []);
 
   // Direct wheel scrolling over the top nav bar (scroll down -> genre, scroll up -> language)
   const handleNavWheel = useCallback((e) => {
