@@ -3964,9 +3964,9 @@
 .vinyl-playlist-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(255, 255, 255, 0.02) !important;
-  backdrop-filter: blur(18px) saturate(130%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(130%) !important;
+  background: rgba(245, 242, 235, 0.28) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
   z-index: 999999;
   display: flex;
   align-items: center;
@@ -3982,17 +3982,17 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.07) !important;
-  backdrop-filter: blur(40px) saturate(180%) brightness(1.08) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(180%) brightness(1.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(36px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
   border-radius: 28px;
   box-shadow: 
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 64px rgba(0, 0, 0, 0.25), 
-    0 4px 16px rgba(0, 0, 0, 0.15) !important;
-  color: #f5f2eb;
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 1px 0 rgba(20, 20, 22, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.16), 
+    0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  color: #141416;
   overflow: hidden;
   animation: vinylModalSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -4013,14 +4013,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 18px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(20, 20, 22, 0.1);
 }
 
 .vinyl-playlist-modal-title {
   font-family: var(--vinyl-font-pixel);
   font-size: 1.25rem;
   font-weight: 700;
-  color: #ffd166;
+  color: #141416;
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -4032,16 +4032,16 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #a09a8f;
+  background: rgba(20, 20, 22, 0.06);
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  color: #2b2926;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .vinyl-playlist-close-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: rgba(20, 20, 22, 0.14);
+  color: #000000;
   transform: scale(1.05);
 }
 
@@ -4058,7 +4058,7 @@
   font-family: var(--vinyl-font-pixel);
   font-size: 0.8rem;
   font-weight: 700;
-  color: #c4bcb0;
+  color: #3a3630;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
@@ -4069,9 +4069,9 @@
   width: 100%;
   padding: 12px 16px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(20, 20, 22, 0.16);
+  color: #141416;
   font-size: 0.98rem;
   font-family: var(--vinyl-font-body);
   outline: none;
@@ -4080,9 +4080,9 @@
 }
 
 .vinyl-playlist-text-input:focus {
-  border-color: #ffd166;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 16px rgba(255, 209, 102, 0.25);
+  border-color: #d99b12;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 14px rgba(217, 155, 18, 0.22);
 }
 
 .vinyl-playlist-song-search-wrap {
@@ -4095,7 +4095,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #8c8375;
+  color: #5c564d;
   pointer-events: none;
 }
 
@@ -4103,9 +4103,9 @@
   width: 100%;
   padding: 10px 14px 10px 40px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  color: #141416;
   font-size: 0.9rem;
   outline: none;
   box-sizing: border-box;
@@ -4113,8 +4113,8 @@
 }
 
 .vinyl-playlist-search-input:focus {
-  border-color: rgba(255, 209, 102, 0.5);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(217, 155, 18, 0.65);
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .vinyl-playlist-picker-list {
@@ -4130,7 +4130,7 @@
   width: 4px;
 }
 .vinyl-playlist-picker-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(20, 20, 22, 0.22);
   border-radius: 4px;
 }
 
@@ -4140,24 +4140,24 @@
   gap: 12px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(20, 20, 22, 0.08);
   cursor: pointer;
   transition: all 0.18s ease;
 }
 
 .vinyl-playlist-song-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(20, 20, 22, 0.16);
 }
 
 .vinyl-playlist-song-item.is-selected {
-  background: rgba(255, 209, 102, 0.12);
-  border-color: rgba(255, 209, 102, 0.4);
+  background: rgba(255, 209, 102, 0.28);
+  border-color: rgba(217, 155, 18, 0.55);
 }
 
 .vinyl-song-check-btn {
-  color: #8c8375;
+  color: #5c564d;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -4165,7 +4165,7 @@
 }
 
 .vinyl-playlist-song-item.is-selected .vinyl-song-check-btn {
-  color: #ffd166;
+  color: #9e6b00;
 }
 
 .vinyl-song-thumb {
@@ -4187,7 +4187,7 @@
 .vinyl-song-title {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #f5f2eb;
+  color: #141416;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4195,7 +4195,7 @@
 
 .vinyl-song-artist {
   font-size: 0.76rem;
-  color: #a09a8f;
+  color: #4a453e;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4205,8 +4205,9 @@
   font-size: 0.7rem;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #d1c9bd;
+  background: rgba(20, 20, 22, 0.08);
+  color: #2b2926;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
@@ -4216,8 +4217,8 @@
   justify-content: flex-end;
   gap: 12px;
   padding: 16px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(20, 20, 22, 0.1);
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .vinyl-btn-secondary {
@@ -4226,9 +4227,9 @@
   gap: 6px;
   padding: 9px 18px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #c4bcb0;
+  background: rgba(20, 20, 22, 0.06);
+  border: 1px solid rgba(20, 20, 22, 0.16);
+  color: #1c1b19;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
@@ -4236,8 +4237,8 @@
 }
 
 .vinyl-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: rgba(20, 20, 22, 0.13);
+  color: #000000;
 }
 
 .vinyl-btn-primary {
@@ -4275,7 +4276,7 @@
   gap: 18px;
   padding: 22px;
   padding-right: 64px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(20, 20, 22, 0.1);
   position: relative;
 }
 
@@ -4310,7 +4311,7 @@
   font-family: var(--vinyl-font-pixel);
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #141416;
   margin: 0;
   line-height: 1.25;
 }
@@ -4320,9 +4321,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffd166;
+  background: rgba(20, 20, 22, 0.06);
+  border: 1px solid rgba(20, 20, 22, 0.16);
+  color: #8a5a00;
   cursor: pointer;
   padding: 4px 12px;
   height: 28px;
@@ -4335,11 +4336,11 @@
 }
 
 .vinyl-playlist-edit-title-btn:hover {
-  background: rgba(255, 209, 102, 0.2);
-  border-color: #ffd166;
-  color: #ffe08a;
+  background: rgba(255, 209, 102, 0.35);
+  border-color: #d99b12;
+  color: #5c3c00;
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(255, 209, 102, 0.25);
+  box-shadow: 0 4px 14px rgba(217, 155, 18, 0.22);
 }
 
 .vinyl-playlist-edit-title-btn:active {
@@ -4348,7 +4349,8 @@
 
 .vinyl-playlist-detail-sub {
   font-size: 0.82rem;
-  color: #a09a8f;
+  font-weight: 500;
+  color: #4a453e;
 }
 
 .vinyl-playlist-detail-actions {
@@ -4388,36 +4390,36 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(20, 20, 22, 0.08);
   transition: all 0.18s ease;
   user-select: none;
 }
 
 .vinyl-playlist-track-row:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(20, 20, 22, 0.16);
 }
 
 /* Highlight current song clearly whether playing or paused */
 .vinyl-playlist-track-row.is-current,
 .vinyl-playlist-track-row.is-active {
-  background: rgba(255, 209, 102, 0.14) !important;
-  border-color: rgba(255, 209, 102, 0.55) !important;
-  box-shadow: 0 0 16px rgba(255, 209, 102, 0.15), inset 0 0 10px rgba(255, 209, 102, 0.06);
+  background: rgba(255, 209, 102, 0.28) !important;
+  border-color: rgba(217, 155, 18, 0.65) !important;
+  box-shadow: 0 0 16px rgba(217, 155, 18, 0.18), inset 0 0 10px rgba(255, 209, 102, 0.12);
 }
 
 .vinyl-playlist-track-row.is-current:hover,
 .vinyl-playlist-track-row.is-active:hover {
-  background: rgba(255, 209, 102, 0.2) !important;
-  border-color: rgba(255, 209, 102, 0.75) !important;
+  background: rgba(255, 209, 102, 0.38) !important;
+  border-color: rgba(217, 155, 18, 0.85) !important;
 }
 
 .vinyl-playlist-track-row.is-current .vinyl-song-title,
 .vinyl-playlist-track-row.is-active .vinyl-song-title {
-  color: #ffd166 !important;
+  color: #7a4f00 !important;
   font-weight: 700;
-  text-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+  text-shadow: none;
 }
 
 /* Reordering Drag & Drop States */
@@ -4462,14 +4464,15 @@
 
 .vinyl-playlist-track-num {
   font-size: 0.82rem;
-  color: #8c8375;
+  font-weight: 600;
+  color: #4a453e;
   width: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .vinyl-playlist-track-row.is-current .vinyl-playlist-track-num {
-  color: #ffd166;
+  color: #8a5a00;
   font-weight: 700;
 }
 
@@ -4510,7 +4513,7 @@
 .vinyl-playlist-track-remove-btn {
   background: transparent;
   border: none;
-  color: #736b60;
+  color: #4a453e;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -4521,15 +4524,15 @@
 }
 
 .vinyl-playlist-track-remove-btn:hover {
-  color: #ff5252;
-  background: rgba(255, 82, 82, 0.12);
+  color: #d93838;
+  background: rgba(217, 56, 56, 0.12);
 }
 
 /* Add to custom playlist button in playlist track row */
 .vinyl-playlist-add-to-custom-btn {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #a09a8f;
+  border: 1px solid rgba(20, 20, 22, 0.15);
+  color: #3a3630;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -4542,9 +4545,9 @@
 }
 
 .vinyl-playlist-add-to-custom-btn:hover {
-  background: rgba(255, 209, 102, 0.15);
-  border-color: rgba(255, 209, 102, 0.4);
-  color: #ffd166;
+  background: rgba(255, 209, 102, 0.25);
+  border-color: rgba(217, 155, 18, 0.6);
+  color: #7a4f00;
   transform: scale(1.1);
 }
 
@@ -4575,8 +4578,8 @@
 /* Add to queue button in playlist track row */
 .vinyl-playlist-add-to-queue-btn {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #a09a8f;
+  border: 1px solid rgba(20, 20, 22, 0.15);
+  color: #3a3630;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -4589,9 +4592,9 @@
 }
 
 .vinyl-playlist-add-to-queue-btn:hover {
-  background: rgba(255, 209, 102, 0.15);
-  border-color: rgba(255, 209, 102, 0.4);
-  color: #ffd166;
+  background: rgba(255, 209, 102, 0.25);
+  border-color: rgba(217, 155, 18, 0.6);
+  color: #7a4f00;
   transform: scale(1.1);
 }
 
