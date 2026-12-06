@@ -555,7 +555,6 @@ export default function SceneSelector({
       >
         <div className="modal-header">
           <div className="modal-title-group">
-            <ImageIcon className="panel-title-icon" size={22} />
             <div>
               <h3>Room Themes & Backdrops</h3>
               <p>Customize your visual atmosphere, themes & interactive scenes</p>
@@ -569,7 +568,7 @@ export default function SceneSelector({
         {/* Ambient Dark Dim / Brightness Slider (Left = Dim, Right = Bright) */}
         <div className="scene-dim-control">
           <div className="dim-labels">
-            <span><Sun size={15} style={{ color: '#ffb703' }} /> Room Brightness</span>
+            <span>Room Brightness</span>
             <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#ffb703' }}>{currentBrightness}%</span>
           </div>
           <input
