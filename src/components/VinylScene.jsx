@@ -3341,6 +3341,34 @@ export default function VinylScene({
                     <h2 className="vinyl-section-title">
                       PLAYLISTS ({displayedPlaylists.length})
                     </h2>
+                    <div className="vinyl-lang-pills-row" role="tablist" aria-label="Playlist Language Filter">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeLanguages.length === 0}
+                        className={`vinyl-category-pill vinyl-lang-pill ${activeLanguages.length === 0 ? 'is-active' : ''}`}
+                        onClick={() => handleLanguageToggle('All')}
+                        title="Show playlists & songs in all languages"
+                      >
+                        ALL
+                      </button>
+                      {LANGUAGES.map(lang => {
+                        const isSelected = activeLanguages.some(l => l.toLowerCase() === lang.toLowerCase());
+                        return (
+                          <button
+                            key={lang}
+                            type="button"
+                            role="tab"
+                            aria-selected={isSelected}
+                            className={`vinyl-category-pill vinyl-lang-pill ${isSelected ? 'is-active' : ''}`}
+                            onClick={() => handleLanguageToggle(lang)}
+                            title={`Filter by ${LANGUAGE_LABELS[lang] || lang}`}
+                          >
+                            {lang.toUpperCase()}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <button
