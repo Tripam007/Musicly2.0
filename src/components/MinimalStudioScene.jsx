@@ -1,24 +1,24 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
-import { 
-  Home, 
-  Star, 
-  Camera, 
-  Briefcase, 
-  BarChart2, 
-  Grid, 
+import {
+  Home,
+  Star,
+  Camera,
+  Briefcase,
+  BarChart2,
+  Grid,
   SlidersHorizontal,
-  Play, 
-  Pause, 
-  SkipForward, 
-  SkipBack, 
-  Heart, 
-  Bell, 
-  Bookmark, 
-  Sparkles, 
-  Clock, 
-  RotateCw, 
-  Globe, 
-  Info, 
+  Play,
+  Pause,
+  SkipForward,
+  SkipBack,
+  Heart,
+  Bell,
+  Bookmark,
+  Sparkles,
+  Clock,
+  RotateCw,
+  Globe,
+  Info,
   Hand,
   Volume2,
   Volume1,
@@ -47,9 +47,9 @@ import { FallingLeaves } from 'falling-leaves/react';
 import { fetchLyrics, getLyricOffset } from '../utils/lyricsService';
 import { ytEngine } from '../utils/youtubePlayer';
 import { playClickSound, playPeacefulLikeSound } from '../utils/audioSynth';
-import { 
-  getStudioBackgrounds, 
-  saveStudioBackgrounds, 
+import {
+  getStudioBackgrounds,
+  saveStudioBackgrounds,
   resetStudioBackgroundsToDefaults,
   DEFAULT_STUDIO_PHOTOS,
   subscribeStudioBackgrounds,
@@ -59,17 +59,17 @@ import {
   deduplicateBackgrounds,
   getVisualCanonicalKey,
   removeStudioBackground,
-  markStudioVisualDeleted 
+  markStudioVisualDeleted
 } from '../utils/studioBackgroundsDB';
 import { isLiveVisual } from '../utils/publicScenesDB';
 import { getUnreadStudioNotificationCount, addStudioNotification } from '../utils/studioNotificationsDB';
 import { checkIsAdmin } from '../utils/userModel';
 import audioEngine from '../utils/audioEngine';
-import { 
-  getLocalUserPlaylists, 
-  loadUserPlaylists, 
-  getLocalUserPersonalSongIds, 
-  loadUserPersonalSongIds 
+import {
+  getLocalUserPlaylists,
+  loadUserPlaylists,
+  getLocalUserPersonalSongIds,
+  loadUserPersonalSongIds
 } from '../utils/userPlaylistsDB';
 import { getUnifiedMusiclyPlaylists } from '../utils/publicPlaylistsDB';
 
@@ -207,7 +207,7 @@ function EdgeVolumeSlider({ volume = 0.85, onVolumeChange, accentColor = '#f4a00
   const thumbBottomPx = Math.round(safeVolume * 100);
 
   return (
-    <div 
+    <div
       className={`ref-edge-volume-slider ${isHovered || isDragging ? 'is-active' : ''}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -218,15 +218,15 @@ function EdgeVolumeSlider({ volume = 0.85, onVolumeChange, accentColor = '#f4a00
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <div 
+      <div
         ref={trackRef}
         className="ref-edge-volume-track"
         onPointerDown={handlePointerDown}
       >
         <div className="ref-edge-volume-groove">
-          <div 
+          <div
             className="ref-edge-volume-fill"
-            style={{ 
+            style={{
               height: `${volumePercent}%`,
               background: `linear-gradient(to top, ${accentColor}, #ffffff)`
             }}
@@ -234,9 +234,9 @@ function EdgeVolumeSlider({ volume = 0.85, onVolumeChange, accentColor = '#f4a00
         </div>
 
         {/* Small Box Notch Handle */}
-        <div 
+        <div
           className="ref-edge-volume-thumb"
-          style={{ 
+          style={{
             bottom: `${thumbBottomPx}px`,
             background: accentColor,
             boxShadow: `0 0 12px ${accentColor}, 0 0 3px #ffffff`
@@ -347,7 +347,7 @@ export default function MinimalStudioScene({
           return parsed;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return DEFAULT_STUDIO_PHOTOS;
   });
   const studioBackgroundsRef = useRef(studioBackgrounds);
@@ -359,7 +359,7 @@ export default function MinimalStudioScene({
     try {
       const saved = localStorage.getItem('musicly_active_studio_bg_url');
       if (saved && !saved.startsWith('data_ref:')) return saved;
-    } catch {}
+    } catch { }
     return null;
   });
 
@@ -369,7 +369,7 @@ export default function MinimalStudioScene({
       if (savedUrl && !savedUrl.startsWith('data_ref:')) {
         setActiveVisualUrl((prev) => (!prev || prev.startsWith('data_ref:')) ? savedUrl : prev);
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const [mediaPhotoIndex, setMediaPhotoIndex] = useState(() => {
@@ -377,7 +377,7 @@ export default function MinimalStudioScene({
       const activeUrl = localStorage.getItem('musicly_active_studio_bg_url');
       const saved = localStorage.getItem('musicly_studio_bg_index');
       if (saved !== null) return parseInt(saved, 10) || 0;
-    } catch (e) {}
+    } catch (e) { }
     return 0;
   });
 
@@ -399,7 +399,7 @@ export default function MinimalStudioScene({
           }
           localStorage.setItem('musicly_studio_bg_updated_at', String(Date.now()));
         }
-      } catch (e) {}
+      } catch (e) { }
 
       if (urlToSave) {
         setActiveVisualUrl(urlToSave);
@@ -407,7 +407,7 @@ export default function MinimalStudioScene({
       }
       try {
         setActiveStudioBackgroundIndex(next, urlToSave);
-      } catch {}
+      } catch { }
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('musicly_studio_bg_updated', {
@@ -460,9 +460,9 @@ export default function MinimalStudioScene({
                 }
               }
             }
-          } catch (e) {}
+          } catch (e) { }
         }
-      }).catch(() => {});
+      }).catch(() => { });
     };
 
     reload();
@@ -528,7 +528,7 @@ export default function MinimalStudioScene({
     try {
       const activeSavedUrl = localStorage.getItem('musicly_active_studio_bg_url');
       if (activeSavedUrl && !activeSavedUrl.startsWith('data_ref:')) return activeSavedUrl;
-    } catch {}
+    } catch { }
 
     // 2. Otherwise use the safe index in studioBackgrounds
     if (Array.isArray(studioBackgrounds) && studioBackgrounds.length > 0) {
@@ -627,6 +627,26 @@ export default function MinimalStudioScene({
 
   const showFallingLeaves = isForestVisualMatched;
 
+  // Automatically apply the Nordic Pine theme in Auto mode whenever this misty forest wallpaper is active
+  useEffect(() => {
+    if (!isForestVisualMatched) return;
+    const nordicPine = STUDIO_THEMES.find((t) => t.id === 'nordic_pine');
+    if (!nordicPine) return;
+    const autoNordic = {
+      ...nordicPine,
+      id: 'auto_from_bg',
+      name: 'Nordic Pine (Auto)',
+      isAuto: true,
+      curatedId: 'nordic_pine'
+    };
+    setAutoTheme(autoNordic);
+    setAutoThemeUrl(currentStudioBgUrl);
+    setCurrentTheme(autoNordic);
+    setIsAutoTheme(true);
+    setIsAutoThemeEnabled(true);
+    saveStudioTheme(autoNordic);
+  }, [isForestVisualMatched, currentStudioBgUrl]);
+
   // Ensure any active custom/live wallpaper is permanently persisted in studioBackgrounds so switching away never loses it
   useEffect(() => {
     if (!currentStudioBgUrl || currentStudioBgUrl.startsWith('data_ref:')) return;
@@ -666,7 +686,7 @@ export default function MinimalStudioScene({
         onSetActivePlayingPlaylistId?.(null);
         try {
           localStorage.removeItem('musicly_active_playlist_id');
-        } catch {}
+        } catch { }
       }
     }
   }, [currentTrack, activePlayingPlaylistId, onSetActivePlayingPlaylistId]);
@@ -686,7 +706,7 @@ export default function MinimalStudioScene({
         message: `"${theme.name}" 6-color merging blend palette is active in your studio.`,
         meta: { themeId: theme.id, themeName: theme.name, swatches: theme.swatches }
       });
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   // Toggle dynamic background color auto-sync
@@ -935,7 +955,7 @@ export default function MinimalStudioScene({
         message: `"${bgTitle}" (4K UHD) is ready in your studio gallery.`,
         meta: { imageUrl: typeof newBg === 'string' ? newBg : newBg.url, title: bgTitle }
       });
-    } catch (e) {}
+    } catch (e) { }
   }, [updateMediaPhotoIndex]);
 
   const handleRemoveStudioBg = useCallback((indexToRemove, bgToRemove = null) => {
@@ -967,7 +987,7 @@ export default function MinimalStudioScene({
         if (fallbackUrl) saveActiveStudioVisual(fallbackUrl);
       }
 
-      removeStudioBackground(indexToRemove, itemToRemove).catch(() => {});
+      removeStudioBackground(indexToRemove, itemToRemove).catch(() => { });
       return next;
     });
 
@@ -1013,7 +1033,7 @@ export default function MinimalStudioScene({
   const [isAutoCycleBg, setIsAutoCycleBg] = useState(() => {
     try {
       localStorage.setItem('musicly_auto_cycle_bg', 'false');
-    } catch (e) {}
+    } catch (e) { }
     return false;
   });
 
@@ -1021,7 +1041,7 @@ export default function MinimalStudioScene({
     setIsAutoCycleBg(enabled);
     try {
       localStorage.setItem('musicly_auto_cycle_bg', String(enabled));
-    } catch (e) {}
+    } catch (e) { }
     showToast(enabled ? "Visual Slideshow: Auto-cycles on track change" : "Visual Slideshow: Paused");
   }, [showToast]);
 
@@ -1115,7 +1135,7 @@ export default function MinimalStudioScene({
     try {
       const unified = getUnifiedMusiclyPlaylists(allTracks, publicPlaylists);
       pl = unified.find(p => p.id === activePlayingPlaylistId);
-    } catch (e) {}
+    } catch (e) { }
 
     if (!pl) {
       try {
@@ -1124,14 +1144,14 @@ export default function MinimalStudioScene({
           const plTracks = (foundUserPl.trackIds || []).map(tId => (allTracks || []).find(t => t.id === tId)).filter(Boolean);
           pl = { ...foundUserPl, tracks: plTracks };
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (!pl || !Array.isArray(pl.tracks) || pl.tracks.length === 0) return null;
 
-    const belongs = pl.tracks.some(t => 
+    const belongs = pl.tracks.some(t =>
       t && currentTrack && (
-        t.id === currentTrack.id || 
+        t.id === currentTrack.id ||
         (t.title && currentTrack.title && t.title.toLowerCase().trim() === currentTrack.title.toLowerCase().trim())
       )
     );
@@ -1354,7 +1374,7 @@ export default function MinimalStudioScene({
           try {
             const ytT = ytEngine.player.getCurrentTime();
             if (typeof ytT === 'number' && !isNaN(ytT)) t = ytT;
-          } catch {}
+          } catch { }
         } else if (audioEngine.currentTime !== undefined && !isNaN(audioEngine.currentTime) && audioEngine.currentTime > 0) {
           t = audioEngine.currentTime;
         } else if (audioElement && !isNaN(audioElement.currentTime)) {
@@ -1393,7 +1413,7 @@ export default function MinimalStudioScene({
       try {
         const d = ytEngine.player.getDuration();
         if (typeof d === 'number' && !isNaN(d) && d > 0) ytDur = d;
-      } catch {}
+      } catch { }
     }
     const targetDur = (duration && duration > 0) ? duration : (ytDur > 0 ? ytDur : (activeTrack.duration || 0));
 
@@ -1603,8 +1623,8 @@ export default function MinimalStudioScene({
       const targetGenreObj = availableStudioGenres[nextIdx];
       const target = targetGenreObj.name.toLowerCase();
 
-      const sourcePool = playSource === 'own' 
-        ? mineTracks 
+      const sourcePool = playSource === 'own'
+        ? mineTracks
         : (allTracks || []).filter(t => !t?.isCustom || !!t?.isPublic);
 
       // Find all tracks matching this target genre AND selected language
@@ -1628,7 +1648,7 @@ export default function MinimalStudioScene({
       if (finalTracks.length > 0) {
         // If current track is already in the matching tracks list, take the next one; otherwise take the first
         const curIdx = finalTracks.findIndex(t => t.id === activeTrack?.id);
-        const chosenTrack = curIdx >= 0 
+        const chosenTrack = curIdx >= 0
           ? finalTracks[(curIdx + 1) % finalTracks.length]
           : finalTracks[0];
 
@@ -1754,7 +1774,7 @@ export default function MinimalStudioScene({
 
     // 3. Play Zen ripple / pulse animation and sound
     if (willBeFav) {
-      try { playPeacefulLikeSound(); } catch (err) {}
+      try { playPeacefulLikeSound(); } catch (err) { }
       setJustLiked(true);
       if (likeTimeoutRef.current) clearTimeout(likeTimeoutRef.current);
       likeTimeoutRef.current = setTimeout(() => {
@@ -1762,7 +1782,7 @@ export default function MinimalStudioScene({
       }, 950);
       showToast(`Hearted! (${Math.max(0, realtimeLikes + likeDelta + deltaChange)})`);
     } else {
-      try { playClickSound('light'); } catch (err) {}
+      try { playClickSound('light'); } catch (err) { }
       setJustLiked(false);
       showToast(`Heart removed (${Math.max(0, realtimeLikes + likeDelta + deltaChange)})`);
     }
@@ -1804,14 +1824,14 @@ export default function MinimalStudioScene({
         if (pl && Array.isArray(pl.tracks) && pl.tracks.length > 0) {
           return pl.tracks;
         }
-      } catch (e) {}
+      } catch (e) { }
       try {
         const foundUserPl = (userPlaylists || []).find(p => p.id === activePlayingPlaylistId);
         if (foundUserPl && Array.isArray(foundUserPl.trackIds)) {
           const plTracks = foundUserPl.trackIds.map(tId => (allTracks || []).find(t => t.id === tId)).filter(Boolean);
           if (plTracks.length > 0) return plTracks;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     if (activePlaylist && activePlaylist.length > 0) {
       return activePlaylist;
@@ -1895,7 +1915,7 @@ export default function MinimalStudioScene({
       {/* Floating Top Labels */}
       <div className="ref-outer-topbar">
         <span className="ref-outer-num">02</span>
-        <button 
+        <button
           className="ref-outer-badge"
           onClick={onOpenSceneModal}
           title="Change scene theme"
@@ -1913,8 +1933,8 @@ export default function MinimalStudioScene({
            ------------------------------------------------------------------- */}
         <aside className="ref-sidebar-dock">
           {/* Top Logo Button - Opens About Musicly Experience */}
-          <button 
-            className="ref-logo-btn" 
+          <button
+            className="ref-logo-btn"
             onClick={() => {
               playClickSound('light');
               if (onOpenAboutUs) {
@@ -1928,19 +1948,19 @@ export default function MinimalStudioScene({
             aria-label="About Musicly"
           >
             <svg viewBox="0 0 32 32" className="ref-logo-svg" fill="none">
-              <path 
-                d="M6 10 H26 C26 10 26 16 18 16 H6 M6 16 H26 C26 16 26 22 18 22 H6" 
-                stroke={currentTheme.accentLight || "#ffffff"} 
-                strokeWidth="3.5" 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
+              <path
+                d="M6 10 H26 C26 10 26 16 18 16 H6 M6 16 H26 C26 16 26 22 18 22 H6"
+                stroke={currentTheme.accentLight || "#ffffff"}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
             </svg>
           </button>
 
           {/* Navigation Icons Group */}
           <div className="ref-sidebar-icons">
-            <button 
+            <button
               className="ref-side-btn"
               onClick={() => {
                 if (onClose) onClose();
@@ -1951,7 +1971,7 @@ export default function MinimalStudioScene({
               <Home size={16} />
             </button>
 
-            <button 
+            <button
               className="ref-side-btn"
               onClick={handleLikeClick}
               title={isCurrentFav ? "Remove Favorite" : "Add Favorite"}
@@ -1960,7 +1980,7 @@ export default function MinimalStudioScene({
             </button>
 
             <div className="ref-camera-btn-wrapper" ref={quickBgPickerRef}>
-              <button 
+              <button
                 className={`ref-side-btn ${(isUserAdmin ? isAdminGalleryOpen : isQuickBgPickerOpen) ? 'active' : ''}`}
                 onClick={handleCameraClick}
                 title={isUserAdmin ? "Studio Visuals Manager (Admin)" : "Choose background visual"}
@@ -1990,20 +2010,20 @@ export default function MinimalStudioScene({
                           title={`Select visual ${idx + 1}`}
                         >
                           {isVideo ? (
-                            <video 
-                              src={bgUrl} 
-                              autoPlay 
-                              loop 
-                              muted 
-                              playsInline 
-                              className="ref-glass-bg-thumb-media" 
+                            <video
+                              src={bgUrl}
+                              autoPlay
+                              loop
+                              muted
+                              playsInline
+                              className="ref-glass-bg-thumb-media"
                             />
                           ) : (
-                            <img 
-                              src={bgUrl} 
-                              alt="" 
-                              className="ref-glass-bg-thumb-media" 
-                              loading="lazy" 
+                            <img
+                              src={bgUrl}
+                              alt=""
+                              className="ref-glass-bg-thumb-media"
+                              loading="lazy"
                             />
                           )}
                           {isSelected && (
@@ -2019,7 +2039,7 @@ export default function MinimalStudioScene({
               )}
             </div>
 
-            <button 
+            <button
               className="ref-side-btn"
               onClick={() => {
                 if (onOpenPlaylistDrawer) onOpenPlaylistDrawer();
@@ -2031,7 +2051,7 @@ export default function MinimalStudioScene({
             </button>
 
             {onToggleAudioOutputMode && (
-              <button 
+              <button
                 className={`ref-side-btn ${audioOutputMode === 'speaker' ? 'speaker-active-side-btn' : ''}`}
                 onClick={() => {
                   onToggleAudioOutputMode();
@@ -2045,7 +2065,7 @@ export default function MinimalStudioScene({
           </div>
 
           {/* User Profile Avatar with Gold Rim */}
-          <button 
+          <button
             className="ref-avatar-btn"
             onClick={() => {
               if (onOpenAuthModal) onOpenAuthModal();
@@ -2053,15 +2073,15 @@ export default function MinimalStudioScene({
             }}
             title={user ? (user.displayName || 'Profile') : 'Log In / Profile'}
           >
-            <img 
-              src={user?.photoURL || activeTrack.image || '/assets/images/vibe_card_01.jpg'} 
-              alt="User profile avatar" 
+            <img
+              src={user?.photoURL || activeTrack.image || '/assets/images/vibe_card_01.jpg'}
+              alt="User profile avatar"
               className="ref-avatar-img"
             />
           </button>
 
           {/* Audio & Equalizer Settings Icon */}
-          <button 
+          <button
             className="ref-side-btn"
             onClick={() => {
               if (onOpenAudioSettings) onOpenAudioSettings();
@@ -2073,7 +2093,7 @@ export default function MinimalStudioScene({
           </button>
 
           {/* 3x3 Grid Apps / Scenes Icon */}
-          <button 
+          <button
             className="ref-side-btn"
             onClick={() => {
               if (onOpenSceneModal) onOpenSceneModal();
@@ -2086,7 +2106,7 @@ export default function MinimalStudioScene({
 
           {/* Bottom Dual Pill Container */}
           <div className="ref-dual-pill-container">
-            <button 
+            <button
               className={`ref-dual-pill-btn ${activeAmbientCount > 0 ? 'ambient-active' : ''}`}
               onClick={() => {
                 if (onOpenAmbient) onOpenAmbient();
@@ -2096,7 +2116,7 @@ export default function MinimalStudioScene({
             >
               <SlidersHorizontal size={14} />
             </button>
-            <button 
+            <button
               className={`ref-dual-pill-btn ${isThemeModalOpen ? 'theme-btn-active' : ''} ${isAutoTheme ? 'theme-auto-synced' : ''}`}
               onClick={() => {
                 setIsThemeModalOpen(prev => !prev);
@@ -2117,22 +2137,22 @@ export default function MinimalStudioScene({
         <section className="ref-center-stage">
           <div className="ref-main-photo-frame">
             {isLiveVisual(currentStudioBgUrl) ? (
-              <video 
+              <video
                 key={currentStudioBgUrl}
                 ref={bgVisualRef}
-                src={currentStudioBgUrl} 
-                autoPlay 
-                loop 
-                muted 
-                playsInline 
+                src={currentStudioBgUrl}
+                autoPlay
+                loop
+                muted
+                playsInline
                 onLoadedData={(e) => evaluateForestVisual(e.currentTarget)}
-                className="ref-main-photo-img" 
+                className="ref-main-photo-img"
               />
             ) : (
-              <img 
+              <img
                 key={currentStudioBgUrl}
                 ref={bgVisualRef}
-                src={currentStudioBgUrl} 
+                src={currentStudioBgUrl}
                 alt={activeTrack.title || "Studio Visual"}
                 onLoad={(e) => evaluateForestVisual(e.currentTarget)}
                 className="ref-main-photo-img"
@@ -2154,7 +2174,7 @@ export default function MinimalStudioScene({
             )}
 
             {/* Vertical Volume Slider on Edge ("from below") */}
-            <EdgeVolumeSlider 
+            <EdgeVolumeSlider
               volume={volume}
               onVolumeChange={onVolumeChange}
               accentColor={currentTheme?.accent || '#f4a000'}
@@ -2163,7 +2183,7 @@ export default function MinimalStudioScene({
             {/* Top Navigation Floating Badges & Center Canopy */}
             <div className="ref-photo-top-bar">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button 
+                <button
                   className="ref-badge-back-home"
                   onClick={prevTrack ? handlePrevSong : onClose}
                   title={prevTrack ? `Previous: ${prevTrack.title} (Click to Play)` : "Return to Cozy Bedroom Studio"}
@@ -2173,7 +2193,7 @@ export default function MinimalStudioScene({
               </div>
 
               {/* 🌟 Top Center Canopy Box: Live Listeners & AI Controls */}
-              <div 
+              <div
                 className={`ref-badge-center-stats ${isCanopyOpen || isAirControlsActive ? 'is-open is-hovered' : ''}`}
                 onMouseEnter={handleCanopyMouseEnter}
                 onMouseLeave={handleCanopyMouseLeave}
@@ -2186,7 +2206,7 @@ export default function MinimalStudioScene({
                 </div>
 
                 {/* 2. Air Controls Hand Button */}
-                <button 
+                <button
                   id="btn-air-controls"
                   type="button"
                   className={`ref-canopy-btn ref-canopy-air-btn ${isAirControlsActive ? 'highlight-active active' : ''}`}
@@ -2212,7 +2232,7 @@ export default function MinimalStudioScene({
                 )}
               </div>
 
-              <button 
+              <button
                 className="ref-badge-next-song"
                 onClick={handleNextSong}
                 title={`Next: ${nextTrack ? nextTrack.title : 'Next Track'}`}
@@ -2222,7 +2242,7 @@ export default function MinimalStudioScene({
             </div>
 
             {/* Floating Touch Action Button (Play / Pause toggle) */}
-            <button 
+            <button
               className={`ref-floating-hand-btn ${isPlaying ? 'playing-pulse' : ''}`}
               onClick={() => {
                 if (onTogglePlay) onTogglePlay();
@@ -2244,7 +2264,7 @@ export default function MinimalStudioScene({
 
               {/* Source Selector: musicly or own */}
               <div className="ref-source-selector">
-                <button 
+                <button
                   type="button"
                   className={`ref-source-btn ${playSource === 'musicly' ? 'active' : ''}`}
                   onClick={() => handleSourceChange('musicly')}
@@ -2253,7 +2273,7 @@ export default function MinimalStudioScene({
                   musicly
                 </button>
                 <span className="ref-source-sep">or</span>
-                <button 
+                <button
                   type="button"
                   className={`ref-source-btn ${playSource === 'own' ? 'active' : ''}`}
                   onClick={() => handleSourceChange('own')}
@@ -2264,7 +2284,7 @@ export default function MinimalStudioScene({
               </div>
 
               {/* Transparent Black Dead Poets Society Quote Pill */}
-              <div 
+              <div
                 className="ref-quote-pill-transparent"
                 title="Dead Poets Society"
               >
@@ -2276,10 +2296,10 @@ export default function MinimalStudioScene({
             {/* Bottom-Left Speech Bubble Island with 3D Flip */}
             <div className={`ref-speech-bubble-island-container ${isLyricsOpen ? 'is-flipped' : ''}`}>
               <div className="ref-island-flip-card">
-                
+
                 {/* FRONT FACE: Artist & Track Info */}
                 <div className="ref-island-face ref-island-front">
-                  <button 
+                  <button
                     type="button"
                     className="ref-lyrics-toggle-btn"
                     onClick={() => {
@@ -2295,7 +2315,7 @@ export default function MinimalStudioScene({
 
                   <div className="ref-bubble-artist">
                     <span className="ref-artist-header">Artist</span>
-                    <button 
+                    <button
                       className="ref-artist-val-btn"
                       onClick={() => {
                         navigator.clipboard?.writeText(activeTrack?.artist || "Musicly Artist");
@@ -2360,7 +2380,7 @@ export default function MinimalStudioScene({
                 {/* BACK FACE: Full-Box Synchronized Lyrics inside this exact box */}
                 <div className="ref-island-face ref-island-back">
                   {/* Floating Flip-Back to Info Button with Musicly Icon (unclipped) */}
-                  <button 
+                  <button
                     type="button"
                     className="ref-lyrics-toggle-btn is-active ref-lyrics-musicly-btn"
                     onClick={() => {
@@ -2370,10 +2390,10 @@ export default function MinimalStudioScene({
                     title="Flip back to Song Info"
                     aria-label="Back to Song Info"
                   >
-                    <img 
-                      src="/favicon.svg" 
-                      alt="Musicly" 
-                      className="ref-lyrics-musicly-icon" 
+                    <img
+                      src="/favicon.svg"
+                      alt="Musicly"
+                      className="ref-lyrics-musicly-icon"
                     />
                   </button>
 
@@ -2383,7 +2403,7 @@ export default function MinimalStudioScene({
                   )}
 
                   {/* Full-Box Lyrics Container */}
-                  <div 
+                  <div
                     ref={lyricsContainerRef}
                     className="ref-island-lyrics-content is-full-box"
                     onScroll={handleLyricsManualScroll}
@@ -2470,8 +2490,8 @@ export default function MinimalStudioScene({
                     className={`ref-tag-pill ref-lang-pill ${isActive ? 'is-active' : ''}`}
                     onClick={() => handleLanguageClick(lang)}
                     title={
-                      isActive 
-                        ? `Selected: ${lang} (click to deselect)` 
+                      isActive
+                        ? `Selected: ${lang} (click to deselect)`
                         : `Select ${lang} songs`
                     }
                   >
@@ -2582,8 +2602,8 @@ export default function MinimalStudioScene({
               {/* Internal subtle equalizer bars when playing */}
               <div className="ref-screen-equalizer">
                 {Array.from({ length: 9 }).map((_, i) => (
-                  <span 
-                    key={i} 
+                  <span
+                    key={i}
                     className={`ref-eq-bar ${isPlaying ? 'animating' : ''}`}
                     style={{ animationDelay: `${i * 0.12}s` }}
                   />
@@ -2592,18 +2612,18 @@ export default function MinimalStudioScene({
             </div>
 
             {/* Seek Bar with Playhead Dot */}
-            <div 
+            <div
               ref={waveformRef}
               className="ref-gadget-seek-track"
               onClick={handleWaveformClick}
               title="Seek audio track"
             >
               <div className="ref-gadget-seek-bg" />
-              <div 
+              <div
                 className="ref-gadget-seek-fill"
                 style={{ width: `${progressPercent}%` }}
               />
-              <div 
+              <div
                 className="ref-gadget-seek-thumb"
                 style={{ left: `${progressPercent}%` }}
               />
@@ -2611,7 +2631,7 @@ export default function MinimalStudioScene({
 
             {/* Gold Transport Buttons */}
             <div className="ref-gadget-controls-row">
-              <button 
+              <button
                 className="ref-gadget-btn"
                 onClick={handlePrevSong}
                 title="Previous track"
@@ -2619,7 +2639,7 @@ export default function MinimalStudioScene({
                 ◀◀
               </button>
 
-              <button 
+              <button
                 className="ref-gadget-btn ref-gadget-play-btn"
                 onClick={onTogglePlay}
                 title={isPlaying ? "Pause" : "Play"}
@@ -2627,7 +2647,7 @@ export default function MinimalStudioScene({
                 {isPlaying ? "❚❚" : "▶"}
               </button>
 
-              <button 
+              <button
                 className="ref-gadget-btn"
                 onClick={handleNextSong}
                 title="Next track"
@@ -2638,7 +2658,7 @@ export default function MinimalStudioScene({
 
             {/* Currently Playing Playlist Badge */}
             {activePlayingPlaylistName && (
-              <div 
+              <div
                 className="ref-gadget-playlist-banner"
                 title={`Currently playing from: ${activePlayingPlaylistName} • Click to open playlist`}
                 onClick={onOpenPlaylistDrawer}
@@ -2663,7 +2683,7 @@ export default function MinimalStudioScene({
             const clockMinuteAngle = (rawMinutes + rawSeconds / 60) * 6;
 
             return (
-              <div 
+              <div
                 className="ref-years-active-box ref-live-clock-card"
                 onClick={() => setIs24Hour(prev => !prev)}
                 title={`Local Time: ${fullDateStr} • Click to switch 12h/24h format`}
@@ -2688,21 +2708,21 @@ export default function MinimalStudioScene({
                       {/* Pivot Pin */}
                       <circle cx="10" cy="10" r="1.6" fill={currentTheme.accent || "#f4a000"} />
                       {/* Hour Hand */}
-                      <line 
-                        x1="10" y1="10" x2="10" y2="4.8" 
-                        stroke={currentTheme.accent || "#f4a000"} 
-                        strokeWidth="2" 
-                        strokeLinecap="round" 
-                        transform={`rotate(${clockHourAngle} 10 10)`} 
+                      <line
+                        x1="10" y1="10" x2="10" y2="4.8"
+                        stroke={currentTheme.accent || "#f4a000"}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        transform={`rotate(${clockHourAngle} 10 10)`}
                       />
                       {/* Minute Hand */}
-                      <line 
-                        x1="10" y1="10" x2="10" y2="2.5" 
-                        stroke="#ffffff" 
-                        strokeWidth="1.4" 
-                        strokeLinecap="round" 
-                        opacity="0.95" 
-                        transform={`rotate(${clockMinuteAngle} 10 10)`} 
+                      <line
+                        x1="10" y1="10" x2="10" y2="2.5"
+                        stroke="#ffffff"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        opacity="0.95"
+                        transform={`rotate(${clockMinuteAngle} 10 10)`}
                       />
                     </svg>
                   </div>
@@ -2721,13 +2741,13 @@ export default function MinimalStudioScene({
                 </span>
               </div>
               <div className="ref-media-arrows">
-                <button 
+                <button
                   onClick={(e) => { e.stopPropagation(); changeGenre(-1); }}
                   title="Previous genre"
                 >
                   ◀◀
                 </button>
-                <button 
+                <button
                   onClick={(e) => { e.stopPropagation(); changeGenre(1); }}
                   title="Next genre"
                 >
@@ -2737,7 +2757,7 @@ export default function MinimalStudioScene({
             </div>
 
             {/* Floating Pure Glass Capsule Genre Selector with Genre Specific Background Image */}
-            <div 
+            <div
               ref={genreBoxRef}
               className="ref-genre-glass-capsule"
               onClick={() => changeGenre(1)}
@@ -2746,7 +2766,7 @@ export default function MinimalStudioScene({
               tabIndex={0}
             >
               {/* Specific Genre Background Image Layer */}
-              <div 
+              <div
                 className="ref-genre-box-bg-image"
                 style={{
                   backgroundImage: `linear-gradient(rgba(14, 15, 22, 0.44), rgba(14, 15, 22, 0.68)), url(${currentGenreObj.image})`
@@ -2772,22 +2792,22 @@ export default function MinimalStudioScene({
 
         {/* Center 4 Color Swatches */}
         <div className="ref-color-swatches-dock">
-          <div 
+          <div
             className={`ref-swatch swatch-amber ${selectedColorIndex === 0 ? 'selected' : ''}`}
             onClick={() => setSelectedColorIndex(0)}
             title="Amber Palette"
           />
-          <div 
+          <div
             className={`ref-swatch swatch-light-gray ${selectedColorIndex === 1 ? 'selected' : ''}`}
             onClick={() => setSelectedColorIndex(1)}
             title="Silver Palette"
           />
-          <div 
+          <div
             className={`ref-swatch swatch-dark-slate ${selectedColorIndex === 2 ? 'selected' : ''}`}
             onClick={() => setSelectedColorIndex(2)}
             title="Charcoal Palette"
           />
-          <div 
+          <div
             className={`ref-swatch swatch-off-white ${selectedColorIndex === 3 ? 'selected' : ''}`}
             onClick={() => setSelectedColorIndex(3)}
             title="White Palette"
@@ -2796,7 +2816,7 @@ export default function MinimalStudioScene({
 
         {/* Right Action Buttons */}
         <div className="ref-bottom-right-actions">
-          <button 
+          <button
             className="ref-save-later-btn"
             onClick={() => setIsSaved(!isSaved)}
           >
@@ -2805,7 +2825,7 @@ export default function MinimalStudioScene({
           </button>
 
           {/* Circular Refresh Button */}
-          <button 
+          <button
             className="ref-refresh-circle-btn"
             onClick={() => setMediaPhotoIndex((prev) => (prev + 1) % studioBackgrounds.length)}
             title="Refresh layout visual"
