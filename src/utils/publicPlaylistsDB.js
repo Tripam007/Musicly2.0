@@ -160,6 +160,7 @@ export function getUnifiedMusiclyPlaylists(allTracks = [], publicPlaylists = [],
     if (adminOverrides.has(id)) {
       const adminPl = adminOverrides.get(id);
       const customTracks = (adminPl.trackIds || []).map(tId => tracks.find(t => t.id === tId)).filter(Boolean);
+      const isCountryRoots = id === 'country_roots' || /country[_\s-]*roots|country roads/i.test(adminPl.title || title || '');
       return {
         id,
         title: adminPl.title || title,
@@ -169,7 +170,7 @@ export function getUnifiedMusiclyPlaylists(allTracks = [], publicPlaylists = [],
         image: adminPl.image || customTracks[0]?.cover || defaultImg,
         isCustom: false,
         isMusiclyOfficial: true,
-        language: normalizePlaylistLang(adminPl.language || language),
+        language: isCountryRoots ? 'English' : normalizePlaylistLang(adminPl.language || language),
         createdBy: adminPl.createdBy || 'Musicly Admin',
         createdAt: adminPl.createdAt || Date.now(),
         count: customTracks.length
@@ -247,6 +248,7 @@ export function getUnifiedMusiclyPlaylists(allTracks = [], publicPlaylists = [],
     publicPlaylists.forEach(pp => {
       if (pp && pp.id && !builtInIds.has(pp.id)) {
         const plTracks = (pp.trackIds || []).map(id => tracks.find(t => t.id === id)).filter(Boolean);
+        const isCountryRoots = pp.id === 'country_roots' || /country[_\s-]*roots|country roads/i.test(pp.title || '');
         list.push({
           id: pp.id,
           title: pp.title,
@@ -256,7 +258,7 @@ export function getUnifiedMusiclyPlaylists(allTracks = [], publicPlaylists = [],
           image: pp.image || plTracks[0]?.cover || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&auto=format&fit=crop&q=80',
           isCustom: false,
           isMusiclyOfficial: true,
-          language: normalizePlaylistLang(pp.language || 'All'),
+          language: isCountryRoots ? 'English' : normalizePlaylistLang(pp.language || 'All'),
           createdBy: pp.createdBy || 'Musicly Admin',
           createdAt: pp.createdAt || Date.now(),
           count: plTracks.length
