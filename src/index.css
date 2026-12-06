@@ -19467,6 +19467,103 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.06);
+}
+
+/* Transparent Apple-Glass Anonymous Avatar Picker (Right-click on avatar) */
+.anon-avatar-picker-glass {
+  position: fixed;
+  z-index: 999999;
+  width: 236px;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(18, 22, 28, 0.38);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: appleGlassDrop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.anon-avatar-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.anon-avatar-picker-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.anon-avatar-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.anon-avatar-auto-pill:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.anon-avatar-auto-pill.is-active {
+  background: rgba(244, 160, 0, 0.28);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fde68a;
+}
+
+.anon-avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.anon-avatar-option {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.anon-avatar-option:hover {
+  transform: scale(1.1);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.anon-avatar-option.is-selected {
+  border-color: var(--ref-accent-light, #fbbf24);
+  box-shadow: 0 0 12px var(--ref-accent-glow, rgba(244, 160, 0, 0.65));
+}
+
+.anon-avatar-option-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.06);
+  display: block;
 }
 
 .ref-dual-pill-container {

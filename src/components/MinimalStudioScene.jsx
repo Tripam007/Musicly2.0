@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Home,
   Star,
@@ -43,6 +44,7 @@ import StudioNotificationsDropdown from './StudioNotificationsDropdown';
 import { STUDIO_THEMES, getSavedStudioTheme, saveStudioTheme, getIsAutoThemeEnabled, setIsAutoThemeEnabled } from '../data/studioThemes';
 import { LANGUAGES, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, isTrackInLanguages } from '../data/tracks';
 import { extractThemeFromImage, generateThemeFromHex } from '../utils/themeExtractor';
+import { ANONYMOUS_AVATARS, ANON_AVATAR_STORAGE_KEY, getVibeMatchedAnonymousAvatar } from '../utils/anonymousAvatars';
 import { FallingLeaves } from 'falling-leaves/react';
 import { fetchLyrics, getLyricOffset } from '../utils/lyricsService';
 import { ytEngine } from '../utils/youtubePlayer';
@@ -1076,6 +1078,80 @@ export default function MinimalStudioScene({
     };
   }, [currentTrack, allTracks]);
 
+  // Anonymous user profile avatar (manual right-click pick OR auto-matched randomly to current song's genre/vibe)
+  const isAnonymousUser = !user || Boolean(user.isAnonymous);
+  const [manualAnonAvatarId, setManualAnonAvatarId] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ANON_AVATAR_STORAGE_KEY);
+      return saved && ANONYMOUS_AVATARS.some(a => a.id === saved) ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [autoAnonAvatar, setAutoAnonAvatar] = useState(() => getVibeMatchedAnonymousAvatar(activeTrack));
+  const [anonAvatarPickerPos, setAnonAvatarPickerPos] = useState(null);
+  const anonAvatarPickerRef = useRef(null);
+  const avatarBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!isAnonymousUser || manualAnonAvatarId) return;
+    setAutoAnonAvatar(prev => getVibeMatchedAnonymousAvatar(activeTrack, prev?.id));
+  }, [isAnonymousUser, manualAnonAvatarId, activeTrack?.id, activeTrack?.genre]);
+
+  useEffect(() => {
+    if (!anonAvatarPickerPos) return;
+    const handlePointerDown = (e) => {
+      if (
+        anonAvatarPickerRef.current &&
+        !anonAvatarPickerRef.current.contains(e.target) &&
+        avatarBtnRef.current &&
+        !avatarBtnRef.current.contains(e.target)
+      ) {
+        setAnonAvatarPickerPos(null);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setAnonAvatarPickerPos(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [anonAvatarPickerPos]);
+
+  const activeAnonAvatar = useMemo(() => {
+    if (manualAnonAvatarId) {
+      const found = ANONYMOUS_AVATARS.find(a => a.id === manualAnonAvatarId);
+      if (found) return found;
+    }
+    return autoAnonAvatar || ANONYMOUS_AVATARS[0];
+  }, [manualAnonAvatarId, autoAnonAvatar]);
+
+  const displayedAvatarSrc = (!isAnonymousUser && user?.photoURL)
+    ? user.photoURL
+    : activeAnonAvatar.src;
+
+  const handleSelectAnonAvatar = useCallback((avatarId) => {
+    try {
+      if (avatarId) {
+        localStorage.setItem(ANON_AVATAR_STORAGE_KEY, avatarId);
+      } else {
+        localStorage.removeItem(ANON_AVATAR_STORAGE_KEY);
+      }
+    } catch {}
+    setManualAnonAvatarId(avatarId || null);
+    if (!avatarId) {
+      setAutoAnonAvatar(prev => getVibeMatchedAnonymousAvatar(activeTrack, prev?.id));
+      showToast('Avatar synced to song vibe');
+    } else {
+      const chosen = ANONYMOUS_AVATARS.find(a => a.id === avatarId);
+      showToast(`Avatar changed to ${chosen?.label || 'Selected'}`);
+    }
+    setAnonAvatarPickerPos(null);
+  }, [activeTrack, showToast]);
+
   // 🎵 Playback Source State: 'musicly' catalog vs 'own' Mine Playlist (private mixes & personal songs)
   const [playSource, setPlaySource] = useState('musicly');
 
@@ -2064,17 +2140,27 @@ export default function MinimalStudioScene({
             )}
           </div>
 
-          {/* User Profile Avatar with Gold Rim */}
+          {/* User Profile Avatar with Gold Rim (Right-click for anonymous avatar picker) */}
           <button
+            ref={avatarBtnRef}
             className="ref-avatar-btn"
             onClick={() => {
               if (onOpenAuthModal) onOpenAuthModal();
-              showToast(user ? `Profile: ${user.displayName || 'User'}` : "Opening Sign In / Profile");
+              showToast(!isAnonymousUser ? `Profile: ${user.displayName || 'User'}` : "Opening Sign In / Profile");
             }}
-            title={user ? (user.displayName || 'Profile') : 'Log In / Profile'}
+            onContextMenu={(e) => {
+              if (!isAnonymousUser) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const top = Math.max(12, Math.min(rect.top - 52, window.innerHeight - 210));
+              const left = Math.min(rect.right + 12, window.innerWidth - 260);
+              setAnonAvatarPickerPos(prev => prev ? null : { left, top });
+            }}
+            title={!isAnonymousUser ? (user.displayName || 'Profile') : 'Log In / Profile (Right-click to choose avatar)'}
           >
             <img
-              src={user?.photoURL || activeTrack.image || '/assets/images/vibe_card_01.jpg'}
+              src={displayedAvatarSrc}
               alt="User profile avatar"
               className="ref-avatar-img"
             />
@@ -2865,6 +2951,48 @@ export default function MinimalStudioScene({
         onToggleAutoTheme={handleToggleAutoTheme}
         onSelectCustomHex={handleSelectCustomHex}
       />
+
+      {/* Anonymous Avatar Picker Popover (Right-click on anonymous profile avatar) */}
+      {isAnonymousUser && anonAvatarPickerPos && createPortal(
+        <div
+          ref={anonAvatarPickerRef}
+          className="anon-avatar-picker-glass"
+          style={{ left: `${anonAvatarPickerPos.left}px`, top: `${anonAvatarPickerPos.top}px` }}
+          role="dialog"
+          aria-label="Choose Anonymous Profile Picture"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="anon-avatar-picker-header">
+            <span className="anon-avatar-picker-title">Choose Avatar</span>
+            <button
+              type="button"
+              className={`anon-avatar-auto-pill ${!manualAnonAvatarId ? 'is-active' : ''}`}
+              onClick={() => handleSelectAnonAvatar(null)}
+              title="Automatically match avatar to current song vibe"
+            >
+              <Sparkles size={11} />
+              <span>Auto</span>
+            </button>
+          </div>
+          <div className="anon-avatar-picker-grid">
+            {ANONYMOUS_AVATARS.map((av) => {
+              const isSelected = manualAnonAvatarId === av.id || (!manualAnonAvatarId && activeAnonAvatar.id === av.id);
+              return (
+                <button
+                  key={av.id}
+                  type="button"
+                  className={`anon-avatar-option ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectAnonAvatar(av.id)}
+                  title={av.label}
+                >
+                  <img src={av.src} alt={av.label} className="anon-avatar-option-img" />
+                </button>
+              );
+            })}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
