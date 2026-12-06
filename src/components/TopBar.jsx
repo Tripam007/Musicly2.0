@@ -164,15 +164,28 @@ export default function TopBar({
     const height = pillRect.height;
 
     if (width > 0 && height > 0) {
-      setIndicatorStyle(prev => ({
-        left,
-        top,
-        width,
-        height,
-        opacity: 1,
-        isReady: true,
-        skipTransition: !prev.isReady || isImmediate
-      }));
+      setIndicatorStyle(prev => {
+        const nextSkip = !prev.isReady || isImmediate;
+        if (
+          prev.isReady &&
+          Math.abs(prev.left - left) < 0.2 &&
+          Math.abs(prev.top - top) < 0.2 &&
+          Math.abs(prev.width - width) < 0.2 &&
+          Math.abs(prev.height - height) < 0.2 &&
+          prev.skipTransition === nextSkip
+        ) {
+          return prev;
+        }
+        return {
+          left,
+          top,
+          width,
+          height,
+          opacity: 1,
+          isReady: true,
+          skipTransition: nextSkip
+        };
+      });
     }
   }, [currentTargetGenre, effectiveActiveGenre, availableGenres]);
 
@@ -191,15 +204,28 @@ export default function TopBar({
     const height = pillRect.height;
 
     if (width > 0 && height > 0) {
-      setLangIndicatorStyle(prev => ({
-        left,
-        top,
-        width,
-        height,
-        opacity: 1,
-        isReady: true,
-        skipTransition: !prev.isReady || isImmediate
-      }));
+      setLangIndicatorStyle(prev => {
+        const nextSkip = !prev.isReady || isImmediate;
+        if (
+          prev.isReady &&
+          Math.abs(prev.left - left) < 0.2 &&
+          Math.abs(prev.top - top) < 0.2 &&
+          Math.abs(prev.width - width) < 0.2 &&
+          Math.abs(prev.height - height) < 0.2 &&
+          prev.skipTransition === nextSkip
+        ) {
+          return prev;
+        }
+        return {
+          left,
+          top,
+          width,
+          height,
+          opacity: 1,
+          isReady: true,
+          skipTransition: nextSkip
+        };
+      });
     }
   }, [currentTargetLang, effectiveActiveLang]);
 

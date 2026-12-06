@@ -24,6 +24,9 @@ async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
   if (cloudVisualUrlCache.has(cacheKey)) {
     return cloudVisualUrlCache.get(cacheKey);
   }
+  if (cloudVisualUrlCache.size > 24) {
+    cloudVisualUrlCache.clear();
+  }
   if (pendingCloudUploads.has(cacheKey)) {
     return pendingCloudUploads.get(cacheKey);
   }
@@ -611,8 +614,14 @@ export async function saveStudioBackgrounds(imagesList) {
     }));
   }
 
-  // 5. Broadcast via realtime relay (instant cross-device SSE & pub-sub)
-  broadcastStudioVisual(undefined, dedupedList).catch(() => {});
+  // 5. Broadcast lightweight visual list via realtime relay (never serialize huge base64 videos)
+  const lightweightForRelay = dedupedList.filter(item => {
+    const u = typeof item === 'string' ? item : (item?.url || '');
+    return !u.startsWith('data:') || u.length < 250000;
+  });
+  if (lightweightForRelay.length > 0) {
+    broadcastStudioVisual(undefined, lightweightForRelay).catch(() => {});
+  }
 
   // 6. Persist to Firestore cloud safely (keeping payload well under the 1MB Firestore limit)
   if (firestore) {
