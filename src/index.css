@@ -19487,7 +19487,18 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     inset 0 1px 1px rgba(255, 255, 255, 0.35);
   display: flex;
   align-items: center;
-  animation: appleGlassDrop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: anonAvatarFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes anonAvatarFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .anon-avatar-picker-grid {

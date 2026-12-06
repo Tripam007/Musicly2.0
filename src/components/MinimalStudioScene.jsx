@@ -2212,8 +2212,8 @@ export default function MinimalStudioScene({
               e.preventDefault();
               e.stopPropagation();
               const rect = e.currentTarget.getBoundingClientRect();
-              const top = Math.max(12, Math.min(rect.top - 24, window.innerHeight - 180));
-              const left = Math.min(rect.right + 28, window.innerWidth - 260);
+              const top = Math.max(12, Math.min(rect.top - 16, window.innerHeight - 160));
+              const left = Math.min(rect.right + 52, window.innerWidth - 260);
               setAnonAvatarPickerPos(prev => prev ? null : { left, top });
             }}
             title={!isAnonymousUser ? (isUserAdmin ? `${user.displayName || 'Admin'} (Right-click to manage avatars)` : (user.displayName || 'Profile')) : 'Log In / Profile (Right-click to choose avatar)'}
