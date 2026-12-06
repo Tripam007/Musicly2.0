@@ -238,6 +238,47 @@ export const isTrackInLanguages = (trackLang, selectedLangs) => {
   });
 };
 
+export const isTrackGymOnly = (track) => {
+  if (!track) return false;
+  const checkGym1 = (v) => String(v || '').toLowerCase().includes('gym1');
+  if (checkGym1(track.id) || checkGym1(track.genre) || checkGym1(track.section) || checkGym1(track.playlistId)) {
+    return true;
+  }
+  if (Array.isArray(track.genres) && track.genres.some(checkGym1)) return true;
+  if (Array.isArray(track.sections) && track.sections.some(checkGym1)) return true;
+  return false;
+};
+
+/**
+ * Exclude "Other" language songs and "gym1" songs from automatic playback
+ * unless the user explicitly selected them or is playing a playlist containing them.
+ */
+export const isAutoPlayEligible = (
+  track,
+  { selectedLanguages = [], selectedGenre = 'All', isPlaylistActive = false } = {}
+) => {
+  if (!track) return false;
+  if (isPlaylistActive) return true;
+
+  const lowerLangs = Array.isArray(selectedLanguages)
+    ? selectedLanguages.map(l => String(l).toLowerCase())
+    : [];
+  const explicitlyOther = lowerLangs.includes('other');
+  const explicitlyGym = String(selectedGenre || '').toLowerCase().includes('gym');
+
+  const tLang = String(track.language || 'English').trim().toLowerCase();
+  const isOtherLang = tLang === 'other' || (!['english', 'hindi', 'bengali'].includes(tLang) && tLang !== '');
+  if (isOtherLang && !explicitlyOther) {
+    return false;
+  }
+
+  if (isTrackGymOnly(track) && !explicitlyGym) {
+    return false;
+  }
+
+  return true;
+};
+
 export const TRACKS = [
   // Iconic Master Classics
   {

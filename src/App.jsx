@@ -45,7 +45,7 @@ import { VoiceControlManager, MUSICLY_ACTIONS } from './voice';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useHeadphoneControls } from './hooks/useHeadphoneControls';
 import { useButtonTactileFeedback } from './hooks/useButtonTactileFeedback';
-import { TRACKS, SCENES, GENRE_BACKDROPS, isGhazalLanguage, isCountryLanguage, LANGUAGES, isTrackInLanguages } from './data/tracks';
+import { TRACKS, SCENES, GENRE_BACKDROPS, isGhazalLanguage, isCountryLanguage, LANGUAGES, isTrackInLanguages, isAutoPlayEligible } from './data/tracks';
 import { ambientEngine, playTingSound, resumeAudioSynthContext } from './utils/audioSynth';
 import { audioEngine } from './utils/audioEngine';
 import { ytEngine, extractYouTubeId } from './utils/youtubePlayer';
@@ -684,18 +684,27 @@ export default function App() {
       });
     }
 
-    // 2. Filter by language if any languages are actively selected; otherwise all songs play freely
+    // 2. Filter by language if any languages are actively selected; otherwise exclude gym1 & "Other" lang from auto-play
     if (selectedLanguages && selectedLanguages.length > 0) {
-      const langFiltered = filtered.filter(track => isTrackInLanguages(track.language, selectedLanguages));
+      const langFiltered = filtered.filter(
+        track => isTrackInLanguages(track.language, selectedLanguages) &&
+          isAutoPlayEligible(track, { selectedLanguages, selectedGenre, isPlaylistActive: false })
+      );
       if (langFiltered.length > 0) {
         return langFiltered;
       }
       // Strict fallback: when a language is selected, never return tracks from other languages
-      const allLangFiltered = allTracks.filter(track => isTrackInLanguages(track.language, selectedLanguages));
+      const allLangFiltered = allTracks.filter(
+        track => isTrackInLanguages(track.language, selectedLanguages) &&
+          isAutoPlayEligible(track, { selectedLanguages, selectedGenre, isPlaylistActive: false })
+      );
       return allLangFiltered;
     }
 
-    return filtered.length > 0 ? filtered : allTracks;
+    const eligible = filtered.filter(track => isAutoPlayEligible(track, { selectedLanguages, selectedGenre, isPlaylistActive: false }));
+    if (eligible.length > 0) return eligible;
+    const allEligible = allTracks.filter(track => isAutoPlayEligible(track, { selectedLanguages, selectedGenre, isPlaylistActive: false }));
+    return allEligible.length > 0 ? allEligible : (filtered.length > 0 ? filtered : allTracks);
   }, [allTracks, selectedGenre, selectedLanguages]);
 
   // Room Lighting & Brightness state (0.25 = deep dark cozy night to 1.25 = bright day)
@@ -1556,7 +1565,7 @@ export default function App() {
     // 1. Prioritize user's customized playback queue if present
     if (customQueueRef.current && customQueueRef.current.length > 0) {
       let filteredQueue = customQueueRef.current;
-      if (selectedLanguages && selectedLanguages.length > 0) {
+      if (!activePlayingPlaylistIdRef.current && selectedLanguages && selectedLanguages.length > 0) {
         filteredQueue = filteredQueue.filter(t => isTrackInLanguages(t.language, selectedLanguages));
       }
       if (filteredQueue.length > 0) {
@@ -1771,7 +1780,7 @@ export default function App() {
   const upcomingNextTrack = useMemo(() => {
     if (Array.isArray(customQueue) && customQueue.length > 0) {
       let filteredQueue = customQueue;
-      if (selectedLanguages && selectedLanguages.length > 0) {
+      if (!activePlayingPlaylistId && selectedLanguages && selectedLanguages.length > 0) {
         filteredQueue = filteredQueue.filter(t => isTrackInLanguages(t.language, selectedLanguages));
       }
       if (filteredQueue.length > 0) return filteredQueue[0];

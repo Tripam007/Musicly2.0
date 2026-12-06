@@ -1846,7 +1846,7 @@ export default function MinimalStudioScene({
     }
     if (playSource !== 'own' && Array.isArray(customQueue) && customQueue.length > 0) {
       let filteredQueue = customQueue;
-      if (selectedLanguages && selectedLanguages.length > 0) {
+      if (!activePlayingPlaylistId && selectedLanguages && selectedLanguages.length > 0) {
         filteredQueue = filteredQueue.filter(t => isTrackInLanguages(t.language, selectedLanguages));
       }
       if (filteredQueue.length > 0) {
