@@ -3960,11 +3960,13 @@
   border-left: 3px solid #ffd166;
 }
 
-/* Modal Backdrop (no backdrop-filter here so nested .vinyl-playlist-modal blurs cleanly) */
+/* Modal Backdrop */
 .vinyl-playlist-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.14) !important;
+  background: rgba(245, 242, 235, 0.35) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   z-index: 999999;
   display: flex;
   align-items: center;
@@ -3980,13 +3982,11 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.34) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 246, 240, 0.64) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   border-radius: 28px;
   box-shadow: 
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 1px 0 rgba(0, 0, 0, 0.06),
     0 24px 64px rgba(0, 0, 0, 0.2), 
     0 4px 16px rgba(0, 0, 0, 0.1) !important;
@@ -4388,15 +4388,15 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.36);
-  border: 1px solid rgba(20, 20, 22, 0.08);
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   transition: all 0.18s ease;
   user-select: none;
 }
 
 .vinyl-playlist-track-row:hover {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(20, 20, 22, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(0, 0, 0, 0.16);
 }
 
 /* Highlight current song clearly whether playing or paused */
