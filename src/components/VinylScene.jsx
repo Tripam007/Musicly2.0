@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Heart,
   Music,
@@ -3692,7 +3693,7 @@ export default function VinylScene({
       </div>
 
       {/* ================= 1. CREATE NEW PLAYLIST MODAL ================= */}
-        {isCreatePlaylistOpen && (
+        {isCreatePlaylistOpen && createPortal(
           <div className="vinyl-playlist-modal-backdrop" onClick={() => setIsCreatePlaylistOpen(false)}>
             <div
               className="vinyl-playlist-modal"
@@ -3893,11 +3894,12 @@ export default function VinylScene({
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* ================= 2. CUSTOM PLAYLIST DETAILS & MANAGER MODAL ================= */}
-        {selectedCustomPlaylist && (
+        {selectedCustomPlaylist && createPortal(
           <div className="vinyl-playlist-modal-backdrop" onClick={() => setSelectedCustomPlaylist(null)}>
             <div
               className="vinyl-playlist-modal"
@@ -4214,11 +4216,12 @@ export default function VinylScene({
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* ================= 3. ADD SONGS TO EXISTING PLAYLIST MODAL ================= */}
-        {isAddSongsToExistingOpen && selectedCustomPlaylist && (
+        {isAddSongsToExistingOpen && selectedCustomPlaylist && createPortal(
           <div className="vinyl-playlist-modal-backdrop" onClick={() => setIsAddSongsToExistingOpen(false)}>
             <div
               className="vinyl-playlist-modal"
@@ -4289,11 +4292,12 @@ export default function VinylScene({
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* ================= 4. ADD SONG TO CUSTOM PLAYLIST MODAL ================= */}
-        {songForPlaylistModal && (
+        {songForPlaylistModal && createPortal(
           <div className="vinyl-playlist-modal-backdrop" onClick={() => setSongForPlaylistModal(null)}>
             <div
               className="vinyl-playlist-modal vinyl-add-song-modal"
@@ -4481,7 +4485,8 @@ export default function VinylScene({
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
     </div>
   );

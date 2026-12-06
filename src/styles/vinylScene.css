@@ -3960,13 +3960,11 @@
   border-left: 3px solid #ffd166;
 }
 
-/* Modal Backdrop */
+/* Modal Backdrop (no backdrop-filter here so nested .vinyl-playlist-modal blurs cleanly) */
 .vinyl-playlist-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(245, 242, 235, 0.28) !important;
-  backdrop-filter: blur(20px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  background: rgba(0, 0, 0, 0.14) !important;
   z-index: 999999;
   display: flex;
   align-items: center;
@@ -3982,17 +3980,17 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.56) !important;
-  backdrop-filter: blur(36px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.34) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
   border-radius: 28px;
   box-shadow: 
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -1px 1px 0 rgba(20, 20, 22, 0.06),
-    0 24px 64px rgba(0, 0, 0, 0.16), 
-    0 4px 16px rgba(0, 0, 0, 0.08) !important;
-  color: #141416;
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.2), 
+    0 4px 16px rgba(0, 0, 0, 0.1) !important;
+  color: #000000;
   overflow: hidden;
   animation: vinylModalSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -4020,7 +4018,7 @@
   font-family: var(--vinyl-font-pixel);
   font-size: 1.25rem;
   font-weight: 700;
-  color: #141416;
+  color: #000000;
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -4032,9 +4030,9 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(20, 20, 22, 0.06);
-  border: 1px solid rgba(20, 20, 22, 0.14);
-  color: #2b2926;
+  background: rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  color: #000000;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -4187,7 +4185,7 @@
 .vinyl-song-title {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #141416;
+  color: #000000;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4195,7 +4193,7 @@
 
 .vinyl-song-artist {
   font-size: 0.76rem;
-  color: #4a453e;
+  color: #1f1f1f;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4205,8 +4203,8 @@
   font-size: 0.7rem;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(20, 20, 22, 0.08);
-  color: #2b2926;
+  background: rgba(0, 0, 0, 0.08);
+  color: #000000;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -4217,8 +4215,8 @@
   justify-content: flex-end;
   gap: 12px;
   padding: 16px 24px;
-  border-top: 1px solid rgba(20, 20, 22, 0.1);
-  background: rgba(255, 255, 255, 0.25);
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .vinyl-btn-secondary {
@@ -4227,9 +4225,9 @@
   gap: 6px;
   padding: 9px 18px;
   border-radius: 999px;
-  background: rgba(20, 20, 22, 0.06);
-  border: 1px solid rgba(20, 20, 22, 0.16);
-  color: #1c1b19;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  color: #000000;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
@@ -4311,7 +4309,7 @@
   font-family: var(--vinyl-font-pixel);
   font-size: 1.35rem;
   font-weight: 700;
-  color: #141416;
+  color: #000000;
   margin: 0;
   line-height: 1.25;
 }
@@ -4321,9 +4319,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(20, 20, 22, 0.06);
-  border: 1px solid rgba(20, 20, 22, 0.16);
-  color: #8a5a00;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  color: #000000;
   cursor: pointer;
   padding: 4px 12px;
   height: 28px;
@@ -4338,7 +4336,7 @@
 .vinyl-playlist-edit-title-btn:hover {
   background: rgba(255, 209, 102, 0.35);
   border-color: #d99b12;
-  color: #5c3c00;
+  color: #000000;
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(217, 155, 18, 0.22);
 }
@@ -4350,7 +4348,7 @@
 .vinyl-playlist-detail-sub {
   font-size: 0.82rem;
   font-weight: 500;
-  color: #4a453e;
+  color: #1f1f1f;
 }
 
 .vinyl-playlist-detail-actions {
@@ -4465,14 +4463,14 @@
 .vinyl-playlist-track-num {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #4a453e;
+  color: #1f1f1f;
   width: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .vinyl-playlist-track-row.is-current .vinyl-playlist-track-num {
-  color: #8a5a00;
+  color: #000000;
   font-weight: 700;
 }
 
