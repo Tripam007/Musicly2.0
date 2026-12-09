@@ -408,7 +408,7 @@
 .about-skull-scroll-track {
   position: relative;
   width: 100%;
-  height: 260vh;
+  height: 190vh;
 }
 
 .about-skull-sticky-stage {
@@ -433,6 +433,9 @@
   object-fit: contain;
   pointer-events: none;
   display: block;
+  filter: brightness(0.95) contrast(1.14);
+  -webkit-mask-image: radial-gradient(ellipse 68% 82% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 82% at 50% 50%, #000 58%, transparent 100%);
 }
 
 .about-bg-slide.bg-cassette {

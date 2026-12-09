@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 export default function SkullRevealOverlay({ panelIndex, onClose }) {
   const scrollerRef = useRef(null);
@@ -26,9 +27,10 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
     const tick = () => {
       const vid = videoRef.current;
       if (vid && !vid.paused) {
-        if (vid.currentTime >= targetTimeRef.current && targetTimeRef.current < Math.min(vid.duration || 9, 4.0)) {
+        const cap = Math.min(vid.duration || 9, 2.8);
+        if (vid.currentTime >= targetTimeRef.current && targetTimeRef.current < cap) {
           vid.pause();
-        } else if (vid.currentTime >= Math.min(vid.duration || 9, 4.4)) {
+        } else if (vid.currentTime >= cap) {
           vid.pause();
         }
       }
@@ -46,7 +48,7 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
     };
   }, [panelIndex]);
 
-  const handleScroll = () => {
+  const syncVideoToScroll = () => {
     const scroller = scrollerRef.current;
     const vid = videoRef.current;
     if (!scroller || !vid) return;
@@ -56,12 +58,11 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
 
     const progress = Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
     const duration = vid.duration && !isNaN(vid.duration) ? vid.duration : 9;
-    const revealEnd = Math.min(duration, 4.4);
+    const revealEnd = Math.min(duration, 2.8);
     const target = progress * revealEnd;
     targetTimeRef.current = target;
 
-    // Scrolling down: play natively at 60fps with sound (zero H.264 seek lag)
-    if (target > vid.currentTime + 0.04) {
+    if (target > vid.currentTime + 0.03) {
       vid.muted = false;
       vid.volume = 0.9;
       if (vid.paused) {
@@ -70,11 +71,10 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
           vid.play().catch(() => {});
         });
       }
-    } else if (target < vid.currentTime - 0.12) {
-      // Scrolling back up: throttled smooth rewind
+    } else if (target < vid.currentTime - 0.1) {
       if (!vid.paused) vid.pause();
       const now = performance.now();
-      if (now - lastBackSeekRef.current > 90 || progress <= 0.01) {
+      if (now - lastBackSeekRef.current > 80 || progress <= 0.01) {
         lastBackSeekRef.current = now;
         try {
           vid.currentTime = Math.max(0.01, target);
@@ -83,15 +83,22 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
     }
   };
 
-  return (
+  return createPortal(
     <div
       ref={scrollerRef}
       className="about-skull-overlay"
       tabIndex={0}
       role="dialog"
       aria-label="Marble Bust Skull Reveal"
-      onScroll={handleScroll}
-      onWheel={(e) => e.stopPropagation()}
+      onScroll={syncVideoToScroll}
+      onWheel={(e) => {
+        e.stopPropagation();
+        const scroller = scrollerRef.current;
+        if (scroller && Math.abs(e.deltaY) > 0) {
+          scroller.scrollTop += e.deltaY;
+          syncVideoToScroll();
+        }
+      }}
       onTouchMove={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
@@ -118,6 +125,7 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
