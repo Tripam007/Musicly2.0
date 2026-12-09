@@ -3417,6 +3417,65 @@
     width: 32px;
     height: 32px;
   }
+  .vinyl-liked-popover-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: 12px;
+    max-height: calc(100dvh - 84px);
+  }
+}
+
+@media (max-width: 600px) {
+  .vinyl-top-header {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .vinyl-nav-rail {
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding: 0 10px env(safe-area-inset-bottom, 0px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .vinyl-nav-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .vinyl-main-scroll {
+    padding: 12px 12px 20px;
+  }
+  .vinyl-playlist-source-selector,
+  .vinyl-categories-grid {
+    grid-template-columns: 1fr;
+  }
+  .vinyl-playlist-modal {
+    max-height: 88dvh;
+    border-radius: 22px;
+  }
+  .vinyl-playlist-detail-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+    padding-right: 48px;
+    gap: 12px;
+  }
+  .vinyl-playlist-detail-cover {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+@media (max-width: 430px) {
+  .vinyl-track-title {
+    font-size: 1.32rem;
+  }
+  .vinyl-section-title {
+    font-size: 1.18rem;
+  }
+  .vinyl-controls-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 /* Accessibility: Respect Reduced Motion */

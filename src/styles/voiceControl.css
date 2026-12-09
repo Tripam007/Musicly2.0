@@ -1619,3 +1619,13 @@ body.voice-settings-active .top-bar-container {
 
 
 
+
+
+@media (max-width: 600px) {
+  .voice-settings-modal,
+  .voice-panel-glass,
+  .voice-hud-container {
+    max-width: calc(100vw - 20px) !important;
+    box-sizing: border-box !important;
+  }
+}
