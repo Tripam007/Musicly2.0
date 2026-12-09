@@ -1,22 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
-
-const FOREST_PANELS = [
-  '/assets/about/forest_panel_1.jpg',
-  '/assets/about/forest_panel_2.jpg',
-  '/assets/about/forest_panel_3.jpg',
-  '/assets/about/forest_panel_4.jpg'
-];
+import React, { useEffect, useRef } from 'react';
 
 export default function SkullRevealOverlay({ panelIndex, onClose }) {
   const scrollerRef = useRef(null);
   const videoRef = useRef(null);
-  const audioRef = useRef(null);
-  const soundPlayedRef = useRef(false);
+  const targetTimeRef = useRef(0);
+  const lastBackSeekRef = useRef(0);
   const rafRef = useRef(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
-  const bgSrc = FOREST_PANELS[panelIndex] || FOREST_PANELS[0];
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -24,23 +13,34 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
       scroller.scrollTop = 0;
       scroller.focus();
     }
-    soundPlayedRef.current = false;
-    setScrollProgress(0);
+    targetTimeRef.current = 0;
 
     const video = videoRef.current;
     if (video) {
       try {
         video.pause();
-        video.currentTime = 0;
+        video.currentTime = 0.01;
       } catch {}
     }
 
+    const tick = () => {
+      const vid = videoRef.current;
+      if (vid && !vid.paused) {
+        if (vid.currentTime >= targetTimeRef.current && targetTimeRef.current < Math.min(vid.duration || 9, 4.0)) {
+          vid.pause();
+        } else if (vid.currentTime >= Math.min(vid.duration || 9, 4.4)) {
+          vid.pause();
+        }
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (audioRef.current) {
+      if (videoRef.current) {
         try {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
+          videoRef.current.pause();
         } catch {}
       }
     };
@@ -48,47 +48,39 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
 
   const handleScroll = () => {
     const scroller = scrollerRef.current;
-    const video = videoRef.current;
-    if (!scroller || !video) return;
+    const vid = videoRef.current;
+    if (!scroller || !vid) return;
 
     const maxScroll = scroller.scrollHeight - scroller.clientHeight;
     if (maxScroll <= 0) return;
 
     const progress = Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
-    setScrollProgress(progress);
+    const duration = vid.duration && !isNaN(vid.duration) ? vid.duration : 9;
+    const revealEnd = Math.min(duration, 4.4);
+    const target = progress * revealEnd;
+    targetTimeRef.current = target;
 
-    // Trigger the given video sound when scrolling down into the slice/skull reveal
-    if (progress > 0.03 && !soundPlayedRef.current) {
-      soundPlayedRef.current = true;
-      const audio = audioRef.current;
-      if (audio) {
-        try {
-          audio.currentTime = 0;
-          audio.volume = 0.85;
-          audio.play().catch(() => {});
-        } catch {}
+    // Scrolling down: play natively at 60fps with sound (zero H.264 seek lag)
+    if (target > vid.currentTime + 0.04) {
+      vid.muted = false;
+      vid.volume = 0.9;
+      if (vid.paused) {
+        vid.play().catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => {});
+        });
       }
-    } else if (progress <= 0.01 && soundPlayedRef.current) {
-      soundPlayedRef.current = false;
-      const audio = audioRef.current;
-      if (audio) {
+    } else if (target < vid.currentTime - 0.12) {
+      // Scrolling back up: throttled smooth rewind
+      if (!vid.paused) vid.pause();
+      const now = performance.now();
+      if (now - lastBackSeekRef.current > 90 || progress <= 0.01) {
+        lastBackSeekRef.current = now;
         try {
-          audio.pause();
-          audio.currentTime = 0;
+          vid.currentTime = Math.max(0.01, target);
         } catch {}
       }
     }
-
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => {
-      const vid = videoRef.current;
-      if (!vid || !vid.duration || isNaN(vid.duration)) return;
-      const revealEnd = Math.min(vid.duration, 4.2);
-      const targetTime = progress * revealEnd;
-      if (Math.abs(vid.currentTime - targetTime) > 0.025) {
-        vid.currentTime = targetTime;
-      }
-    });
   };
 
   return (
@@ -101,27 +93,13 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
       onScroll={handleScroll}
       onWheel={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose?.();
+      }}
     >
       <div className="about-skull-scroll-track">
         <div className="about-skull-sticky-stage">
-          {/* Selected forest theme subtly glowing behind the bust */}
-          <div
-            className="about-skull-theme-bg"
-            style={{ backgroundImage: `url('${bgSrc}')` }}
-            aria-hidden="true"
-          />
-
-          <button
-            type="button"
-            className="about-skull-close-btn"
-            onClick={onClose}
-            title="Back to 4 seasons"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
-
           <video
             ref={videoRef}
             src="/assets/about/skull_reveal.mp4"
@@ -129,26 +107,15 @@ export default function SkullRevealOverlay({ panelIndex, onClose }) {
             muted
             playsInline
             preload="auto"
-            onLoadedMetadata={() => {
-              if (videoRef.current) {
-                videoRef.current.pause();
-                videoRef.current.currentTime = 0;
+            onLoadedData={() => {
+              const vid = videoRef.current;
+              if (vid && vid.currentTime < 0.01) {
+                try {
+                  vid.currentTime = 0.01;
+                } catch {}
               }
             }}
           />
-
-          <audio
-            ref={audioRef}
-            src="/assets/about/skull_reveal.mp4"
-            preload="auto"
-          />
-
-          <div
-            className="about-skull-scroll-hint"
-            style={{ opacity: scrollProgress > 0.06 ? 0 : 0.78 }}
-          >
-            <span>Scroll down</span>
-          </div>
         </div>
       </div>
     </div>

@@ -423,17 +423,6 @@
   overflow: hidden;
 }
 
-.about-skull-theme-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  opacity: 0.24;
-  filter: blur(8px) brightness(0.6) saturate(115%);
-  pointer-events: none;
-  z-index: 1;
-}
-
 .about-skull-video {
   position: relative;
   z-index: 2;
@@ -442,54 +431,8 @@
   width: auto;
   height: 100vh;
   object-fit: contain;
-  mix-blend-mode: lighten;
   pointer-events: none;
-}
-
-.about-skull-close-btn {
-  position: absolute;
-  top: 24px;
-  right: 28px;
-  z-index: 10;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.18s ease, background 0.18s ease;
-}
-
-.about-skull-close-btn:hover {
-  transform: scale(1.08);
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.about-skull-scroll-hint {
-  position: absolute;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
+  display: block;
 }
 
 .about-bg-slide.bg-cassette {
