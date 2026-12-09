@@ -575,7 +575,7 @@ export function useHeadphoneControls({
           outputDevices.length > prevOutputCountRef.current
         );
 
-        // First initial pass: register baseline devices without showing the live-connect popup
+        // First initial pass: register baseline devices and show popup if headphones are already connected
         if (!initialDetectionDoneRef.current) {
           initialDetectionDoneRef.current = true;
           isHeadphonesConnectedRef.current = hasHeadphones;
@@ -584,7 +584,9 @@ export function useHeadphoneControls({
           prevInputCountRef.current = inputDevices.length;
           prevOutputCountRef.current = outputDevices.length;
 
-          if (hasHeadphones) {
+          if (hasHeadphones || hasExternalOutput) {
+            const now = Date.now();
+            lastConnectPopupAtRef.current = now;
             const devLabel = headphone?.label || 'Wireless Audio';
             console.log('[Musicly HeadphoneControls] Headphones detected at launch:', devLabel);
             if (headphone?.deviceId) {
@@ -595,9 +597,16 @@ export function useHeadphoneControls({
               connected: true,
               name: devLabel,
               isBluetooth: headphone?.label ? BLUETOOTH_DEVICE_REGEX.test(headphone.label) : true,
-              justConnected: false,
+              justConnected: true,
+              connectedAt: now,
               deviceId: headphone?.deviceId || null
             }));
+
+            if (justConnectedResetTimer) clearTimeout(justConnectedResetTimer);
+            justConnectedResetTimer = setTimeout(() => {
+              if (!isMounted) return;
+              setBluetoothDevice(prev => (prev.justConnected ? { ...prev, justConnected: false } : prev));
+            }, 5200);
           }
 
           // Auto-check previously paired Web Bluetooth devices if browser supports getDevices()
@@ -743,8 +752,16 @@ export function useHeadphoneControls({
       navigator.audioSession.addEventListener('statechange', onDeviceChange);
     }
 
+    // Periodic fallback poll for mobile/desktop browsers that update enumerateDevices() without firing devicechange
+    const pollInterval = setInterval(() => {
+      if (isMounted && document.visibilityState === 'visible') {
+        checkHeadphoneDevices(false);
+      }
+    }, 2500);
+
     return () => {
       isMounted = false;
+      clearInterval(pollInterval);
       if (deviceChangeFollowupTimer) clearTimeout(deviceChangeFollowupTimer);
       if (justConnectedResetTimer) clearTimeout(justConnectedResetTimer);
       navigator.mediaDevices.removeEventListener('devicechange', onDeviceChange);
@@ -755,6 +772,75 @@ export function useHeadphoneControls({
       }
     };
   }, [readGattBattery]);
+
+  // 7. AudioContext sinkchange & latency fallback (works on mobile & non-HTTPS LAN where mediaDevices is unavailable)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let isMounted = true;
+    let resetTimer = null;
+    let baselineLatency = null;
+    let baselineSampleRate = null;
+
+    const triggerAudioOutputPopup = (label = 'Audio Device Connected') => {
+      const now = Date.now();
+      if (now - lastConnectPopupAtRef.current < 2500) return;
+      lastConnectPopupAtRef.current = now;
+
+      setBluetoothDevice(prev => ({
+        ...prev,
+        connected: true,
+        name: prev.name || label,
+        isBluetooth: true,
+        justConnected: true,
+        connectedAt: now
+      }));
+
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        if (!isMounted) return;
+        setBluetoothDevice(prev => (prev.justConnected ? { ...prev, justConnected: false } : prev));
+      }, 5200);
+    };
+
+    const onSinkChange = () => {
+      if (isMounted) triggerAudioOutputPopup('Audio Output Connected');
+    };
+
+    const ctx = audioEngine?.ctx;
+    if (ctx?.addEventListener) {
+      ctx.addEventListener('sinkchange', onSinkChange);
+    }
+
+    const latencyPoll = setInterval(() => {
+      const activeCtx = audioEngine?.ctx;
+      if (!isMounted || !activeCtx || activeCtx.state !== 'running') return;
+      const curLatency = Number(activeCtx.outputLatency || activeCtx.baseLatency || 0);
+      const curRate = Number(activeCtx.sampleRate || 0);
+
+      if (baselineLatency === null) {
+        baselineLatency = curLatency;
+        baselineSampleRate = curRate;
+        return;
+      }
+
+      const latencyJump = Math.abs(curLatency - baselineLatency) > 0.025;
+      const rateChanged = curRate > 0 && baselineSampleRate > 0 && curRate !== baselineSampleRate;
+      if (latencyJump || rateChanged) {
+        baselineLatency = curLatency;
+        baselineSampleRate = curRate;
+        triggerAudioOutputPopup('Audio Device Connected');
+      }
+    }, 2000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(latencyPoll);
+      if (resetTimer) clearTimeout(resetTimer);
+      if (ctx?.removeEventListener) {
+        ctx.removeEventListener('sinkchange', onSinkChange);
+      }
+    };
+  }, []);
 
   return {
     bluetoothDevice,
