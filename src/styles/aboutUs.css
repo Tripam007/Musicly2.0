@@ -1366,7 +1366,7 @@
   padding: max(72px, 9vh) 24px 32px;
   box-sizing: border-box;
   will-change: transform, opacity;
-  pointer-events: auto !important;
+  pointer-events: none;
 }
 
 .about-ch4-heading-wrap {

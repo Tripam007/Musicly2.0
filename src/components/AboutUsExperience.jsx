@@ -810,6 +810,18 @@ export default function AboutUsExperience({
       role="main" 
       aria-label="About Us"
       tabIndex={0}
+      style={{ cursor: activeChapter === 4 ? 'pointer' : undefined }}
+      onClick={(e) => {
+        if (activeChapter !== 4 && !(currentScrollRef.current >= 0.60 && currentScrollRef.current < 0.80)) return;
+        if (e.target.closest('button, a, input, .about-vertical-progress, .about-interactive-vinyl')) return;
+        if (activeForestPanel !== null) {
+          setActiveForestPanel(null);
+          return;
+        }
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relX = Math.max(0, Math.min(0.9999, (e.clientX - rect.left) / (rect.width || 1)));
+        setActiveForestPanel(Math.floor(relX * 4));
+      }}
     >
       {/* Tall Scroll Track */}
       <div className="about-scroll-track" ref={scrollTrackRef} />
@@ -1132,17 +1144,7 @@ export default function AboutUsExperience({
         <section
           className="about-ch4-container"
           ref={ch4Ref}
-          style={{ display: 'none', cursor: 'pointer' }}
-          onClick={(e) => {
-            if (e.target.closest('button, a, input')) return;
-            if (activeForestPanel !== null) {
-              setActiveForestPanel(null);
-              return;
-            }
-            const rect = e.currentTarget.getBoundingClientRect();
-            const relX = Math.max(0, Math.min(0.9999, (e.clientX - rect.left) / (rect.width || 1)));
-            setActiveForestPanel(Math.floor(relX * 4));
-          }}
+          style={{ display: 'none' }}
         >
           <div className="about-ch4-heading-wrap">
             <span className="about-meta-label">MADE FOR YOUR LISTENING</span>
