@@ -4,8 +4,8 @@ import { audioEngine } from '../utils/audioEngine';
 /**
  * Regex to detect headphones, headsets, earphones, and bluetooth audio devices
  */
-const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|earbud|airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|iem|wh-|wf-|sony|jbl|bose|beats|boat|oneplus|nothing|cmf|galaxy\s*buds|pixel\s*buds|redmi|realme|boult|noise/i;
-const BLUETOOTH_DEVICE_REGEX = /airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|wh-|wf-|beats|bose|jbl|boat|oneplus|nothing|cmf/i;
+const HEADPHONE_DEVICE_REGEX = /headphone|headset|earphone|earbud|airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|iem|wh-|wf-|usb\s*audio|type-c|aux|sennheiser|akg|shure|marshall|skullcandy|jabra|anker|soundcore|sony|jbl|bose|beats|boat|oneplus|nothing|cmf|oppo|vivo|realme|boult|noise|hammer|ptron|mivi|zebronics|portronics|fire-boltt|xiaomi|samsung|apple|logitech|razer|hyperx|steelseries|corsair|galaxy\s*buds|pixel\s*buds|redmi/i;
+const BLUETOOTH_DEVICE_REGEX = /airpod|pods|buds|tws|bluetooth|hands-free|wireless|neckband|wh-|wf-|beats|bose|jbl|boat|oneplus|nothing|cmf|soundcore|jabra|skullcandy|marshall|realme|boult|noise|oppo|vivo/i;
 
 /**
  * Dedicated Headphone & Hardware Media Remote Controller
@@ -59,6 +59,9 @@ export function useHeadphoneControls({
   const isHeadphonesConnectedRef = useRef(false);
   const knownDeviceIdsRef = useRef(new Set());
   const prevHeadphoneLabelRef = useRef('');
+  const prevInputCountRef = useRef(0);
+  const prevOutputCountRef = useRef(0);
+  const lastConnectPopupAtRef = useRef(0);
   const initialDetectionDoneRef = useRef(false);
   const lastVolumeTimeRef = useRef(0);
   const gattCharRef = useRef(null);
@@ -535,7 +538,7 @@ export function useHeadphoneControls({
     let deviceChangeFollowupTimer = null;
     let justConnectedResetTimer = null;
 
-    const checkHeadphoneDevices = async () => {
+    const checkHeadphoneDevices = async (fromDeviceChange = false) => {
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         if (!isMounted) return;
@@ -544,6 +547,7 @@ export function useHeadphoneControls({
         const inputDevices = devices.filter(d => d.kind === 'audioinput');
         const currentIds = new Set(outputDevices.map(d => d.deviceId));
         const prevIds = knownDeviceIdsRef.current;
+        const areDevicesMasked = devices.length === 0 || outputDevices.length === 0 || devices.every(d => !d.label);
 
         const newlyAddedOutputs = prevIds.size > 0
           ? outputDevices.filter(d => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && !prevIds.has(d.deviceId))
@@ -562,6 +566,14 @@ export function useHeadphoneControls({
         const hasHeadphones = Boolean(headphone);
         const wasDeviceRemoved = prevIds.size > 0 && Array.from(prevIds).some(id => id !== 'default' && id !== 'communications' && !currentIds.has(id));
         const wasDeviceAdded = newlyAddedOutputs.length > 0;
+        const maskedCountDecreased = areDevicesMasked && (
+          inputDevices.length < prevInputCountRef.current ||
+          outputDevices.length < prevOutputCountRef.current
+        );
+        const maskedCountIncreased = areDevicesMasked && (
+          inputDevices.length > prevInputCountRef.current ||
+          outputDevices.length > prevOutputCountRef.current
+        );
 
         // First initial pass: register baseline devices without showing the live-connect popup
         if (!initialDetectionDoneRef.current) {
@@ -569,6 +581,8 @@ export function useHeadphoneControls({
           isHeadphonesConnectedRef.current = hasHeadphones;
           knownDeviceIdsRef.current = currentIds;
           prevHeadphoneLabelRef.current = headphone?.label || '';
+          prevInputCountRef.current = inputDevices.length;
+          prevOutputCountRef.current = outputDevices.length;
 
           if (hasHeadphones) {
             const devLabel = headphone?.label || 'Wireless Audio';
@@ -600,7 +614,18 @@ export function useHeadphoneControls({
         const wasConnected = isHeadphonesConnectedRef.current;
         const headphoneLabelChanged = Boolean(headphone?.label && headphone.label !== prevHeadphoneLabelRef.current);
 
-        if (wasDeviceRemoved && !hasHeadphones) {
+        // On mobile / Safari / Firefox / unprivileged Chrome, devicechange fires even when enumerateDevices() hides labels/IDs
+        const maskedConnectDetected = fromDeviceChange && areDevicesMasked && !maskedCountDecreased;
+        const shouldDisconnect = (wasDeviceRemoved && !hasHeadphones) || maskedCountDecreased;
+        const shouldConnect = !shouldDisconnect && (
+          (!wasConnected && (hasHeadphones || hasExternalOutput)) ||
+          wasDeviceAdded ||
+          headphoneLabelChanged ||
+          maskedCountIncreased ||
+          maskedConnectDetected
+        );
+
+        if (shouldDisconnect) {
           // Headphones or audio output disconnected!
           isHeadphonesConnectedRef.current = false;
           prevHeadphoneLabelRef.current = '';
@@ -630,7 +655,17 @@ export function useHeadphoneControls({
               sublabel: 'Playback paused at current time'
             });
           }
-        } else if ((!wasConnected && (hasHeadphones || hasExternalOutput)) || wasDeviceAdded || headphoneLabelChanged) {
+        } else if (shouldConnect) {
+          const now = Date.now();
+          // Debounce duplicate devicechange bursts (e.g. Bluetooth A2DP + HFP profiles registering 200ms apart)
+          if (now - lastConnectPopupAtRef.current < 2500) {
+            knownDeviceIdsRef.current = currentIds;
+            prevInputCountRef.current = inputDevices.length;
+            prevOutputCountRef.current = outputDevices.length;
+            return;
+          }
+          lastConnectPopupAtRef.current = now;
+
           // Headphones newly connected while app is open!
           isHeadphonesConnectedRef.current = true;
           prevHeadphoneLabelRef.current = headphone?.label || '';
@@ -641,14 +676,14 @@ export function useHeadphoneControls({
             audioEngine.setAudioOutputSink?.(headphone.deviceId);
           }
 
-          const detectedName = headphone?.label?.trim() || 'Bluetooth Audio';
+          const detectedName = headphone?.label?.trim() || 'Audio Device Connected';
           setBluetoothDevice(prev => ({
             ...prev,
             connected: true,
             name: detectedName,
             isBluetooth: headphone?.label ? BLUETOOTH_DEVICE_REGEX.test(headphone.label) : true,
             justConnected: true,
-            connectedAt: Date.now(),
+            connectedAt: now,
             deviceId: headphone?.deviceId || null
           }));
 
@@ -675,30 +710,49 @@ export function useHeadphoneControls({
         }
 
         knownDeviceIdsRef.current = currentIds;
+        prevInputCountRef.current = inputDevices.length;
+        prevOutputCountRef.current = outputDevices.length;
       } catch (err) {
         console.warn('[Musicly HeadphoneControls] enumerateDevices error:', err);
       }
     };
 
     // Initial check
-    checkHeadphoneDevices();
+    checkHeadphoneDevices(false);
 
-    // Listen for device change events (Bluetooth connect/disconnect, USB headset plug/unplug)
+    // Listen for device change events (Bluetooth connect/disconnect, USB/3.5mm headset plug/unplug)
     const onDeviceChange = () => {
-      checkHeadphoneDevices();
-      // Windows/Chrome often fires devicechange slightly before the Bluetooth A2DP sink appears in enumerateDevices()
+      checkHeadphoneDevices(true);
+      // Windows/Chrome/mobile often fires devicechange slightly before the Bluetooth A2DP sink appears in enumerateDevices()
       if (deviceChangeFollowupTimer) clearTimeout(deviceChangeFollowupTimer);
       deviceChangeFollowupTimer = setTimeout(() => {
-        if (isMounted) checkHeadphoneDevices();
+        if (isMounted) checkHeadphoneDevices(true);
       }, 450);
     };
 
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkHeadphoneDevices(false);
+      }
+    };
+
     navigator.mediaDevices.addEventListener('devicechange', onDeviceChange);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    if (navigator.audioSession?.addEventListener) {
+      navigator.audioSession.addEventListener('statechange', onDeviceChange);
+    }
+
     return () => {
       isMounted = false;
       if (deviceChangeFollowupTimer) clearTimeout(deviceChangeFollowupTimer);
       if (justConnectedResetTimer) clearTimeout(justConnectedResetTimer);
       navigator.mediaDevices.removeEventListener('devicechange', onDeviceChange);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      if (navigator.audioSession?.removeEventListener) {
+        navigator.audioSession.removeEventListener('statechange', onDeviceChange);
+      }
     };
   }, [readGattBattery]);
 

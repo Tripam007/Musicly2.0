@@ -3,7 +3,7 @@
   position: fixed;
   top: 76px;
   right: 20px;
-  z-index: 10050;
+  z-index: 1000000;
   pointer-events: none;
 }
 
