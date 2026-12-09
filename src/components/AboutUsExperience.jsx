@@ -199,6 +199,8 @@ export default function AboutUsExperience({
   // Current visible chapter (1 through 5)
   const [activeChapter, setActiveChapter] = useState(1);
   const [scrollPercent, setScrollPercent] = useState(0);
+  // Active 4-season forest panel in Chapter 04 (null = 4-part split, 0..3 = expanded theme)
+  const [activeForestPanel, setActiveForestPanel] = useState(null);
 
   // Dynamic Vinyl Track Rotation over time (different songs at different times)
   const vinylSongCatalog = useMemo(() => {
@@ -836,11 +838,27 @@ export default function AboutUsExperience({
             ref={(el) => { if (bgSlidesRef.current) bgSlidesRef.current.nature = el; }}
             style={{ backgroundImage: `url('/assets/about/music_wall_personal.jpg')` }}
           />
-          <div 
-            className="about-bg-slide bg-airplane" 
+          <div
+            className={`about-bg-slide bg-airplane about-four-seasons ${activeForestPanel !== null ? 'has-active-panel' : ''}`}
             ref={(el) => { if (bgSlidesRef.current) bgSlidesRef.current.airplane = el; }}
-            style={{ backgroundImage: `url('/assets/about/airplane_hud.jpg')` }}
-          />
+          >
+            {[
+              '/assets/about/forest_panel_1.jpg',
+              '/assets/about/forest_panel_2.jpg',
+              '/assets/about/forest_panel_3.jpg',
+              '/assets/about/forest_panel_4.jpg'
+            ].map((src, idx) => {
+              const isSelected = activeForestPanel === idx;
+              const isCollapsed = activeForestPanel !== null && !isSelected;
+              return (
+                <div
+                  key={src}
+                  className={`about-season-panel ${isSelected ? 'is-expanded' : ''} ${isCollapsed ? 'is-collapsed' : ''}`}
+                  style={{ backgroundImage: `url('${src}')` }}
+                />
+              );
+            })}
+          </div>
           <div 
             className="about-bg-slide bg-cassette" 
             ref={(el) => { if (bgSlidesRef.current) bgSlidesRef.current.cassette = el; }}
@@ -1111,7 +1129,21 @@ export default function AboutUsExperience({
         </section>
 
         {/* ================= CHAPTER 04: "YOUR MUSIC. YOUR MOMENTS." ================= */}
-        <section className="about-ch4-container" ref={ch4Ref} style={{ display: 'none' }}>
+        <section
+          className="about-ch4-container"
+          ref={ch4Ref}
+          style={{ display: 'none', cursor: 'pointer' }}
+          onClick={(e) => {
+            if (e.target.closest('button, a, input')) return;
+            if (activeForestPanel !== null) {
+              setActiveForestPanel(null);
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            const relX = Math.max(0, Math.min(0.9999, (e.clientX - rect.left) / (rect.width || 1)));
+            setActiveForestPanel(Math.floor(relX * 4));
+          }}
+        >
           <div className="about-ch4-heading-wrap">
             <span className="about-meta-label">MADE FOR YOUR LISTENING</span>
             <h2 className="about-ch4-title about-editorial-serif">

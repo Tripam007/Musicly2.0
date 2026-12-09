@@ -345,6 +345,39 @@
   filter: brightness(0.96) sepia(0.14) saturate(118%) contrast(106%);
 }
 
+.about-bg-slide.about-four-seasons {
+  display: flex;
+  flex-direction: row;
+  background: #0a0c10;
+  filter: brightness(0.92) saturate(112%) contrast(104%);
+}
+
+.about-season-panel {
+  position: relative;
+  flex: 1 1 25%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition:
+    flex 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.65s ease,
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: flex, opacity, transform;
+}
+
+.about-season-panel.is-expanded {
+  flex: 1 1 100%;
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+.about-season-panel.is-collapsed {
+  flex: 0 0 0%;
+  opacity: 0;
+  overflow: hidden;
+}
+
 .about-bg-slide.bg-cassette {
   background-position: center 52%;
   filter: brightness(1.02) sepia(0.14) saturate(128%) contrast(108%);
