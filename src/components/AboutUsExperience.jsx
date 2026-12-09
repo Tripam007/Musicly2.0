@@ -18,6 +18,7 @@ import {
 import { TRACKS } from '../data/tracks';
 import { playCatSound } from '../utils/audioSynth';
 import { FallingLeaves } from 'falling-leaves/react';
+import SkullRevealOverlay from './SkullRevealOverlay';
 import '../styles/aboutUs.css';
 
 // SVG Icons for Social Links
@@ -340,6 +341,10 @@ export default function AboutUsExperience({
   // Handle keyboard navigation and escape key
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Escape') {
+      if (activeForestPanel !== null) {
+        setActiveForestPanel(null);
+        return;
+      }
       onBack?.();
       return;
     }
@@ -363,7 +368,7 @@ export default function AboutUsExperience({
         container.scrollTop = container.scrollHeight;
       }
     }
-  }, [onBack, pauseAutoScroll]);
+  }, [onBack, pauseAutoScroll, activeForestPanel]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -1316,6 +1321,13 @@ export default function AboutUsExperience({
           </div>
         </section>
       </div>
+
+      {activeForestPanel !== null && (
+        <SkullRevealOverlay
+          panelIndex={activeForestPanel}
+          onClose={() => setActiveForestPanel(null)}
+        />
+      )}
     </div>
   );
 }

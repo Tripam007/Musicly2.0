@@ -378,6 +378,120 @@
   overflow: hidden;
 }
 
+/* ==========================================================================
+   8. SKULL REVEAL SCROLL OVERLAY (Triggered on clicking any of the 4 themes)
+   ========================================================================== */
+.about-skull-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: #000000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  pointer-events: auto !important;
+  animation: aboutSkullFadeIn 0.35s ease-out;
+}
+
+.about-skull-overlay::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@keyframes aboutSkullFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.about-skull-scroll-track {
+  position: relative;
+  width: 100%;
+  height: 260vh;
+}
+
+.about-skull-sticky-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+  overflow: hidden;
+}
+
+.about-skull-theme-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.24;
+  filter: blur(8px) brightness(0.6) saturate(115%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.about-skull-video {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 100vh;
+  width: auto;
+  height: 100vh;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  pointer-events: none;
+}
+
+.about-skull-close-btn {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.about-skull-close-btn:hover {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.about-skull-scroll-hint {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
 .about-bg-slide.bg-cassette {
   background-position: center 52%;
   filter: brightness(1.02) sepia(0.14) saturate(128%) contrast(108%);
