@@ -22488,7 +22488,10 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     display: flex !important;
     grid-column: 2;
     flex-direction: column;
-    width: 100%;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin-left: 0 !important;
     gap: 10px;
   }
 }
@@ -22507,6 +22510,7 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     padding: 10px;
     overflow-y: auto;
     overflow-x: hidden;
+    box-sizing: border-box;
   }
   .ref-sidebar-dock {
     flex-direction: row;
@@ -22515,11 +22519,12 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     min-height: 50px;
     padding: 6px 10px;
     border-radius: 18px;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: 8px;
     overflow-x: auto;
     scrollbar-width: none;
     flex-shrink: 0;
+    box-sizing: border-box;
   }
   .ref-sidebar-dock::-webkit-scrollbar {
     display: none;
@@ -22534,9 +22539,9 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   }
   .ref-center-stage {
     flex: 0 0 auto;
-    min-height: 230px;
-    height: 38dvh;
-    max-height: 340px;
+    min-height: 220px;
+    height: 36dvh;
+    max-height: 320px;
     width: 100%;
   }
   .ref-main-photo-frame {
@@ -22546,22 +22551,33 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   .ref-next-pill-btn {
     padding: 5px 10px;
     font-size: 11px;
-    max-width: 120px;
+    max-width: 115px;
   }
   .ref-bottom-brand-overlay {
-    transform: scale(0.78);
+    transform: scale(0.76);
     transform-origin: bottom right;
   }
   .ref-photo-bottom-left {
-    max-width: 56%;
+    max-width: 55%;
   }
   .ref-right-column {
     display: flex !important;
     flex-direction: column;
-    width: 100%;
-    gap: 10px;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin-left: 0 !important;
+    gap: 12px;
     flex-shrink: 0;
-    padding-bottom: 6px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+  }
+  .ref-right-column > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .ref-genre-tags-row {
+    justify-content: center;
   }
   .vibe-dock-popped {
     max-width: calc(100vw - 24px);
