@@ -4463,12 +4463,14 @@ export default function App() {
         />
       )}
 
-      {/* 🎧 Bluetooth / AirPods 5-Second Connection Overlay (kept outside Suspense & above all scenes) */}
-      <BluetoothAirpodsOverlay
-        bluetoothDevice={bluetoothDevice}
-        isPlaying={isPlaying}
-        onRequestBattery={requestBluetoothBattery}
-      />
+      {/* 🎧 Bluetooth / AirPods 5-Second Connection Overlay (hidden during intro animation) */}
+      {!showCinematicIntro && (
+        <BluetoothAirpodsOverlay
+          bluetoothDevice={bluetoothDevice}
+          isPlaying={isPlaying}
+          onRequestBattery={requestBluetoothBattery}
+        />
+      )}
     </main>
   );
 }
