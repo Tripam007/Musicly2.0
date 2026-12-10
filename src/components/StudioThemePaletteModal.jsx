@@ -7,7 +7,8 @@ import {
   CheckCheck, 
   ChevronRight,
   RefreshCw,
-  Pipette
+  Pipette,
+  Image as ImageIcon
 } from 'lucide-react';
 import { STUDIO_THEMES } from '../data/studioThemes';
 
@@ -28,7 +29,9 @@ export default function StudioThemePaletteModal({
   autoTheme = null,
   isAutoTheme = false,
   onToggleAutoTheme = () => {},
-  onSelectCustomHex = () => {}
+  onSelectCustomHex = () => {},
+  isAutoCycleBg = false,
+  onToggleAutoCycleBg = () => {}
 }) {
   const [copiedHex, setCopiedHex] = useState(null);
   const [hoveredSwatchIndex, setHoveredSwatchIndex] = useState(null);
@@ -207,6 +210,29 @@ export default function StudioThemePaletteModal({
                 <span className="palette-sub-vibe">{currentTheme.subtitle}</span>
               </div>
             </div>
+
+            {/* Auto-Change Minimal Scene Wallpaper by Song Vibe */}
+            <button
+              type="button"
+              className={`palette-auto-vibe-bg-card ${isAutoCycleBg ? 'is-enabled' : ''}`}
+              onClick={() => onToggleAutoCycleBg(!isAutoCycleBg)}
+              role="switch"
+              aria-checked={isAutoCycleBg}
+              title="Automatically change Minimal Studio background wallpaper based on the current song's vibe"
+            >
+              <div className="palette-auto-vibe-bg-left">
+                <div className="palette-auto-vibe-bg-icon">
+                  <ImageIcon size={16} />
+                </div>
+                <div className="palette-auto-vibe-bg-text">
+                  <span className="palette-auto-vibe-bg-title">Auto Vibe Wallpaper</span>
+                  <span className="palette-auto-vibe-bg-sub">Match scene background to song vibe</span>
+                </div>
+              </div>
+              <span className={`palette-auto-vibe-switch ${isAutoCycleBg ? 'is-on' : ''}`}>
+                <span className="palette-auto-vibe-knob" />
+              </span>
+            </button>
           </div>
 
           {/* =================================================================
