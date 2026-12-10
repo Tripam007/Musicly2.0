@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   ChevronRight,
   GripVertical,
-  Clock
+  Clock,
+  Pencil
 } from 'lucide-react';
 import { playPeacefulLikeSound, playClickSound } from '../utils/audioSynth';
 import { 
@@ -136,6 +137,8 @@ export default function PlaylistDrawer({
   const [mainSource, setMainSource] = useState('musicly'); // 'musicly' | 'user' | 'favorites'
   const [viewMode, setViewMode] = useState('single'); // 'playlists' | 'single'
   const [drilldownPlaylistId, setDrilldownPlaylistId] = useState(null);
+  const [isRenamingDrilldown, setIsRenamingDrilldown] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
   const [userPersonalSongIds, setUserPersonalSongIds] = useState(() => getLocalUserPersonalSongIds(user));
   const [isAddSongsToPlaylistOpen, setIsAddSongsToPlaylistOpen] = useState(false);
   const [addSongSearchQuery, setAddSongSearchQuery] = useState('');
@@ -1139,7 +1142,77 @@ export default function PlaylistDrawer({
                     <div className="drawer-playlist-badge">
                       {activeDrilldownPlaylist.isCustom ? "MINE PLAYLIST" : "OFFICIAL MUSICLY PLAYLIST"}
                     </div>
-                    <h3 className="drawer-drilldown-title">{activeDrilldownPlaylist.title}</h3>
+                    {isRenamingDrilldown && canEditDrilldown ? (
+                      <form
+                        className="drawer-rename-form"
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const trimmed = renameDraft.trim();
+                          if (!trimmed || trimmed === activeDrilldownPlaylist.title) {
+                            setIsRenamingDrilldown(false);
+                            return;
+                          }
+                          if (activeDrilldownPlaylist.isCustom) {
+                            const updated = userPlaylists.map(p =>
+                              p.id === activeDrilldownPlaylist.id ? { ...p, title: trimmed } : p
+                            );
+                            setUserPlaylists(updated);
+                            saveUserPlaylists(updated, user);
+                          } else if (isAdmin && onUpdatePublicPlaylist) {
+                            await onUpdatePublicPlaylist(activeDrilldownPlaylist.id, { title: trimmed });
+                          }
+                          setIsRenamingDrilldown(false);
+                          playClickSound('light');
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="drawer-rename-input"
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.stopPropagation();
+                              setIsRenamingDrilldown(false);
+                            }
+                          }}
+                          autoFocus
+                          maxLength={60}
+                          aria-label="Rename playlist"
+                        />
+                        <button type="submit" className="drawer-rename-action-btn save" title="Save name" aria-label="Save name">
+                          <Check size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="drawer-rename-action-btn cancel"
+                          onClick={() => setIsRenamingDrilldown(false)}
+                          title="Cancel rename"
+                          aria-label="Cancel rename"
+                        >
+                          <X size={13} />
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="drawer-drilldown-title-row">
+                        <h3 className="drawer-drilldown-title">{activeDrilldownPlaylist.title}</h3>
+                        {canEditDrilldown && (
+                          <button
+                            type="button"
+                            className="drawer-rename-pencil-btn"
+                            onClick={() => {
+                              setRenameDraft(activeDrilldownPlaylist.title || '');
+                              setIsRenamingDrilldown(true);
+                              playClickSound('light');
+                            }}
+                            title="Rename playlist"
+                            aria-label="Rename playlist"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <span className="drawer-drilldown-meta">
                       {activeDrilldownPlaylist.tracks?.length || 0} songs • {activeDrilldownPlaylist.isCustom ? "Accessible and seen only by you" : "Curated by Musicly"}
                     </span>
