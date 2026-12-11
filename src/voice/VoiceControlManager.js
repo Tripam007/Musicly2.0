@@ -54,6 +54,7 @@ export class VoiceControlManager {
       cooldownMs: this.config.wakeCooldownMs,
       lang: this.config.language,
       onWakeWord: (payload) => this._onWakeWordTriggered(payload),
+      onError: (errCode, errMsg) => this._onWakeWordError(errCode, errMsg),
     });
 
     this.responseManager = new VoiceResponseManager({
@@ -265,13 +266,23 @@ export class VoiceControlManager {
   }
 
   // --- Start / Stop / Command Listening Lifecycle ---
-  async start() {
+  async start(options = {}) {
+    const isAutoResume = !!options.isAutoResume;
+    this._startedViaAutoResume = isAutoResume;
     try {
+      if (!isAutoResume && !this.permissionGranted && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
+
       this.isVoiceControlActive = true;
       try {
         localStorage.setItem('musicly_voice_enabled', 'true');
       } catch {}
-      this.wakeWordManager.start();
+      const started = this.wakeWordManager.start();
+      if (!started) {
+        return false;
+      }
       this.permissionGranted = true;
       this._resetInactivityTimer();
       this._setState(VOICE_STATES.LISTENING_FOR_WAKE_WORD);
@@ -280,6 +291,9 @@ export class VoiceControlManager {
       console.warn('[VoiceControlManager] Mic start error:', err);
       this.permissionGranted = false;
       this.isVoiceControlActive = false;
+      try {
+        localStorage.setItem('musicly_voice_enabled', 'false');
+      } catch {}
       this._clearInactivityTimer();
       this._setState(VOICE_STATES.ERROR, {
         lastResponse: 'Microphone access is required for Hey Musicly.',
@@ -383,6 +397,24 @@ export class VoiceControlManager {
     if (this.inactivityTimeoutId) {
       clearTimeout(this.inactivityTimeoutId);
       this.inactivityTimeoutId = null;
+    }
+  }
+
+  _onWakeWordError(errCode, errMsg) {
+    console.warn('[VoiceControlManager] WakeWord error:', errCode, errMsg);
+    this.permissionGranted = errCode !== 'not-allowed' && errCode !== 'service-not-allowed';
+    this.isVoiceControlActive = false;
+    this._clearCommandTimeout();
+    this._clearInactivityTimer();
+    try {
+      localStorage.setItem('musicly_voice_enabled', 'false');
+    } catch {}
+    if (this._startedViaAutoResume && (errCode === 'not-allowed' || errCode === 'service-not-allowed')) {
+      this._setState(VOICE_STATES.IDLE, { lastResponse: '' });
+    } else {
+      this._setState(VOICE_STATES.ERROR, {
+        lastResponse: errMsg || 'Voice recognition is unavailable.',
+      });
     }
   }
 

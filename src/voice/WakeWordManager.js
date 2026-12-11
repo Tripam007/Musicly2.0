@@ -39,6 +39,7 @@ export class WakeWordManager {
     ];
     this.cooldownMs = options.cooldownMs || 800;
     this.onWakeWordCallback = options.onWakeWord || null;
+    this.onErrorCallback = options.onError || null;
 
     this.lastDetectedTime = 0;
     this.isLocked = false;
@@ -169,16 +170,23 @@ export class WakeWordManager {
     this._clearRestart();
     if (!this.isListeningActive || this.isLocked) return;
 
+    const backoffDelay = this.consecutiveErrors > 0
+      ? Math.min(10000, Math.max(delayMs, 400 * Math.pow(2, Math.min(this.consecutiveErrors - 1, 4))))
+      : delayMs;
+
     this.restartTimeoutId = setTimeout(() => {
-      if (this.isListeningActive && !this.isLocked && this.consecutiveErrors < 5) {
+      if (this.isListeningActive && !this.isLocked) {
         try {
           if (!this.recognition) this._initEngine();
-          this.recognition?.start();
+          if (this.recognition && !this.isEngineRunning) {
+            this.recognition.start();
+          }
         } catch {
-          // Ignore if already active
+          // Retry if recognition is still transitioning
+          this._scheduleRestart(500);
         }
       }
-    }, delayMs);
+    }, backoffDelay);
   }
 
   /**
@@ -279,12 +287,17 @@ export class WakeWordManager {
         this.consecutiveErrors++;
         console.warn('[WakeWordManager] Local phrase spotter event:', e.error);
 
-        // If permission explicitly denied by user, stop looping
+        // If permission explicitly denied by user, stop looping and notify coordinator
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           this.isListeningActive = false;
           this._clearRestart();
+          if (typeof this.onErrorCallback === 'function') {
+            try {
+              this.onErrorCallback(e.error, 'Microphone permission denied for voice control.');
+            } catch {}
+          }
         } else {
-          // For audio-capture busy or network hiccups: retry after 600ms
+          // For audio-capture busy or network hiccups: retry with backoff
           this._scheduleRestart(600);
         }
       };
@@ -305,6 +318,8 @@ export class WakeWordManager {
    * Start listening for "Hey Musicly"
    */
   start() {
+    this.mode = 'WAKE';
+    this.onCommandCallback = null;
     this.isListeningActive = true;
     this.isLocked = false;
     this.consecutiveErrors = 0;
@@ -314,7 +329,16 @@ export class WakeWordManager {
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition && !this.isEngineRunning) {
+    if (!this.recognition) {
+      this.isListeningActive = false;
+      if (typeof this.onErrorCallback === 'function') {
+        try {
+          this.onErrorCallback('not-supported', 'Speech recognition is not supported in this browser.');
+        } catch {}
+      }
+      return false;
+    }
+    if (!this.isEngineRunning) {
       try {
         this.recognition.start();
       } catch {
@@ -332,6 +356,8 @@ export class WakeWordManager {
     this.isListeningActive = false;
     this.isEngineRunning = false;
     this.isLocked = false;
+    this.mode = 'WAKE';
+    this.onCommandCallback = null;
     this.consecutiveErrors = 0;
     this.rollingBuffer = [];
     this._clearRestart();

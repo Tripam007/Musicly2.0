@@ -3094,7 +3094,7 @@ export default function App() {
 
     // Auto-resume wake-word listening if user previously enabled voice control
     if (voiceManager.isVoiceControlActive && voiceManager.state === 'IDLE') {
-      voiceManager.start();
+      voiceManager.start({ isAutoResume: true });
     }
 
   }, [voiceManager]);
