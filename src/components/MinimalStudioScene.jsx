@@ -45,6 +45,7 @@ import StudioNotificationsDropdown from './StudioNotificationsDropdown';
 import { STUDIO_THEMES, getSavedStudioTheme, saveStudioTheme, getIsAutoThemeEnabled, setIsAutoThemeEnabled } from '../data/studioThemes';
 import { LANGUAGES, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, isTrackInLanguages } from '../data/tracks';
 import { extractThemeFromImage, generateThemeFromHex } from '../utils/themeExtractor';
+import { pickVibeMatchedStudioBackground } from '../utils/vibeWallpaperMatcher';
 import {
   ANONYMOUS_AVATARS,
   ANON_AVATAR_STORAGE_KEY,
@@ -1088,7 +1089,7 @@ export default function MinimalStudioScene({
     };
   }, [currentTrack, allTracks]);
 
-  // Auto-switch Minimal Studio background wallpaper to match current song's genre/vibe when enabled
+  // Auto-switch Minimal Studio background wallpaper to match current song's real vibe when enabled
   const lastVibeBgTrackIdRef = useRef(null);
   useEffect(() => {
     if (!isAutoCycleBg || !activeTrack?.id) return;
@@ -1097,34 +1098,8 @@ export default function MinimalStudioScene({
     if (lastVibeBgTrackIdRef.current === activeTrack.id) return;
     lastVibeBgTrackIdRef.current = activeTrack.id;
 
-    const genreText = [
-      activeTrack.genre,
-      ...(Array.isArray(activeTrack.genres) ? activeTrack.genres : []),
-      activeTrack.title
-    ].join(' ').toLowerCase();
-
-    const vibeKeywords = [];
-    if (/retro|classic|ghazal|vintage|old/.test(genreText)) vibeKeywords.push('retro', 'cassette', 'vintage', 'classic', 'vinyl', 'warm', 'room', 'car');
-    if (/lo-fi|lofi|study|chill|sleep/.test(genreText)) vibeKeywords.push('lofi', 'cozy', 'rain', 'night', 'room', 'study', 'window', 'desk', 'chill', 'sleep', 'mist');
-    if (/indie|peace|acoustic|country/.test(genreText)) vibeKeywords.push('forest', 'pine', 'nature', 'autumn', 'sunset', 'mist', 'mountain', 'piano', 'lake', 'peace');
-    if (/synth|electronic|cyber|wave/.test(genreText)) vibeKeywords.push('synth', 'neon', 'night', 'city', 'space', 'cyber', 'after');
-
-    const currentUrl = activeVisualUrl;
-    const matches = list
-      .map((item, idx) => ({ item, idx, url: typeof item === 'string' ? item : (item?.url || '') }))
-      .filter(({ item, url }) => {
-        if (!url || url === currentUrl) return false;
-        if (vibeKeywords.length === 0) return true;
-        const haystack = `${typeof item === 'string' ? item : `${item?.title || ''} ${item?.vibe || ''} ${item?.genre || ''} ${url}`}`.toLowerCase();
-        return vibeKeywords.some(kw => haystack.includes(kw));
-      });
-
-    const pool = matches.length > 0
-      ? matches
-      : list.map((item, idx) => ({ item, idx, url: typeof item === 'string' ? item : (item?.url || '') })).filter(x => x.url && x.url !== currentUrl);
-
-    if (pool.length === 0) return;
-    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const picked = pickVibeMatchedStudioBackground(activeTrack, list, activeVisualUrl);
+    if (!picked?.url) return;
     setActiveVisualUrl(picked.url);
     updateMediaPhotoIndex(picked.idx, picked.url);
   }, [isAutoCycleBg, activeTrack?.id, activeTrack?.genre, activeVisualUrl, updateMediaPhotoIndex]);
