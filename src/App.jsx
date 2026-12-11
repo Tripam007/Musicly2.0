@@ -1433,7 +1433,7 @@ export default function App() {
         if (event.duration && !isNaN(event.duration) && event.duration > 0) {
           setDuration(Math.round(event.duration));
         }
-      } else if (event.type === 'ENDED') {
+      } else if (event.type === 'ENDED' || event.type === 'CROSSFADE_NEXT') {
         handleNextTrackAutoRef.current?.();
       }
     });

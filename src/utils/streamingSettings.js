@@ -24,9 +24,31 @@ export const DATA_USAGE_OPTIONS = [
   }
 ];
 
+export const CROSSFADE_OPTIONS = [
+  {
+    id: 'blend2s',
+    enabled: true,
+    name: '2s Seamless Blend',
+    badge: 'Spotify Style • Zero Gap',
+    tag: '2s Merge',
+    desc: 'Fades out the last 2 seconds of the current song while smoothly fading in the next track so playback never feels empty.',
+    benefit: 'Continuous, gap-free transitions between songs'
+  },
+  {
+    id: 'normal',
+    enabled: false,
+    name: 'Normal Playback',
+    badge: 'Standard • No Merge',
+    tag: 'Default',
+    desc: 'Plays each song completely until the very end before starting the next track with no overlap or crossfade.',
+    benefit: 'Preserves full song intros and outros as recorded'
+  }
+];
+
 const DEFAULT_SETTINGS = {
   dataUsage: 'low', // Default to 'low' for instant, stutter-free audio streaming
-  autoRecovery: true
+  autoRecovery: true,
+  crossfadeEnabled: false
 };
 
 let cachedSettings = null;

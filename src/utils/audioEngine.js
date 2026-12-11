@@ -7,10 +7,14 @@
 import { ytEngine, extractYouTubeId } from './youtubePlayer';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './originalTrackResolver';
 import { audioEqualizer } from './audioEqualizer';
+import { getStreamingSettings, subscribeStreamingSettings } from './streamingSettings';
 
 class AudioEngine {
   constructor() {
     this.audio = null;
+    this.fadingOutAudio = null;
+    this.fadeOutRaf = null;
+    this.fadeInRaf = null;
     this.currentTrack = null;
     this.isPlaying = false;
     this.currentTime = 0;
@@ -20,6 +24,14 @@ class AudioEngine {
     this.isSeeking = false;
     this.listeners = new Set();
     this.isInitialized = false;
+
+    // Crossfade (2s Spotify-style blend) state
+    this.crossfadeEnabled = Boolean(getStreamingSettings()?.crossfadeEnabled);
+    this.crossfadeTriggeredTrackId = null;
+    this.pendingCrossfadeIn = false;
+    subscribeStreamingSettings((s) => {
+      this.crossfadeEnabled = Boolean(s?.crossfadeEnabled);
+    });
 
     // Track loading & retry state
     this.activeLoadPromise = null;
@@ -132,6 +144,7 @@ class AudioEngine {
         const time = this.audio.currentTime || 0;
         this.currentTime = time;
         this.notifyTime(time);
+        this.checkCrossfadeTrigger(time, this.audio.duration || this.duration);
       }
     });
 
@@ -204,6 +217,7 @@ class AudioEngine {
         if (this.playbackMode === 'youtube' && !this.isSeeking) {
           this.currentTime = time;
           this.notifyTime(time);
+          this.checkCrossfadeTrigger(time, this.duration);
         }
       },
       onDurationChange: (dur) => {
@@ -338,9 +352,119 @@ class AudioEngine {
     return { mode: 'none', url: resolvedUrl, ytId };
   }
 
+  stopCrossfadeAnimations() {
+    if (this.fadeOutRaf) {
+      cancelAnimationFrame(this.fadeOutRaf);
+      this.fadeOutRaf = null;
+    }
+    if (this.fadeInRaf) {
+      cancelAnimationFrame(this.fadeInRaf);
+      this.fadeInRaf = null;
+    }
+    if (this.fadingOutAudio) {
+      try {
+        this.fadingOutAudio.pause();
+        this.fadingOutAudio.removeAttribute('src');
+      } catch {}
+      this.fadingOutAudio = null;
+    }
+  }
+
+  checkCrossfadeTrigger(time, duration) {
+    if (!this.crossfadeEnabled || !this.isPlaying || this.isSeeking) return;
+    if (!duration || isNaN(duration) || duration <= 6) return;
+    const trackId = this.currentTrack?.id;
+    if (!trackId || this.crossfadeTriggeredTrackId === trackId) return;
+
+    const remaining = duration - time;
+    if (this.playbackMode === 'native') {
+      if (remaining > 0.05 && remaining <= 2.05) {
+        this.crossfadeTriggeredTrackId = trackId;
+        this.pendingCrossfadeIn = true;
+        this.emit({ type: 'CROSSFADE_NEXT' });
+      }
+    } else if (this.playbackMode === 'youtube') {
+      if (remaining > 0 && remaining <= 2.0) {
+        const ratio = Math.max(0.05, Math.min(1, remaining / 2.0));
+        ytEngine.setVolume(this.volume * ratio);
+      }
+      if (remaining > 0 && remaining <= 0.4) {
+        this.crossfadeTriggeredTrackId = trackId;
+        this.pendingCrossfadeIn = true;
+        this.emit({ type: 'CROSSFADE_NEXT' });
+      }
+    }
+  }
+
+  startDeckFadeOut(outgoingAudio, durationMs = 2000) {
+    if (!outgoingAudio) return;
+    if (this.fadeOutRaf) cancelAnimationFrame(this.fadeOutRaf);
+    this.fadingOutAudio = outgoingAudio;
+    const startVol = Math.max(0, Math.min(1, outgoingAudio.volume ?? this.volume));
+    const startTs = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTs;
+      const t = Math.min(1, elapsed / durationMs);
+      if (this.fadingOutAudio === outgoingAudio) {
+        try {
+          outgoingAudio.volume = Math.max(0, startVol * (1 - t));
+        } catch {}
+        if (t < 1 && !outgoingAudio.paused) {
+          this.fadeOutRaf = requestAnimationFrame(step);
+        } else {
+          try {
+            outgoingAudio.pause();
+            outgoingAudio.removeAttribute('src');
+          } catch {}
+          if (this.fadingOutAudio === outgoingAudio) this.fadingOutAudio = null;
+          this.fadeOutRaf = null;
+        }
+      }
+    };
+    this.fadeOutRaf = requestAnimationFrame(step);
+  }
+
+  startIncomingFadeIn(durationMs = 2000, mode = 'native') {
+    if (this.fadeInRaf) cancelAnimationFrame(this.fadeInRaf);
+    const startTs = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - startTs) / durationMs);
+      const targetVol = this.volume * t;
+      if (mode === 'native' && this.audio && this.playbackMode === 'native') {
+        try {
+          this.audio.volume = targetVol;
+        } catch {}
+      } else if (mode === 'youtube' && this.playbackMode === 'youtube') {
+        ytEngine.setVolume(targetVol);
+      }
+      if (t < 1 && this.isPlaying) {
+        this.fadeInRaf = requestAnimationFrame(step);
+      } else {
+        this.fadeInRaf = null;
+      }
+    };
+    this.fadeInRaf = requestAnimationFrame(step);
+  }
+
   // Load and play a specific track
   async playTrack(track, startTime = 0) {
     if (!track) return;
+    const shouldCrossfade = Boolean(this.pendingCrossfadeIn && this.crossfadeEnabled);
+    this.pendingCrossfadeIn = false;
+    this.crossfadeTriggeredTrackId = null;
+
+    if (!shouldCrossfade) {
+      this.stopCrossfadeAnimations();
+    } else if (this.playbackMode === 'native' && this.audio && !this.audio.paused) {
+      // Hand off current audio element to fade-out deck and spin up fresh primary element
+      const outgoing = this.audio;
+      this.audio = null;
+      this.lastSrc = '';
+      this.initNativeAudio();
+      this.startDeckFadeOut(outgoing, 2000);
+    }
+
     this.currentTrack = track;
 
     const route = this.resolvePlaybackRoute(track);
@@ -349,21 +473,24 @@ class AudioEngine {
 
     if (route.mode === 'youtube' && route.ytId) {
       this.playbackMode = 'youtube';
-      // Stop native audio cleanly
-      if (this.audio) {
+      // Stop native audio cleanly (unless it's fading out during a crossfade)
+      if (!shouldCrossfade && this.audio) {
         this.audio.pause();
         if (this.audio.src) this.audio.removeAttribute('src');
       }
       this.isPlaying = true;
       this.startMediaSessionKeepalive();
       this.notifyState();
-      await ytEngine.playVideo(route.ytId, startTime, this.volume);
+      const startVol = shouldCrossfade ? 0.05 : this.volume;
+      await ytEngine.playVideo(route.ytId, startTime, startVol);
+      if (shouldCrossfade) this.startIncomingFadeIn(1500, 'youtube');
     } else if (route.mode === 'native' && route.url) {
       this.playbackMode = 'native';
       this.stopMediaSessionKeepalive();
       // Stop YouTube cleanly
       ytEngine.stop();
-      await this.playNativeUrl(route.url, startTime);
+      await this.playNativeUrl(route.url, startTime, shouldCrossfade);
+      if (shouldCrossfade) this.startIncomingFadeIn(2000, 'native');
     } else {
       // Stream upgrade attempt (fallback resolution without synthetic chord fallback)
       const upgraded = await resolveTrackAudioStreamAsync(track);
@@ -386,7 +513,7 @@ class AudioEngine {
     }
   }
 
-  async playNativeUrl(url, startTime = 0) {
+  async playNativeUrl(url, startTime = 0, startMutedForCrossfade = false) {
     if (!this.audio) this.initNativeAudio();
     const audio = this.audio;
 
@@ -401,7 +528,7 @@ class AudioEngine {
     // Explicitly enforce playback rates
     audio.playbackRate = 1.0;
     audio.defaultPlaybackRate = 1.0;
-    audio.volume = this.volume;
+    audio.volume = startMutedForCrossfade ? 0 : this.volume;
     audio.muted = false;
 
     // Wait for enough data to play smoothly before calling play()
@@ -520,6 +647,7 @@ class AudioEngine {
     const clamped = Math.max(0, Math.min(this.duration || Infinity, targetTime));
     this.currentTime = clamped;
     this.isSeeking = true;
+    this.crossfadeTriggeredTrackId = null;
 
     if (this.playbackMode === 'youtube') {
       ytEngine.seek(clamped);

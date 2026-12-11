@@ -30,7 +30,8 @@ import {
   getStreamingSettings,
   updateStreamingSettings,
   subscribeStreamingSettings,
-  DATA_USAGE_OPTIONS
+  DATA_USAGE_OPTIONS,
+  CROSSFADE_OPTIONS
 } from '../utils/streamingSettings';
 import { playTactileClickSound } from '../utils/audioSynth';
 import audioEngine from '../utils/audioEngine';
@@ -138,6 +139,11 @@ export default function AudioSettingsModal({
   // Handlers for Streaming & Data Usage
   const handleDataUsageChange = (modeId) => {
     updateStreamingSettings({ dataUsage: modeId });
+    playTactileClickSound('accent', { ...tactileState, enabled: true });
+  };
+
+  const handleCrossfadeChange = (enabled) => {
+    updateStreamingSettings({ crossfadeEnabled: enabled });
     playTactileClickSound('accent', { ...tactileState, enabled: true });
   };
 
@@ -399,6 +405,44 @@ export default function AudioSettingsModal({
 
                       <div className="streaming-card-footer">
                         <ShieldCheck size={14} className="streaming-benefit-icon" />
+                        <span>{opt.benefit}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Song Transition / Crossfade (2s Blend vs Normal) */}
+              <div className="streaming-modes-grid" style={{ marginTop: 14 }}>
+                {CROSSFADE_OPTIONS.map((opt) => {
+                  const isSelected = Boolean(streamingState.crossfadeEnabled) === opt.enabled;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`streaming-mode-card ${isSelected ? 'active' : ''} ${opt.enabled ? 'mode-low' : 'mode-high'}`}
+                      onClick={() => handleCrossfadeChange(opt.enabled)}
+                    >
+                      <div className="streaming-card-top">
+                        <div className="streaming-mode-badges">
+                          <span className={`streaming-badge ${opt.enabled ? 'badge-recommended' : 'badge-standard'}`}>
+                            {opt.tag}
+                          </span>
+                          <span className="streaming-subbadge">{opt.badge}</span>
+                        </div>
+
+                        <div className="streaming-radio-circle">
+                          {isSelected && <span className="streaming-radio-inner" />}
+                        </div>
+                      </div>
+
+                      <div className="streaming-card-main">
+                        <h4 className="streaming-mode-title">{opt.name}</h4>
+                        <p className="streaming-mode-desc">{opt.desc}</p>
+                      </div>
+
+                      <div className="streaming-card-footer">
+                        <Sparkles size={14} className="streaming-benefit-icon" />
                         <span>{opt.benefit}</span>
                       </div>
                     </button>
