@@ -65,35 +65,7 @@ export class VoiceCommandClient {
       };
     }
 
-    if (!this.transcribeCallable) {
-      this._initCallables();
-    }
-
-    // 1. Try Firebase Callable Function
-    if (this.transcribeCallable) {
-      try {
-        const response = await this.transcribeCallable({
-          audioBase64,
-          mimeType,
-          languagePreference,
-          provider
-        });
-
-        const data = response.data || {};
-        return {
-          success: true,
-          transcript: data.transcript || '',
-          confidence: data.confidence !== undefined ? data.confidence : 0.85,
-          detectedLanguage: data.detectedLanguage || languagePreference,
-          alternatives: data.alternatives || [],
-          providerUsed: data.providerUsed || provider
-        };
-      } catch (err) {
-        console.warn('[VoiceCommandClient] Transcribe callable note:', err?.message || err);
-      }
-    }
-
-    // 2. Client-side fallback if ElevenLabs Scribe selected and client API key is available
+    // 1. Direct ElevenLabs Scribe STT first when client API key is already configured (instant, zero cold-start)
     const clientApiKey = getCustomElevenLabsApiKey() || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ELEVENLABS_API_KEY);
     if (provider === 'elevenlabs_scribe' && clientApiKey) {
       try {
@@ -126,8 +98,36 @@ export class VoiceCommandClient {
             providerUsed: 'elevenlabs_scribe'
           };
         }
-      } catch (fallbackErr) {
-        console.warn('[VoiceCommandClient] Direct Scribe STT note:', fallbackErr);
+      } catch (directErr) {
+        console.warn('[VoiceCommandClient] Direct Scribe STT note:', directErr);
+      }
+    }
+
+    // 2. Firebase Callable Function (server-side ELEVENLABS_API_KEY / Google Cloud STT)
+    if (!this.transcribeCallable) {
+      this._initCallables();
+    }
+
+    if (this.transcribeCallable) {
+      try {
+        const response = await this.transcribeCallable({
+          audioBase64,
+          mimeType,
+          languagePreference,
+          provider
+        });
+
+        const data = response.data || {};
+        return {
+          success: true,
+          transcript: data.transcript || '',
+          confidence: data.confidence !== undefined ? data.confidence : 0.85,
+          detectedLanguage: data.detectedLanguage || languagePreference,
+          alternatives: data.alternatives || [],
+          providerUsed: data.providerUsed || provider
+        };
+      } catch (err) {
+        console.warn('[VoiceCommandClient] Transcribe callable note:', err?.message || err);
       }
     }
 
@@ -160,38 +160,7 @@ export class VoiceCommandClient {
     const language = opts.language || 'en-US';
     const gender = opts.gender || 'FEMALE';
 
-    // 1. Try Firebase Callable Function first
-    if (!this.voiceCallable) {
-      this._initCallables();
-    }
-
-    if (this.voiceCallable) {
-      try {
-        const response = await this.voiceCallable({
-          text,
-          voiceStyle,
-          voiceId,
-          provider,
-          language,
-          gender
-        });
-
-        const data = response.data || {};
-        if (data.status === 'SUCCESS' && data.audioBase64) {
-          return {
-            success: true,
-            audioBase64: data.audioBase64,
-            mimeType: data.mimeType || 'audio/mpeg',
-            cached: !!data.cached,
-            providerUsed: data.providerUsed || provider
-          };
-        }
-      } catch (err) {
-        console.warn('[VoiceCommandClient] Generate voice response callable note:', err?.message || err);
-      }
-    }
-
-    // 2. Direct browser fallback for ElevenLabs if client API key is configured
+    // 1. Direct ElevenLabs TTS first when client API key is configured (instant, zero cold-start)
     const apiKey = getCustomElevenLabsApiKey() || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ELEVENLABS_API_KEY);
     if (provider === 'elevenlabs' && apiKey) {
       try {
@@ -231,6 +200,37 @@ export class VoiceCommandClient {
         }
       } catch (directErr) {
         console.warn('[VoiceCommandClient] Direct ElevenLabs API note:', directErr);
+      }
+    }
+
+    // 2. Firebase Callable Function (uses server-side ELEVENLABS_API_KEY / Google Cloud TTS)
+    if (!this.voiceCallable) {
+      this._initCallables();
+    }
+
+    if (this.voiceCallable) {
+      try {
+        const response = await this.voiceCallable({
+          text,
+          voiceStyle,
+          voiceId,
+          provider,
+          language,
+          gender
+        });
+
+        const data = response.data || {};
+        if (data.status === 'SUCCESS' && data.audioBase64) {
+          return {
+            success: true,
+            audioBase64: data.audioBase64,
+            mimeType: data.mimeType || 'audio/mpeg',
+            cached: !!data.cached,
+            providerUsed: data.providerUsed || provider
+          };
+        }
+      } catch (err) {
+        console.warn('[VoiceCommandClient] Generate voice response callable note:', err?.message || err);
       }
     }
 

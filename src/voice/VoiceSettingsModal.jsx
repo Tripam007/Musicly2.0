@@ -78,6 +78,9 @@ export const VoiceSettingsModal = ({
   const [isVoiceActive, setIsVoiceActive] = useState(
     voiceManager ? voiceManager.state !== VOICE_STATES.IDLE : false
   );
+  const [analytics, setAnalytics] = useState(() =>
+    voiceManager?.getAnalytics?.() || { totalCommands: 0, successfulCommands: 0, failedCommands: 0, successRate: 0, avgLatencyMs: 0 }
+  );
 
   // Form states for Admin adding a new voice
   const [voiceInputUrl, setVoiceInputUrl] = useState('');
@@ -117,8 +120,14 @@ export const VoiceSettingsModal = ({
     });
 
     setIsVoiceActive(voiceManager?.state !== VOICE_STATES.IDLE);
+    if (voiceManager?.getAnalytics) {
+      setAnalytics(voiceManager.getAnalytics());
+    }
     const unsubscribeVoice = voiceManager?.subscribe((payload) => {
       setIsVoiceActive(payload?.state !== VOICE_STATES.IDLE);
+      if (voiceManager?.getAnalytics) {
+        setAnalytics(voiceManager.getAnalytics());
+      }
     });
 
     const activeId = voiceManager?.config?.voiceId || getSelectedVoiceId();
@@ -138,7 +147,6 @@ export const VoiceSettingsModal = ({
   if (!isOpen || !voiceManager) return null;
 
   const config = voiceManager.config;
-  const analytics = voiceManager.getAnalytics();
 
   const handleToggleVoice = (e) => {
     const enabled = e.target.checked;
@@ -834,9 +842,34 @@ export const VoiceSettingsModal = ({
               <div className="voice-stat-lbl">Successful</div>
             </div>
             <div>
-              <div className="voice-stat-num">{analytics.successRate}%</div>
+              <div className="voice-stat-num">{analytics.failedCommands || 0}</div>
+              <div className="voice-stat-lbl">Failed</div>
+            </div>
+            <div>
+              <div className="voice-stat-num">
+                {analytics.totalCommands > 0 ? `${analytics.successRate}%` : '--'}
+              </div>
               <div className="voice-stat-lbl">Success Rate</div>
             </div>
+            {voiceManager?.resetAnalytics && analytics.totalCommands > 0 && (
+              <button
+                type="button"
+                className="voice-analytics-reset-btn"
+                onClick={() => voiceManager.resetAnalytics()}
+                title="Reset voice metrics"
+                style={{
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  color: 'rgba(255,255,255,0.8)',
+                  borderRadius: '8px',
+                  padding: '4px 10px',
+                  fontSize: '11px',
+                  cursor: 'pointer'
+                }}
+              >
+                Reset
+              </button>
+            )}
           </div>
         )}
 

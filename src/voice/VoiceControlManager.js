@@ -537,8 +537,15 @@ export class VoiceControlManager {
   }
 
   async _recordAndExecuteCommand(wakeTime) {
+    // Pause WakeWordManager recognition so MediaRecorder has exclusive mic access without conflicts
+    if (this.wakeWordManager) {
+      try { this.wakeWordManager.stop(); } catch {}
+    }
+
     const started = await this.recorder.start();
     if (!started) {
+      this._recordTelemetry('mic_capture', false);
+      this._setState(VOICE_STATES.ERROR, { lastResponse: 'Microphone unavailable.' });
       this._returnToWakeWordListening();
       return;
     }
@@ -548,6 +555,7 @@ export class VoiceControlManager {
     const commandRecordedTime = performance.now();
 
     if (!audioBase64 || durationMs < this.config.minSpeechDurationMs) {
+      this._recordTelemetry('no_speech', false);
       this._setState(VOICE_STATES.ERROR, { lastResponse: "Didn't hear a command." });
       if (this.config.enableVoiceResponses) {
         await this.responseManager.speak("Sorry, I didn't hear a command.");
@@ -559,7 +567,7 @@ export class VoiceControlManager {
     // Transition to processing state
     this._setState(VOICE_STATES.PROCESSING_COMMAND);
 
-    // Call Firebase Function for Google Cloud Speech-to-Text or ElevenLabs Scribe STT
+    // Call ElevenLabs Scribe STT (direct or Firebase Callable) or Google Cloud Speech-to-Text
     const sttResult = await this.commandClient.transcribeAudio(
       audioBase64,
       mimeType,
@@ -567,8 +575,10 @@ export class VoiceControlManager {
       this.config.recognitionProvider || 'google'
     );
     const sttCompleteTime = performance.now();
+    const sttMs = Math.round(sttCompleteTime - commandRecordedTime);
 
     if (!sttResult.success || !sttResult.transcript) {
+      this._recordTelemetry('stt_failed', false, sttMs);
       this._setState(VOICE_STATES.ERROR, { lastResponse: "Couldn't understand." });
       if (this.config.enableVoiceResponses) {
         await this.responseManager.speak("I couldn't understand that.");
@@ -583,7 +593,7 @@ export class VoiceControlManager {
       sttResult.confidence,
       wakeTime,
       {
-        sttDurationMs: Math.round(sttCompleteTime - commandRecordedTime),
+        sttDurationMs: sttMs,
         detectedLanguage: sttResult.detectedLanguage,
         alternatives: sttResult.alternatives,
       }
@@ -704,6 +714,7 @@ export class VoiceControlManager {
       await this._executeAction(parsed);
     } catch (err) {
       console.error('[VoiceControlManager] Command execution caught error:', err);
+      this._recordTelemetry(MUSICLY_ACTIONS.UNKNOWN, false);
       this._setState(VOICE_STATES.ERROR, { lastResponse: "Sorry, I couldn't process that." });
       if (this.wasPlayingBeforeCommand) {
         try {
@@ -778,10 +789,11 @@ export class VoiceControlManager {
     this._playChime('confirm');
 
     const result = await this.actionRegistry.execute(parsedAction);
-    this._recordTelemetry(parsedAction.action, result.success);
+    const latency = (this.lastDebugInfo?.latencies?.sttMs || 0) + (this.lastDebugInfo?.latencies?.parseMs || 0);
+    this._recordTelemetry(parsedAction.action, result.success, latency);
 
     const responseText = result.responseText || parsedAction.spokenText || null;
-    this._setState(VOICE_STATES.SUCCESS, { lastResponse: responseText });
+    this._setState(result.success ? VOICE_STATES.SUCCESS : VOICE_STATES.ERROR, { lastResponse: responseText });
 
     if (responseText && this.config.enableVoiceResponses) {
       await this.responseManager.speak(responseText);
@@ -867,7 +879,7 @@ export class VoiceControlManager {
     };
   }
 
-  _recordTelemetry(action, success) {
+  _recordTelemetry(action, success, latencyMs = 0) {
     if (!this.config.enableAnalytics) return;
     this.telemetry.totalCommands++;
     if (success) {
@@ -875,20 +887,45 @@ export class VoiceControlManager {
     } else {
       this.telemetry.failedCommands++;
     }
+    if (latencyMs > 0) {
+      const list = Array.isArray(this.telemetry.latencies) ? this.telemetry.latencies : [];
+      list.push(latencyMs);
+      if (list.length > 50) list.shift();
+      this.telemetry.latencies = list;
+    }
     try {
       localStorage.setItem(this.telemetryKey, JSON.stringify(this.telemetry));
     } catch {}
   }
 
   getAnalytics() {
+    const total = this.telemetry.totalCommands || 0;
+    const successful = this.telemetry.successfulCommands || 0;
+    const failed = this.telemetry.failedCommands || 0;
+    const lats = Array.isArray(this.telemetry.latencies) ? this.telemetry.latencies : [];
+    const avgLatencyMs = lats.length > 0
+      ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length)
+      : 0;
     return {
-      totalCommands: this.telemetry.totalCommands,
-      successfulCommands: this.telemetry.successfulCommands,
-      failedCommands: this.telemetry.failedCommands,
-      successRate: this.telemetry.totalCommands
-        ? Math.round((this.telemetry.successfulCommands / this.telemetry.totalCommands) * 100)
-        : 100,
+      totalCommands: total,
+      successfulCommands: successful,
+      failedCommands: failed,
+      successRate: total > 0 ? Math.round((successful / total) * 100) : 0,
+      avgLatencyMs,
     };
+  }
+
+  resetAnalytics() {
+    this.telemetry = {
+      totalCommands: 0,
+      successfulCommands: 0,
+      failedCommands: 0,
+      latencies: [],
+    };
+    try {
+      localStorage.setItem(this.telemetryKey, JSON.stringify(this.telemetry));
+    } catch {}
+    this._notify();
   }
 
   updateConfig(updates) {

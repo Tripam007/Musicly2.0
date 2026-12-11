@@ -437,10 +437,15 @@ export async function deleteCustomVoice(voiceId) {
  */
 export function getCustomElevenLabsApiKey() {
   try {
-    return localStorage.getItem(ELEVENLABS_KEY_STORAGE) || '';
-  } catch {
-    return '';
-  }
+    const stored = localStorage.getItem(ELEVENLABS_KEY_STORAGE);
+    if (stored && stored.trim()) return stored.trim();
+  } catch {}
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ELEVENLABS_API_KEY) {
+      return String(import.meta.env.VITE_ELEVENLABS_API_KEY).trim();
+    }
+  } catch {}
+  return '';
 }
 
 export function setCustomElevenLabsApiKey(apiKey) {
@@ -462,10 +467,15 @@ const GEMINI_KEY_STORAGE = 'musicly_gemini_api_key';
  */
 export function getCustomGeminiApiKey() {
   try {
-    return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-  } catch {
-    return '';
-  }
+    const stored = localStorage.getItem(GEMINI_KEY_STORAGE);
+    if (stored && stored.trim()) return stored.trim();
+  } catch {}
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) {
+      return String(import.meta.env.VITE_GEMINI_API_KEY).trim();
+    }
+  } catch {}
+  return '';
 }
 
 export function setCustomGeminiApiKey(apiKey) {
