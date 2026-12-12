@@ -26372,15 +26372,28 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 }
 
 /* Admin YouTube Stream Card Interactive Scrub Line */
+.admin-stream-title-row {
+  flex-wrap: wrap;
+}
+
 .admin-stream-scrubber {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
-  width: 100%;
-  max-width: 360px;
+  margin-left: 12px;
+  flex: 1 1 160px;
+  max-width: 300px;
   user-select: none;
   touch-action: none;
+}
+
+@media (max-width: 600px) {
+  .admin-stream-scrubber {
+    margin-left: 0;
+    margin-top: 4px;
+    flex-basis: 100%;
+    max-width: 100%;
+  }
 }
 
 .admin-stream-time {

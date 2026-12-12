@@ -1570,6 +1570,61 @@ export default function AdminDashboardModal({
                               <div className="admin-stream-title-row">
                                 <span className="admin-stream-title">{item.title}</span>
                                 <span className="admin-audio-only-pill" title="Audio Only">🎧</span>
+
+                                {isCurrent && !item.isLive && (playbackDuration > 0 || item.durationSeconds > 0) && (() => {
+                                  const totalDur = playbackDuration > 0 ? playbackDuration : (item.durationSeconds || 0);
+                                  const pct = totalDur > 0 ? Math.min(100, Math.max(0, (currentTime / totalDur) * 100)) : 0;
+                                  const fmt = (s) => {
+                                    if (!s || isNaN(s) || !isFinite(s)) return '0:00';
+                                    const m = Math.floor(s / 60);
+                                    const sec = Math.floor(s % 60);
+                                    return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+                                  };
+                                  const seekAtPointer = (e) => {
+                                    if (!onSeek || totalDur <= 0) return;
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                                    onSeek(ratio * totalDur);
+                                  };
+                                  return (
+                                    <div
+                                      className="admin-stream-scrubber"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <span className="admin-stream-time">{fmt(currentTime)}</span>
+                                      <div
+                                        className="admin-stream-scrub-hit"
+                                        onPointerDown={(e) => {
+                                          e.stopPropagation();
+                                          e.currentTarget.setPointerCapture(e.pointerId);
+                                          e.currentTarget.dataset.dragging = '1';
+                                          seekAtPointer(e);
+                                        }}
+                                        onPointerMove={(e) => {
+                                          if (e.currentTarget.dataset.dragging !== '1') return;
+                                          e.stopPropagation();
+                                          seekAtPointer(e);
+                                        }}
+                                        onPointerUp={(e) => {
+                                          if (e.currentTarget.dataset.dragging === '1') {
+                                            e.stopPropagation();
+                                            delete e.currentTarget.dataset.dragging;
+                                            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+                                          }
+                                        }}
+                                        onPointerCancel={(e) => {
+                                          delete e.currentTarget.dataset.dragging;
+                                        }}
+                                        title="Click or drag to seek"
+                                      >
+                                        <div className="admin-stream-scrub-track">
+                                          <div className="admin-stream-scrub-fill" style={{ width: `${pct}%` }} />
+                                        </div>
+                                      </div>
+                                      <span className="admin-stream-time">{fmt(totalDur)}</span>
+                                    </div>
+                                  );
+                                })()}
                               </div>
                               <p className="admin-stream-artist">{item.artist}</p>
                               <div className="admin-stream-chips">
@@ -1580,61 +1635,6 @@ export default function AdminDashboardModal({
                                 <span className="admin-chip lang">{item.language || 'English'}</span>
                                 {item.isLive && <span className="admin-chip live-broadcast-chip">Live Broadcast</span>}
                               </div>
-
-                              {isCurrent && !item.isLive && (playbackDuration > 0 || item.durationSeconds > 0) && (() => {
-                                const totalDur = playbackDuration > 0 ? playbackDuration : (item.durationSeconds || 0);
-                                const pct = totalDur > 0 ? Math.min(100, Math.max(0, (currentTime / totalDur) * 100)) : 0;
-                                const fmt = (s) => {
-                                  if (!s || isNaN(s) || !isFinite(s)) return '0:00';
-                                  const m = Math.floor(s / 60);
-                                  const sec = Math.floor(s % 60);
-                                  return `${m}:${sec < 10 ? '0' : ''}${sec}`;
-                                };
-                                const seekAtPointer = (e) => {
-                                  if (!onSeek || totalDur <= 0) return;
-                                  const rect = e.currentTarget.getBoundingClientRect();
-                                  const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
-                                  onSeek(ratio * totalDur);
-                                };
-                                return (
-                                  <div
-                                    className="admin-stream-scrubber"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <span className="admin-stream-time">{fmt(currentTime)}</span>
-                                    <div
-                                      className="admin-stream-scrub-hit"
-                                      onPointerDown={(e) => {
-                                        e.stopPropagation();
-                                        e.currentTarget.setPointerCapture(e.pointerId);
-                                        e.currentTarget.dataset.dragging = '1';
-                                        seekAtPointer(e);
-                                      }}
-                                      onPointerMove={(e) => {
-                                        if (e.currentTarget.dataset.dragging !== '1') return;
-                                        e.stopPropagation();
-                                        seekAtPointer(e);
-                                      }}
-                                      onPointerUp={(e) => {
-                                        if (e.currentTarget.dataset.dragging === '1') {
-                                          e.stopPropagation();
-                                          delete e.currentTarget.dataset.dragging;
-                                          try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
-                                        }
-                                      }}
-                                      onPointerCancel={(e) => {
-                                        delete e.currentTarget.dataset.dragging;
-                                      }}
-                                      title="Click or drag to seek"
-                                    >
-                                      <div className="admin-stream-scrub-track">
-                                        <div className="admin-stream-scrub-fill" style={{ width: `${pct}%` }} />
-                                      </div>
-                                    </div>
-                                    <span className="admin-stream-time">{fmt(totalDur)}</span>
-                                  </div>
-                                );
-                              })()}
                             </div>
 
                             <div className="admin-stream-actions" onClick={(e) => e.stopPropagation()}>
