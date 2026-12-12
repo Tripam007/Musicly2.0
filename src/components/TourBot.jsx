@@ -1,6 +1,61 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, ChevronLeft, X } from 'lucide-react';
+
+let robotAudioCtx = null;
+
+function playRobotChirp() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!robotAudioCtx) {
+      robotAudioCtx = new AudioCtx();
+    }
+    if (robotAudioCtx.state === 'suspended') {
+      robotAudioCtx.resume().catch(() => {});
+    }
+    const now = robotAudioCtx.currentTime;
+
+    // 3 cute robotic chirp patterns
+    const patterns = [
+      [
+        { freq: 680, endFreq: 1120, start: 0, dur: 0.075, type: 'sine' },
+        { freq: 940, endFreq: 1480, start: 0.085, dur: 0.09, type: 'triangle' },
+      ],
+      [
+        { freq: 520, endFreq: 780, start: 0, dur: 0.06, type: 'square', gain: 0.045 },
+        { freq: 880, endFreq: 1320, start: 0.07, dur: 0.065, type: 'sine' },
+        { freq: 1180, endFreq: 1620, start: 0.145, dur: 0.085, type: 'sine' },
+      ],
+      [
+        { freq: 1050, endFreq: 720, start: 0, dur: 0.065, type: 'triangle' },
+        { freq: 820, endFreq: 1380, start: 0.075, dur: 0.1, type: 'sine' },
+      ],
+    ];
+    const seq = patterns[Math.floor(Math.random() * patterns.length)];
+
+    seq.forEach((n) => {
+      const osc = robotAudioCtx.createOscillator();
+      const gain = robotAudioCtx.createGain();
+      osc.type = n.type || 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      osc.frequency.exponentialRampToValueAtTime(n.endFreq, now + n.start + n.dur);
+
+      const peak = n.gain || 0.08;
+      gain.gain.setValueAtTime(0.0001, now + n.start);
+      gain.gain.exponentialRampToValueAtTime(peak, now + n.start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+      osc.connect(gain);
+      gain.connect(robotAudioCtx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.01);
+    });
+  } catch {
+    // Ignore audio errors
+  }
+}
 
 const TOUR_STORAGE_KEY = 'musicly_tour_completed';
 
@@ -56,6 +111,7 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
   const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
   const [isHopping, setIsHopping] = useState(false);
+  const robotBtnRef = useRef(null);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1200,
     h: typeof window !== 'undefined' ? window.innerHeight : 800
@@ -146,13 +202,28 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, stepIndex, finishTour]);
 
-  // Track cursor for interactive robot eyes + periodic natural blink
+  // Track cursor relative to the robot's position for very noticeable eye tracking
   useEffect(() => {
     if (!isOpen) return;
     const handlePointerMove = (e) => {
-      const nx = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 4.5;
-      const ny = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 3.2;
-      setEyeOffset({ x: nx, y: ny });
+      const btn = robotBtnRef.current;
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const maxRadius = 180;
+        const strength = Math.min(1, dist / maxRadius);
+        const nx = (dx / dist) * 5.2 * strength;
+        const ny = (dy / dist) * 4.0 * strength;
+        setEyeOffset({ x: nx, y: ny });
+      } else {
+        const nx = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 8;
+        const ny = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 6;
+        setEyeOffset({ x: nx, y: ny });
+      }
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     const blinkInterval = setInterval(() => {
@@ -226,18 +297,20 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
       >
         <div className="tourbot-header">
           <button
+            ref={robotBtnRef}
             type="button"
             className={`tourbot-robot-btn ${isHopping ? 'is-hopping' : ''}`}
             onClick={() => {
+              playRobotChirp();
               setIsHopping(true);
               setIsBlinking(true);
               setTimeout(() => setIsBlinking(false), 180);
               setTimeout(() => setIsHopping(false), 450);
             }}
-            title="Hi! I'm your Musicly guide"
+            title="Hi! Click me"
             aria-label="Interactive Musicly Guide Robot"
           >
-            <svg width="36" height="34" viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="tourbot-robot-svg">
+            <svg width="42" height="38" viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="tourbot-robot-svg">
               <defs>
                 <linearGradient id="tbHeadGrad" x1="12" y1="4" x2="54" y2="44" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor="#859098" />
