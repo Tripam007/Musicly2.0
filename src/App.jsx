@@ -4246,6 +4246,9 @@ export default function App() {
         }}
         currentTrackId={currentTrackId}
         isPlaying={isPlaying}
+        currentTime={currentTime}
+        playbackDuration={duration}
+        onSeek={handleSeek}
         customScenes={customScenes}
         allScenes={allScenes}
         onUpdateSceneImage={handleUpdateSceneImage}
