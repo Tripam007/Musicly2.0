@@ -1848,7 +1848,21 @@ body, html, #root {
   justify-content: center;
   padding: 6px;
   border-radius: 50%;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ctrl-icon-btn:focus,
+.ctrl-icon-btn:focus-visible,
+.primary-play-btn:focus,
+.primary-play-btn:focus-visible,
+.glass-action-btn:focus,
+.glass-action-btn:focus-visible,
+.favorite-btn:focus,
+.favorite-btn:focus-visible {
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ctrl-icon-btn:hover {
