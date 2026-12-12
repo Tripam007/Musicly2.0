@@ -42,6 +42,7 @@ const AirAiDatasetCollector = lazyWithRetry(() => import('./components/AirAiData
 import { airControlsService } from './utils/airControlsService';
 import './styles/airControls.css';
 import { VoiceControlManager, MUSICLY_ACTIONS } from './voice';
+import TourBot from './components/TourBot';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useHeadphoneControls } from './hooks/useHeadphoneControls';
 import { useButtonTactileFeedback } from './hooks/useButtonTactileFeedback';
@@ -4471,6 +4472,9 @@ export default function App() {
           onRequestBattery={requestBluetoothBattery}
         />
       )}
+
+      {/* 🧭 Minimal New-User TourBot */}
+      <TourBot isReady={!showCinematicIntro} />
     </main>
   );
 }

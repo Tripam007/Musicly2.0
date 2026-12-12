@@ -26196,3 +26196,152 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     font-size: 11px !important;
   }
 }
+
+/* =========================================================================
+   MINIMAL NEW-USER TOURBOT (APPLE GLASS SPOTLIGHT + CARD)
+   ========================================================================= */
+.tourbot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  pointer-events: none;
+}
+
+.tourbot-spotlight {
+  position: fixed;
+  border-radius: 16px;
+  border: 1.5px solid rgba(251, 191, 36, 0.78);
+  box-shadow:
+    0 0 0 9999px rgba(4, 6, 12, 0.56),
+    0 0 24px rgba(245, 158, 11, 0.45);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tourbot-card {
+  position: fixed;
+  pointer-events: auto;
+  background: rgba(14, 18, 28, 0.84);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  padding: 14px 16px;
+  color: #f8fafc;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1), left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-sizing: border-box;
+}
+
+.tourbot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.tourbot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.03em;
+}
+
+.tourbot-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tourbot-step-count {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.tourbot-close-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: rgba(255, 255, 255, 0.72);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tourbot-close-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.tourbot-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  color: #ffffff;
+}
+
+.tourbot-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(226, 232, 240, 0.86);
+  margin: 0 0 12px 0;
+}
+
+.tourbot-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tourbot-skip-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.tourbot-skip-btn:hover {
+  color: #fff;
+}
+
+.tourbot-nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tourbot-prev-btn,
+.tourbot-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.tourbot-prev-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+.tourbot-next-btn {
+  background: linear-gradient(135deg, #fb8500 0%, #ffb703 100%);
+  color: #090a0f;
+  border-color: transparent;
+}
