@@ -26372,25 +26372,36 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 }
 
 /* Admin YouTube Stream Card Interactive Scrub Line */
+.admin-stream-card:has(.admin-stream-scrubber) .admin-stream-info {
+  flex: 0 1 auto;
+  max-width: 280px;
+}
+
 .admin-stream-scrubber {
   display: flex;
   align-items: center;
   align-self: center;
-  gap: 8px;
-  margin: 0 12px;
-  flex: 1 1 180px;
-  max-width: 300px;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 0 12px;
+  flex: 1 1 200px;
+  max-width: 360px;
   user-select: none;
   touch-action: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .admin-stream-card {
     flex-wrap: wrap;
+  }
+  .admin-stream-card:has(.admin-stream-scrubber) .admin-stream-info {
+    flex: 1 1 0;
+    max-width: none;
   }
   .admin-stream-scrubber {
     order: 4;
     margin: 6px 0 0 0;
+    padding: 0;
     flex-basis: 100%;
     max-width: 100%;
   }
