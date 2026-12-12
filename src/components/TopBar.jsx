@@ -155,23 +155,20 @@ export default function TopBar({
     const pill = pillRefs.current[target] || pillRefs.current[effectiveActiveGenre] || pillRefs.current[availableGenres[0]];
     if (!pill) return;
 
-    const navRect = nav.getBoundingClientRect();
-    const pillRect = pill.getBoundingClientRect();
-
-    const left = pillRect.left - navRect.left + nav.scrollLeft;
-    const top = pillRect.top - navRect.top + nav.scrollTop;
-    const width = pillRect.width;
-    const height = pillRect.height;
+    const left = pill.offsetLeft;
+    const top = pill.offsetTop;
+    const width = pill.offsetWidth;
+    const height = pill.offsetHeight;
 
     if (width > 0 && height > 0) {
       setIndicatorStyle(prev => {
         const nextSkip = !prev.isReady || isImmediate;
         if (
           prev.isReady &&
-          Math.abs(prev.left - left) < 0.2 &&
-          Math.abs(prev.top - top) < 0.2 &&
-          Math.abs(prev.width - width) < 0.2 &&
-          Math.abs(prev.height - height) < 0.2 &&
+          Math.abs(prev.left - left) < 0.5 &&
+          Math.abs(prev.top - top) < 0.5 &&
+          Math.abs(prev.width - width) < 0.5 &&
+          Math.abs(prev.height - height) < 0.5 &&
           prev.skipTransition === nextSkip
         ) {
           return prev;
@@ -195,23 +192,20 @@ export default function TopBar({
     const pill = langPillRefs.current[target] || langPillRefs.current[effectiveActiveLang] || langPillRefs.current['All'];
     if (!pill) return;
 
-    const navRect = nav.getBoundingClientRect();
-    const pillRect = pill.getBoundingClientRect();
-
-    const left = pillRect.left - navRect.left + nav.scrollLeft;
-    const top = pillRect.top - navRect.top + nav.scrollTop;
-    const width = pillRect.width;
-    const height = pillRect.height;
+    const left = pill.offsetLeft;
+    const top = pill.offsetTop;
+    const width = pill.offsetWidth;
+    const height = pill.offsetHeight;
 
     if (width > 0 && height > 0) {
       setLangIndicatorStyle(prev => {
         const nextSkip = !prev.isReady || isImmediate;
         if (
           prev.isReady &&
-          Math.abs(prev.left - left) < 0.2 &&
-          Math.abs(prev.top - top) < 0.2 &&
-          Math.abs(prev.width - width) < 0.2 &&
-          Math.abs(prev.height - height) < 0.2 &&
+          Math.abs(prev.left - left) < 0.5 &&
+          Math.abs(prev.top - top) < 0.5 &&
+          Math.abs(prev.width - width) < 0.5 &&
+          Math.abs(prev.height - height) < 0.5 &&
           prev.skipTransition === nextSkip
         ) {
           return prev;
@@ -238,20 +232,15 @@ export default function TopBar({
     updateLangIndicatorPosition(currentTargetLang, !langIndicatorStyle.isReady);
   }, [currentTargetLang, updateLangIndicatorPosition, langIndicatorStyle.isReady]);
 
-  // Handle re-aligning active indicator whenever topBarMode switches
+  // Re-align active indicator ONLY when topBarMode flips (never re-trigger on hover!)
   useEffect(() => {
     if (topBarMode === 'genre') {
-      updateIndicatorPosition(currentTargetGenre, false);
-      const t1 = setTimeout(() => updateIndicatorPosition(currentTargetGenre, false), 120);
-      const t2 = setTimeout(() => updateIndicatorPosition(currentTargetGenre, false), 450);
-      return () => { clearTimeout(t1); clearTimeout(t2); };
+      updateIndicatorPosition(currentTargetGenreRef.current, true);
     } else {
-      updateLangIndicatorPosition(currentTargetLang, false);
-      const t1 = setTimeout(() => updateLangIndicatorPosition(currentTargetLang, false), 120);
-      const t2 = setTimeout(() => updateLangIndicatorPosition(currentTargetLang, false), 450);
-      return () => { clearTimeout(t1); clearTimeout(t2); };
+      updateLangIndicatorPosition(currentTargetLangRef.current, true);
     }
-  }, [topBarMode, currentTargetGenre, currentTargetLang, updateIndicatorPosition, updateLangIndicatorPosition]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topBarMode]);
 
   const currentTargetGenreRef = useRef(currentTargetGenre);
   currentTargetGenreRef.current = currentTargetGenre;
@@ -466,7 +455,7 @@ export default function TopBar({
                 opacity: langIndicatorStyle.opacity,
                 transition: langIndicatorStyle.skipTransition
                   ? 'none'
-                  : 'transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1), height 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.24s ease',
+                  : 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), height 0.38s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, opacity 0.2s ease',
               }}
               aria-hidden="true"
             />
@@ -490,6 +479,7 @@ export default function TopBar({
                   className={`genre-pill ${isActive ? 'active' : ''} ${isHovered ? 'hovered' : ''}`}
                   onClick={() => handleLanguageClick(lang)}
                   onMouseEnter={() => setHoveredLang(lang)}
+                  onPointerEnter={() => setHoveredLang(lang)}
                   title={`Filter songs by ${lang} language (then auto-turns to genres)`}
                 >
                   {isActive && <span className="pill-dot" />}
@@ -527,7 +517,7 @@ export default function TopBar({
                 opacity: indicatorStyle.opacity,
                 transition: indicatorStyle.skipTransition
                   ? 'none'
-                  : 'transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1), height 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.24s ease',
+                  : 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), height 0.38s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, opacity 0.2s ease',
               }}
               aria-hidden="true"
             />
@@ -549,6 +539,7 @@ export default function TopBar({
                     playClickSound('light');
                   }}
                   onMouseEnter={() => setHoveredGenre(genre)}
+                  onPointerEnter={() => setHoveredGenre(genre)}
                   title={`Switch vibe to ${genre}`}
                 >
                   {isActive && <span className="pill-dot" />}

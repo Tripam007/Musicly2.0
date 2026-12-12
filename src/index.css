@@ -578,7 +578,8 @@ body, html, #root {
   pointer-events: none;
   z-index: 1;
   box-sizing: border-box;
-  will-change: transform, width, height;
+  will-change: transform, width;
+  transform-origin: center center;
 }
 
 /* Active State (Apple Liquid Glass with Radiant Warm Amber Bottom Rim) */
