@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Sparkles, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { ChevronRight, ChevronLeft, X } from 'lucide-react';
 
 const TOUR_STORAGE_KEY = 'musicly_tour_completed';
 
@@ -53,6 +53,9 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
   const [isOpen, setIsOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
+  const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
+  const [isBlinking, setIsBlinking] = useState(false);
+  const [isHopping, setIsHopping] = useState(false);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1200,
     h: typeof window !== 'undefined' ? window.innerHeight : 800
@@ -143,6 +146,33 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, stepIndex, finishTour]);
 
+  // Track cursor for interactive robot eyes + periodic natural blink
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerMove = (e) => {
+      const nx = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 4.5;
+      const ny = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 3.2;
+      setEyeOffset({ x: nx, y: ny });
+    };
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    const blinkInterval = setInterval(() => {
+      setIsBlinking(true);
+      setTimeout(() => setIsBlinking(false), 150);
+    }, 3600);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      clearInterval(blinkInterval);
+    };
+  }, [isOpen]);
+
+  // Brief happy blink when switching steps
+  useEffect(() => {
+    if (!isOpen) return;
+    setIsBlinking(true);
+    const t = setTimeout(() => setIsBlinking(false), 160);
+    return () => clearTimeout(t);
+  }, [isOpen, stepIndex]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   const step = TOUR_STEPS[stepIndex];
@@ -195,10 +225,74 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
         }}
       >
         <div className="tourbot-header">
-          <div className="tourbot-badge">
-            <Sparkles size={13} />
-            <span>TourBot</span>
-          </div>
+          <button
+            type="button"
+            className={`tourbot-robot-btn ${isHopping ? 'is-hopping' : ''}`}
+            onClick={() => {
+              setIsHopping(true);
+              setIsBlinking(true);
+              setTimeout(() => setIsBlinking(false), 180);
+              setTimeout(() => setIsHopping(false), 450);
+            }}
+            title="Hi! I'm your Musicly guide"
+            aria-label="Interactive Musicly Guide Robot"
+          >
+            <svg width="36" height="34" viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="tourbot-robot-svg">
+              <defs>
+                <linearGradient id="tbHeadGrad" x1="12" y1="4" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#859098" />
+                  <stop offset="55%" stopColor="#5d666d" />
+                  <stop offset="100%" stopColor="#434a50" />
+                </linearGradient>
+                <linearGradient id="tbVisorGrad" x1="20" y1="14" x2="54" y2="38" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#353b40" />
+                  <stop offset="100%" stopColor="#1e2226" />
+                </linearGradient>
+                <linearGradient id="tbBodyGrad" x1="24" y1="38" x2="40" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#656e75" />
+                  <stop offset="100%" stopColor="#3e4449" />
+                </linearGradient>
+              </defs>
+              {/* Tiny stubby arms & body */}
+              <ellipse cx="23" cy="46" rx="4" ry="3" transform="rotate(-20 23 46)" fill="#565e64" />
+              <ellipse cx="42" cy="46" rx="3.5" ry="2.8" transform="rotate(15 42 46)" fill="#495056" />
+              <path d="M25 38 C25 38 40 38 40 48 C40 53 37 56 34.5 56 C33 56 32.5 54 32 54 C31.5 54 31 56 29.5 56 C27 56 25 53 25 48 Z" fill="url(#tbBodyGrad)" />
+              {/* Rounded TV-bot head */}
+              <rect x="11" y="5" width="44" height="35" rx="14" fill="url(#tbHeadGrad)" />
+              {/* Side ear pad */}
+              <rect x="7.5" y="16" width="6.5" height="12" rx="3.2" fill="#525a60" stroke="#3b4146" strokeWidth="1" />
+              {/* Glossy dark visor */}
+              <rect x="21" y="12" width="32" height="24" rx="10" fill="url(#tbVisorGrad)" stroke="#7b858c" strokeWidth="0.9" />
+              {/* Specular visor highlight */}
+              <path d="M25 16 C28 13.5 34 13.5 38 14" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round" />
+              {/* Interactive tracking white rounded-square eyes */}
+              <g
+                style={{
+                  transform: `translate(${eyeOffset.x.toFixed(2)}px, ${eyeOffset.y.toFixed(2)}px)`,
+                  transition: 'transform 0.08s ease-out'
+                }}
+              >
+                <rect
+                  x="29.5"
+                  y={isBlinking ? 26.5 : 22.5}
+                  width="6.5"
+                  height={isBlinking ? 1.8 : 7.5}
+                  rx={isBlinking ? 0.9 : 2}
+                  fill="#ffffff"
+                  style={{ transition: 'all 0.1s ease' }}
+                />
+                <rect
+                  x="38.2"
+                  y={isBlinking ? 26.5 : 22.5}
+                  width="6.5"
+                  height={isBlinking ? 1.8 : 7.5}
+                  rx={isBlinking ? 0.9 : 2}
+                  fill="#ffffff"
+                  style={{ transition: 'all 0.1s ease' }}
+                />
+              </g>
+            </svg>
+          </button>
           <div className="tourbot-header-right">
             <span className="tourbot-step-count">
               {stepIndex + 1} / {TOUR_STEPS.length}

@@ -26242,14 +26242,39 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   margin-bottom: 8px;
 }
 
-.tourbot-badge {
+.tourbot-robot-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: -2px 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #fbbf24;
-  letter-spacing: 0.03em;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: tourbotIdleFloat 3.2s ease-in-out infinite;
+}
+
+.tourbot-robot-btn:hover {
+  transform: scale(1.12) translateY(-2px);
+}
+
+.tourbot-robot-btn.is-hopping {
+  animation: tourbotHop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tourbotIdleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes tourbotHop {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-7px) scale(1.14, 0.94); }
+  75% { transform: translateY(1px) scale(0.96, 1.05); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 .tourbot-header-right {
