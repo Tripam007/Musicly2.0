@@ -4476,8 +4476,8 @@ export default function App() {
         />
       )}
 
-      {/* 🧭 Minimal New-User TourBot */}
-      <TourBot isReady={!showCinematicIntro} />
+      {/* 🧭 Minimal New-User TourBot (Main + Per-Scene First-Visit Walkthroughs) */}
+      <TourBot isReady={!showCinematicIntro} sceneId={currentScene?.id || 'default'} />
     </main>
   );
 }

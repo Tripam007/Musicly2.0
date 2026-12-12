@@ -57,54 +57,131 @@ function playRobotChirp() {
   }
 }
 
-const TOUR_STORAGE_KEY = 'musicly_tour_completed';
+const TOUR_STORAGE_PREFIX = 'musicly_tour_completed';
 
-const TOUR_STEPS = [
-  {
-    id: 'genres',
-    selector: '.topbar-nav-flip-container',
-    title: 'Genres & Languages',
-    description: 'Top center bar — hover or tap to switch vibes (Retro, Lo-Fi, Indie, Peace) or scroll to flip between Languages and Genres.'
-  },
-  {
-    id: 'scenes',
-    selector: '#btn-scene-selector',
-    title: 'Scenes & Wallpapers',
-    description: 'Top right — pick immersive rooms like Minimal Studio, Vinyl, Afterglow, or Velocity, and customize backgrounds.'
-  },
-  {
-    id: 'ambient',
-    selector: '#btn-ambient-mixer',
-    title: 'Ambient Sound Mixer',
-    description: 'Top right — layer rain, campfire, vinyl crackle, or night crickets behind any track.'
-  },
-  {
-    id: 'upload',
-    selector: '#btn-custom-upload',
-    title: 'Add Your Music',
-    description: 'Top right — upload local audio files or paste YouTube links to build your personal library.'
-  },
-  {
-    id: 'ai-controls',
-    selector: '.side-quick-controls',
-    title: 'Air & Voice Control',
-    description: 'Top left — use webcam hand gestures or say "Hey" / "Hello" to control playback hands-free.'
-  },
-  {
-    id: 'player',
-    selector: '.player-glass-card',
-    title: 'Music Player',
-    description: 'Bottom bar — play, pause, scrub the timeline, shuffle, repeat, heart tracks, or adjust volume.'
-  },
-  {
-    id: 'playlist',
-    selector: '#btn-playlist-toggle',
-    title: 'Library & Playlists',
-    description: 'Bottom right of the player — browse all tracks, search songs, and manage custom playlists.'
+const TOUR_STEPS_BY_SCENE = {
+  default: [
+    {
+      id: 'genres',
+      selector: '.topbar-nav-flip-container',
+      title: 'Genres & Languages',
+      description: 'Top center bar — hover or tap to switch vibes (Retro, Lo-Fi, Indie, Peace) or scroll to flip between Languages and Genres.'
+    },
+    {
+      id: 'scenes',
+      selector: '#btn-scene-selector',
+      title: 'Scenes & Wallpapers',
+      description: 'Top right — pick immersive rooms like Minimal Studio, Vinyl, Afterglow, or Velocity, and customize backgrounds.'
+    },
+    {
+      id: 'ambient',
+      selector: '#btn-ambient-mixer',
+      title: 'Ambient Sound Mixer',
+      description: 'Top right — layer rain, campfire, vinyl crackle, or night crickets behind any track.'
+    },
+    {
+      id: 'upload',
+      selector: '#btn-custom-upload',
+      title: 'Add Your Music',
+      description: 'Top right — upload local audio files or paste YouTube links to build your personal library.'
+    },
+    {
+      id: 'ai-controls',
+      selector: '.side-quick-controls',
+      title: 'Air & Voice Control',
+      description: 'Top left — use webcam hand gestures or say "Hey" / "Hello" to control playback hands-free.'
+    },
+    {
+      id: 'player',
+      selector: '.player-glass-card',
+      title: 'Music Player',
+      description: 'Bottom bar — play, pause, scrub the timeline, shuffle, repeat, heart tracks, or adjust volume.'
+    },
+    {
+      id: 'playlist',
+      selector: '#btn-playlist-toggle',
+      title: 'Library & Playlists',
+      description: 'Bottom right of the player — browse all tracks, search songs, and manage custom playlists.'
+    }
+  ],
+  minimal_studio: [
+    {
+      id: 'studio-dock',
+      selector: '.ref-sidebar-dock',
+      title: 'Studio Dock',
+      description: 'Left/top dock — switch rooms, open playlists, customize theme colors, toggle Voice/Air controls, or tap/long-press your avatar.'
+    },
+    {
+      id: 'studio-canvas',
+      selector: '.ref-main-photo-frame',
+      title: 'Vibe Canvas',
+      description: 'Center stage — displays live or song-matched wallpapers, floating lyrics, and quick Previous / Next track pills.'
+    },
+    {
+      id: 'studio-panel',
+      selector: '.ref-right-column',
+      title: 'Now Playing & Controls',
+      description: 'Right/bottom panel — view track info, play/pause, scrub the timeline, favorite songs, and adjust sound.'
+    },
+    {
+      id: 'studio-refresh',
+      selector: '.ref-refresh-circle-btn',
+      title: 'Cycle Wallpaper',
+      description: 'Bottom right — click to refresh or cycle through studio wallpapers anytime.'
+    }
+  ],
+  vinyl: [
+    {
+      id: 'vinyl-header',
+      selector: '.vinyl-top-header',
+      title: 'Vinyl Studio Header',
+      description: 'Top bar — switch genres or languages, use Voice/Air controls, or return to the main room.'
+    },
+    {
+      id: 'vinyl-rail',
+      selector: '.vinyl-nav-rail',
+      title: 'Quick Navigation Rail',
+      description: 'Left rail — jump straight to Liked Songs, your full Library, Room Scenes, or Sound & EQ Settings.'
+    },
+    {
+      id: 'vinyl-library',
+      selector: '#vinyl-rail-library',
+      title: 'Library & Vinyl Playlists',
+      description: 'Rail library button — browse all tracks, search songs, or spin custom playlists on the turntable.'
+    },
+    {
+      id: 'vinyl-scenes',
+      selector: '#vinyl-rail-scenes',
+      title: 'Switch Scenes',
+      description: 'Rail scenes button — switch anytime between Vinyl, Minimal Studio, Afterglow, and Velocity.'
+    }
+  ],
+  vibe_carousel: [
+    {
+      id: 'vibe-dock',
+      selector: '.vibe-glass-control-dock',
+      title: 'Vibe Control Dock',
+      description: 'Top right dock — return Home, mix Ambient Sounds, switch Scenes, or open your Profile.'
+    },
+    {
+      id: 'vibe-cards',
+      selector: '.vibe-card-slot.is-active-card',
+      title: 'Interactive Vibe Cards',
+      description: 'Center carousel — swipe, scroll, or click a card to jump directly into that mood or playlist.'
+    }
+  ]
+};
+
+function getTourKeyForScene(sceneId) {
+  if (sceneId === 'minimal_studio' || sceneId === 'vinyl' || sceneId === 'vibe_carousel') {
+    return sceneId;
   }
-];
+  return 'default';
+}
 
-export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
+export function TourBot({ isReady = false, sceneId = 'default', forceOpen = false, onCloseForce }) {
+  const tourKey = getTourKeyForScene(sceneId);
+  const steps = TOUR_STEPS_BY_SCENE[tourKey] || TOUR_STEPS_BY_SCENE.default;
   const [isOpen, setIsOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
@@ -117,20 +194,22 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
     h: typeof window !== 'undefined' ? window.innerHeight : 800
   }));
 
-  // Auto-launch once for first-time visitors after intro finishes
+  // Auto-launch once per scene for first-time visitors after intro finishes
   useEffect(() => {
     if (!isReady) return;
+    setIsOpen(false);
     try {
-      const done = localStorage.getItem(TOUR_STORAGE_KEY) === 'true';
-      if (!done) {
+      const legacyDefaultDone = tourKey === 'default' && localStorage.getItem(TOUR_STORAGE_PREFIX) === 'true';
+      const sceneDone = localStorage.getItem(`${TOUR_STORAGE_PREFIX}_${tourKey}`) === 'true';
+      if (!legacyDefaultDone && !sceneDone) {
         const timer = setTimeout(() => {
           setStepIndex(0);
           setIsOpen(true);
-        }, 700);
+        }, 750);
         return () => clearTimeout(timer);
       }
     } catch {}
-  }, [isReady]);
+  }, [isReady, tourKey]);
 
   // Support manual relaunch
   useEffect(() => {
@@ -143,16 +222,19 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
   const finishTour = useCallback(() => {
     setIsOpen(false);
     try {
-      localStorage.setItem(TOUR_STORAGE_KEY, 'true');
+      localStorage.setItem(`${TOUR_STORAGE_PREFIX}_${tourKey}`, 'true');
+      if (tourKey === 'default') {
+        localStorage.setItem(TOUR_STORAGE_PREFIX, 'true');
+      }
     } catch {}
     if (onCloseForce) onCloseForce();
-  }, [onCloseForce]);
+  }, [onCloseForce, tourKey]);
 
   const measureCurrentTarget = useCallback(() => {
     if (!isOpen || typeof window === 'undefined') return;
     setViewport({ w: window.innerWidth, h: window.innerHeight });
 
-    const step = TOUR_STEPS[stepIndex];
+    const step = steps[stepIndex];
     if (!step) return;
     const el = document.querySelector(step.selector);
     if (!el) {
@@ -172,7 +254,7 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
       bottom: r.bottom,
       right: r.right
     });
-  }, [isOpen, stepIndex]);
+  }, [isOpen, stepIndex, steps]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -192,7 +274,7 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
     const onKey = (e) => {
       if (e.key === 'Escape') finishTour();
       else if (e.key === 'ArrowRight') {
-        if (stepIndex < TOUR_STEPS.length - 1) setStepIndex((i) => i + 1);
+        if (stepIndex < steps.length - 1) setStepIndex((i) => i + 1);
         else finishTour();
       } else if (e.key === 'ArrowLeft') {
         if (stepIndex > 0) setStepIndex((i) => i - 1);
@@ -200,7 +282,7 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, stepIndex, finishTour]);
+  }, [isOpen, stepIndex, steps.length, finishTour]);
 
   // Track cursor relative to the robot's position for very noticeable eye tracking
   useEffect(() => {
@@ -246,8 +328,8 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const step = TOUR_STEPS[stepIndex];
-  const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const step = steps[stepIndex] || steps[0];
+  const isLast = stepIndex >= steps.length - 1;
 
   // Compute clean non-clipping card coordinates
   const cardWidth = Math.min(310, viewport.w - 24);
@@ -368,7 +450,7 @@ export function TourBot({ isReady = false, forceOpen = false, onCloseForce }) {
           </button>
           <div className="tourbot-header-right">
             <span className="tourbot-step-count">
-              {stepIndex + 1} / {TOUR_STEPS.length}
+              {stepIndex + 1} / {steps.length}
             </span>
             <button
               type="button"
