@@ -1132,6 +1132,8 @@ export default function MinimalStudioScene({
   const anonAvatarPickerRef = useRef(null);
   const avatarBtnRef = useRef(null);
   const anonAvatarFileInputRef = useRef(null);
+  const avatarLongPressTimerRef = useRef(null);
+  const avatarLongPressTriggeredRef = useRef(false);
 
   useEffect(() => {
     if (!isAnonymousUser || manualAnonAvatarId) return;
@@ -1154,9 +1156,11 @@ export default function MinimalStudioScene({
       if (e.key === 'Escape') setAnonAvatarPickerPos(null);
     };
     document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [anonAvatarPickerPos]);
@@ -2221,8 +2225,37 @@ export default function MinimalStudioScene({
             ref={avatarBtnRef}
             className="ref-avatar-btn"
             onClick={() => {
+              if (avatarLongPressTriggeredRef.current) {
+                avatarLongPressTriggeredRef.current = false;
+                return;
+              }
               if (onOpenAuthModal) onOpenAuthModal();
               showToast(!isAnonymousUser ? `Profile: ${user.displayName || 'User'}` : "Opening Sign In / Profile");
+            }}
+            onTouchStart={(e) => {
+              if (!isAnonymousUser && !isUserAdmin) return;
+              avatarLongPressTriggeredRef.current = false;
+              const targetEl = e.currentTarget;
+              if (avatarLongPressTimerRef.current) clearTimeout(avatarLongPressTimerRef.current);
+              avatarLongPressTimerRef.current = setTimeout(() => {
+                avatarLongPressTriggeredRef.current = true;
+                const rect = targetEl.getBoundingClientRect();
+                const top = Math.max(12, Math.min(rect.top - 16, window.innerHeight - 180));
+                const left = Math.max(12, Math.min(rect.right + 12, window.innerWidth - 260));
+                setAnonAvatarPickerPos({ left, top });
+              }, 420);
+            }}
+            onTouchEnd={() => {
+              if (avatarLongPressTimerRef.current) {
+                clearTimeout(avatarLongPressTimerRef.current);
+                avatarLongPressTimerRef.current = null;
+              }
+            }}
+            onTouchMove={() => {
+              if (avatarLongPressTimerRef.current) {
+                clearTimeout(avatarLongPressTimerRef.current);
+                avatarLongPressTimerRef.current = null;
+              }
             }}
             onContextMenu={(e) => {
               if (!isAnonymousUser && !isUserAdmin) return;

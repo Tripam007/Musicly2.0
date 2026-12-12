@@ -26055,4 +26055,129 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   .admin-bg-modal-title {
     font-size: 1.05rem !important;
   }
+
+  .coffee-modal-panel,
+  .coffee-modal-panel.admin-coffee-ledger-panel {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: 76dvh !important;
+    overflow-y: auto !important;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .coffee-below-box-container,
+  .coffee-below-box-container.admin-below-box {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+    bottom: calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Mobile Volume Popover (<= 430px) */
+.volume-control-wrapper {
+  position: relative;
+}
+
+.mobile-volume-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: -12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 9999px;
+  background: rgba(16, 20, 30, 0.88);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 4200;
+  animation: popoverFadeUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-volume-slider {
+  width: 110px;
+  accent-color: #f59e0b;
+  cursor: pointer;
+}
+
+.mobile-vol-pct {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-vol-mute-btn {
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 4px !important;
+}
+
+/* Tablet & Mobile Global Modal / Popover / Palette Guards */
+@media (max-width: 1024px) {
+  .glass-modal-panel,
+  .admin-bg-modal-card,
+  .admin-modal-card,
+  .feedback-modal-panel {
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .playlist-floating-popover {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 58dvh !important;
+    z-index: 3600 !important;
+  }
+
+  .musicly-command-palette-overlay {
+    padding-top: max(8vh, env(safe-area-inset-top, 12px)) !important;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .musicly-command-palette {
+    width: 100% !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: 78dvh !important;
+  }
+
+  .feedback-modal-panel {
+    width: calc(100vw - 20px) !important;
+    padding: 20px 16px 18px 16px !important;
+    border-radius: 24px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .tuned-in-badge {
+    max-width: 94px !important;
+    font-size: 9.5px !important;
+    padding: 3px 6px !important;
+  }
+
+  .top-right-section {
+    gap: 2px !important;
+  }
+
+  .login-trigger-btn {
+    padding: 4px 8px !important;
+    height: 28px !important;
+    font-size: 11px !important;
+  }
 }

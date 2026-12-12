@@ -54,8 +54,25 @@ export default function Player({
   const [hoverPosition, setHoverPosition] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [justLiked, setJustLiked] = useState(false);
+  const [showMobileVolume, setShowMobileVolume] = useState(false);
   const likeTimeoutRef = useRef(null);
   const progressTrackRef = useRef(null);
+  const mobileVolRef = useRef(null);
+
+  useEffect(() => {
+    if (!showMobileVolume) return;
+    const handleOutside = (e) => {
+      if (mobileVolRef.current && !mobileVolRef.current.contains(e.target)) {
+        setShowMobileVolume(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [showMobileVolume]);
 
   useEffect(() => {
     return () => {
@@ -428,12 +445,18 @@ export default function Player({
         <div className="player-right-section">
 
           {/* Volume Control */}
-          <div className="volume-control-wrapper">
+          <div className="volume-control-wrapper" ref={mobileVolRef}>
             <button 
               id="btn-mute-toggle"
               className="ctrl-icon-btn vol-btn" 
-              onClick={toggleMute}
-              title={isMuted ? 'Unmute' : 'Mute'}
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth <= 430) {
+                  setShowMobileVolume((prev) => !prev);
+                } else {
+                  toggleMute();
+                }
+              }}
+              title={isMuted ? 'Unmute' : 'Volume / Mute'}
             >
               {isMuted || volume === 0 ? (
                 <VolumeX size={19} />
@@ -443,6 +466,33 @@ export default function Player({
                 <Volume2 size={19} />
               )}
             </button>
+
+            {showMobileVolume && (
+              <div className="mobile-volume-popover" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="ctrl-icon-btn mobile-vol-mute-btn"
+                  onClick={toggleMute}
+                  title={isMuted ? 'Unmute' : 'Mute'}
+                >
+                  {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={isMuted ? 0 : volume}
+                  onChange={(e) => {
+                    setIsMuted(false);
+                    onVolumeChange(parseFloat(e.target.value));
+                  }}
+                  className="mobile-volume-slider"
+                  aria-label="Volume"
+                />
+                <span className="mobile-vol-pct">{Math.round((isMuted ? 0 : volume) * 100)}%</span>
+              </div>
+            )}
 
             <input 
               id="volume-slider"

@@ -886,4 +886,24 @@
   .vision-left-floating-dock {
     display: none;
   }
+  .vision-bottom-dock-wrapper {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 16px);
+  }
+}
+
+@media (max-width: 430px) {
+  .vision-cards-cylinder,
+  .vision-card-slot {
+    width: 196px;
+    height: 286px;
+  }
+  .vision-top-capsule-bar {
+    gap: 6px;
+    padding: 3px 6px;
+  }
+  .vision-bar-center-pill {
+    min-width: 100px;
+    font-size: 11px;
+  }
 }
