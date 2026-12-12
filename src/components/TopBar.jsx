@@ -104,6 +104,7 @@ export default function TopBar({
   const navRef = useRef(null);
   const pillRefs = useRef({});
   const [hoveredGenre, setHoveredGenre] = useState(null);
+  const genreHoverLeaveTimerRef = useRef(null);
   const [indicatorStyle, setIndicatorStyle] = useState({
     left: 0,
     top: 0,
@@ -118,6 +119,7 @@ export default function TopBar({
   const langNavRef = useRef(null);
   const langPillRefs = useRef({});
   const [hoveredLang, setHoveredLang] = useState(null);
+  const langHoverLeaveTimerRef = useRef(null);
   const [langIndicatorStyle, setLangIndicatorStyle] = useState({
     left: 0,
     top: 0,
@@ -379,6 +381,49 @@ export default function TopBar({
     };
   }, []);
 
+  const handleGenreHoverEnter = useCallback((genre) => {
+    if (genreHoverLeaveTimerRef.current) {
+      clearTimeout(genreHoverLeaveTimerRef.current);
+      genreHoverLeaveTimerRef.current = null;
+    }
+    setHoveredGenre(genre);
+  }, []);
+
+  const handleGenreNavLeave = useCallback(() => {
+    if (genreHoverLeaveTimerRef.current) {
+      clearTimeout(genreHoverLeaveTimerRef.current);
+    }
+    genreHoverLeaveTimerRef.current = setTimeout(() => {
+      setHoveredGenre(null);
+      genreHoverLeaveTimerRef.current = null;
+    }, 1000);
+  }, []);
+
+  const handleLangHoverEnter = useCallback((lang) => {
+    if (langHoverLeaveTimerRef.current) {
+      clearTimeout(langHoverLeaveTimerRef.current);
+      langHoverLeaveTimerRef.current = null;
+    }
+    setHoveredLang(lang);
+  }, []);
+
+  const handleLangNavLeave = useCallback(() => {
+    if (langHoverLeaveTimerRef.current) {
+      clearTimeout(langHoverLeaveTimerRef.current);
+    }
+    langHoverLeaveTimerRef.current = setTimeout(() => {
+      setHoveredLang(null);
+      langHoverLeaveTimerRef.current = null;
+    }, 1000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (genreHoverLeaveTimerRef.current) clearTimeout(genreHoverLeaveTimerRef.current);
+      if (langHoverLeaveTimerRef.current) clearTimeout(langHoverLeaveTimerRef.current);
+    };
+  }, []);
+
   // When user clicks a language pill: selects language & turns smoothly to genre view
   const handleLanguageClick = (lang) => {
     playClickSound('light');
@@ -443,7 +488,7 @@ export default function TopBar({
             ref={langNavRef}
             className="topbar-nav-face face-language"
             aria-label="Language Selection"
-            onMouseLeave={() => setHoveredLang(null)}
+            onMouseLeave={handleLangNavLeave}
           >
             {/* Sliding Flow Indicator for Language Face */}
             <div
@@ -477,9 +522,16 @@ export default function TopBar({
                   }}
                   id={`topbar-lang-${lang.toLowerCase()}`}
                   className={`genre-pill ${isActive ? 'active' : ''} ${isHovered ? 'hovered' : ''}`}
-                  onClick={() => handleLanguageClick(lang)}
-                  onMouseEnter={() => setHoveredLang(lang)}
-                  onPointerEnter={() => setHoveredLang(lang)}
+                  onClick={() => {
+                    if (langHoverLeaveTimerRef.current) {
+                      clearTimeout(langHoverLeaveTimerRef.current);
+                      langHoverLeaveTimerRef.current = null;
+                    }
+                    setHoveredLang(null);
+                    handleLanguageClick(lang);
+                  }}
+                  onMouseEnter={() => handleLangHoverEnter(lang)}
+                  onPointerEnter={() => handleLangHoverEnter(lang)}
                   title={`Filter songs by ${lang} language (then auto-turns to genres)`}
                 >
                   {isActive && <span className="pill-dot" />}
@@ -505,7 +557,7 @@ export default function TopBar({
             ref={navRef}
             className="topbar-nav-face face-genre"
             aria-label="Genre Selection"
-            onMouseLeave={() => setHoveredGenre(null)}
+            onMouseLeave={handleGenreNavLeave}
           >
             {/* Flowing Floating Sliding Indicator for Genre Face */}
             <div
@@ -535,11 +587,16 @@ export default function TopBar({
                   id={`genre-${genre.toLowerCase().replace(/[^a-z0-9]/g, '')}`}
                   className={`genre-pill ${isActive ? 'active' : ''} ${isHovered ? 'hovered' : ''}`}
                   onClick={() => {
+                    if (genreHoverLeaveTimerRef.current) {
+                      clearTimeout(genreHoverLeaveTimerRef.current);
+                      genreHoverLeaveTimerRef.current = null;
+                    }
+                    setHoveredGenre(null);
                     onSelectGenre(genre);
                     playClickSound('light');
                   }}
-                  onMouseEnter={() => setHoveredGenre(genre)}
-                  onPointerEnter={() => setHoveredGenre(genre)}
+                  onMouseEnter={() => handleGenreHoverEnter(genre)}
+                  onPointerEnter={() => handleGenreHoverEnter(genre)}
                   title={`Switch vibe to ${genre}`}
                 >
                   {isActive && <span className="pill-dot" />}
