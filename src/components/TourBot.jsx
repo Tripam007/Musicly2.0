@@ -57,7 +57,7 @@ function playRobotChirp() {
   }
 }
 
-const TOUR_STORAGE_PREFIX = 'musicly_tour_completed';
+const TOUR_STORAGE_PREFIX = 'musicly_tour_v2_completed';
 
 const TOUR_STEPS_BY_SCENE = {
   default: [
@@ -181,7 +181,9 @@ function getTourKeyForScene(sceneId) {
 
 export function TourBot({ isReady = false, sceneId = 'default', forceOpen = false, onCloseForce }) {
   const tourKey = getTourKeyForScene(sceneId);
-  const steps = TOUR_STEPS_BY_SCENE[tourKey] || TOUR_STEPS_BY_SCENE.default;
+  const rawSteps = TOUR_STEPS_BY_SCENE[tourKey] || TOUR_STEPS_BY_SCENE.default;
+  const [activeSteps, setActiveSteps] = useState(rawSteps);
+  const steps = activeSteps.length > 0 ? activeSteps : rawSteps;
   const [isOpen, setIsOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
@@ -194,38 +196,61 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
     h: typeof window !== 'undefined' ? window.innerHeight : 800
   }));
 
+  // Filter steps to elements that currently exist & are visible in the active scene
+  const resolveAvailableSteps = useCallback(() => {
+    if (typeof document === 'undefined') return rawSteps;
+    const visible = rawSteps.filter((s) => {
+      const el = document.querySelector(s.selector);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    return visible.length > 0 ? visible : rawSteps;
+  }, [rawSteps]);
+
+  // Expose manual relaunch helper globally
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.startMusiclyTour = () => {
+      setActiveSteps(resolveAvailableSteps());
+      setStepIndex(0);
+      setIsOpen(true);
+    };
+    return () => {
+      try { delete window.startMusiclyTour; } catch {}
+    };
+  }, [resolveAvailableSteps]);
+
   // Auto-launch once per scene for first-time visitors after intro finishes
   useEffect(() => {
     if (!isReady) return;
     setIsOpen(false);
     try {
-      const legacyDefaultDone = tourKey === 'default' && localStorage.getItem(TOUR_STORAGE_PREFIX) === 'true';
       const sceneDone = localStorage.getItem(`${TOUR_STORAGE_PREFIX}_${tourKey}`) === 'true';
-      if (!legacyDefaultDone && !sceneDone) {
+      if (!sceneDone) {
         const timer = setTimeout(() => {
+          setActiveSteps(resolveAvailableSteps());
           setStepIndex(0);
           setIsOpen(true);
         }, 750);
         return () => clearTimeout(timer);
       }
     } catch {}
-  }, [isReady, tourKey]);
+  }, [isReady, tourKey, resolveAvailableSteps]);
 
   // Support manual relaunch
   useEffect(() => {
     if (forceOpen) {
+      setActiveSteps(resolveAvailableSteps());
       setStepIndex(0);
       setIsOpen(true);
     }
-  }, [forceOpen]);
+  }, [forceOpen, resolveAvailableSteps]);
 
   const finishTour = useCallback(() => {
     setIsOpen(false);
     try {
       localStorage.setItem(`${TOUR_STORAGE_PREFIX}_${tourKey}`, 'true');
-      if (tourKey === 'default') {
-        localStorage.setItem(TOUR_STORAGE_PREFIX, 'true');
-      }
     } catch {}
     if (onCloseForce) onCloseForce();
   }, [onCloseForce, tourKey]);
@@ -326,7 +351,34 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
     return () => clearTimeout(t);
   }, [isOpen, stepIndex]);
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (!isReady || typeof document === 'undefined') return null;
+
+  if (!isOpen) {
+    return createPortal(
+      <button
+        type="button"
+        className="tourbot-launcher-btn"
+        onClick={() => {
+          playRobotChirp();
+          setActiveSteps(resolveAvailableSteps());
+          setStepIndex(0);
+          setIsOpen(true);
+        }}
+        title="Open Musicly Quick Tour"
+        aria-label="Open Musicly Quick Tour"
+      >
+        <svg width="26" height="24" viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="11" y="5" width="44" height="35" rx="14" fill="#6b747b" />
+          <rect x="7.5" y="16" width="6.5" height="12" rx="3.2" fill="#525a60" />
+          <rect x="21" y="12" width="32" height="24" rx="10" fill="#23282d" stroke="#859098" strokeWidth="1" />
+          <rect x="29.5" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
+          <rect x="38.2" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
+        </svg>
+        <span className="tourbot-launcher-label">Tour</span>
+      </button>,
+      document.body
+    );
+  }
 
   const step = steps[stepIndex] || steps[0];
   const isLast = stepIndex >= steps.length - 1;
