@@ -13,7 +13,8 @@ import {
   Crown,
   Keyboard,
   Hand,
-  Mic
+  Mic,
+  Sparkles
 } from 'lucide-react';
 import { GENRES, getAvailableGenres, LANGUAGES } from '../data/tracks';
 import { VoiceControlUI } from '../voice/VoiceControlUI';
@@ -799,6 +800,25 @@ export default function TopBar({
                     }}>
                       EQ
                     </span>
+                  </button>
+                  <hr className="dropdown-divider" />
+
+                  {/* 🧭 Interactive Tour Guide Option */}
+                  <button
+                    id="btn-tour-guide-dropdown"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      setTimeout(() => {
+                        if (typeof window !== 'undefined' && typeof window.startMusiclyTour === 'function') {
+                          window.startMusiclyTour();
+                        }
+                      }, 150);
+                    }}
+                    title="Replay Interactive Tour Guide"
+                  >
+                    <Sparkles size={15} style={{ color: '#fbbf24' }} />
+                    <span style={{ flex: 1, textAlign: 'left' }}>Tour Guide</span>
                   </button>
                   <hr className="dropdown-divider" />
 

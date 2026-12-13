@@ -164,14 +164,31 @@ export default function AudioSettingsModal({
               <p className="audio-settings-subtitle">Customize audio acoustics, data usage & tactile feedback</p>
             </div>
           </div>
-          <button 
-            className="audio-settings-close-btn"
-            onClick={onClose}
-            title="Close Settings (ESC)"
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="audio-settings-tour-btn"
+              onClick={() => {
+                onClose();
+                setTimeout(() => {
+                  if (typeof window !== 'undefined' && typeof window.startMusiclyTour === 'function') {
+                    window.startMusiclyTour();
+                  }
+                }, 220);
+              }}
+              title="Launch Interactive Tour Guide"
+            >
+              Tour Guide
+            </button>
+            <button 
+              className="audio-settings-close-btn"
+              onClick={onClose}
+              title="Close Settings (ESC)"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Tab Switcher - Clean, minimal tabs without status pills */}

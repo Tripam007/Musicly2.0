@@ -102,6 +102,12 @@ const TOUR_STEPS_BY_SCENE = {
       selector: '#btn-playlist-toggle',
       title: 'Library & Playlists',
       description: 'Bottom right of the player — browse all tracks, search songs, and manage custom playlists.'
+    },
+    {
+      id: 'coffee',
+      selector: '#btn-realistic-coffee-corner',
+      title: 'Coffee & About Us',
+      description: 'Bottom right corner — click the steaming coffee cup to support Musicly, share feedback, or explore About Us.'
     }
   ],
   minimal_studio: [
@@ -185,7 +191,9 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
   const [activeSteps, setActiveSteps] = useState(rawSteps);
   const steps = activeSteps.length > 0 ? activeSteps : rawSteps;
   const [isOpen, setIsOpen] = useState(false);
+  const [showFarewell, setShowFarewell] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const farewellTimerRef = useRef(null);
   const [targetRect, setTargetRect] = useState(null);
   const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
@@ -247,13 +255,26 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
     }
   }, [forceOpen, resolveAvailableSteps]);
 
-  const finishTour = useCallback(() => {
+  const finishTour = useCallback((withFarewell = false) => {
     setIsOpen(false);
     try {
       localStorage.setItem(`${TOUR_STORAGE_PREFIX}_${tourKey}`, 'true');
     } catch {}
+    if (withFarewell) {
+      setShowFarewell(true);
+      if (farewellTimerRef.current) clearTimeout(farewellTimerRef.current);
+      farewellTimerRef.current = setTimeout(() => {
+        setShowFarewell(false);
+      }, 2800);
+    }
     if (onCloseForce) onCloseForce();
   }, [onCloseForce, tourKey]);
+
+  useEffect(() => {
+    return () => {
+      if (farewellTimerRef.current) clearTimeout(farewellTimerRef.current);
+    };
+  }, []);
 
   const measureCurrentTarget = useCallback(() => {
     if (!isOpen || typeof window === 'undefined') return;
@@ -353,32 +374,26 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
 
   if (!isReady || typeof document === 'undefined') return null;
 
-  if (!isOpen) {
+  if (showFarewell && !isOpen) {
     return createPortal(
-      <button
-        type="button"
-        className="tourbot-launcher-btn"
+      <div
+        className="tourbot-farewell-overlay"
         onClick={() => {
-          playRobotChirp();
-          setActiveSteps(resolveAvailableSteps());
-          setStepIndex(0);
-          setIsOpen(true);
+          if (farewellTimerRef.current) clearTimeout(farewellTimerRef.current);
+          setShowFarewell(false);
         }}
-        title="Open Musicly Quick Tour"
-        aria-label="Open Musicly Quick Tour"
+        role="status"
+        aria-live="polite"
       >
-        <svg width="26" height="24" viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="11" y="5" width="44" height="35" rx="14" fill="#6b747b" />
-          <rect x="7.5" y="16" width="6.5" height="12" rx="3.2" fill="#525a60" />
-          <rect x="21" y="12" width="32" height="24" rx="10" fill="#23282d" stroke="#859098" strokeWidth="1" />
-          <rect x="29.5" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
-          <rect x="38.2" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
-        </svg>
-        <span className="tourbot-launcher-label">Tour</span>
-      </button>,
+        <p className="tourbot-farewell-text">
+          Feel free to interact and find out the rest on your own. ♡
+        </p>
+      </div>,
       document.body
     );
   }
+
+  if (!isOpen) return null;
 
   const step = steps[stepIndex] || steps[0];
   const isLast = stepIndex >= steps.length - 1;
@@ -539,7 +554,7 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
               type="button"
               className="tourbot-next-btn"
               onClick={() => {
-                if (isLast) finishTour();
+                if (isLast) finishTour(true);
                 else setStepIndex((i) => i + 1);
               }}
             >
