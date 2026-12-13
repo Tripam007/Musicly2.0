@@ -55,6 +55,11 @@ export class WakeWordManager {
       ? browserLang
       : (options.lang || browserLang || 'en-US');
     this.rollingBuffer = [];
+    this.geminiFallbackActive = false;
+    this._fallbackStream = null;
+    this._fallbackCtx = null;
+    this._fallbackInterval = null;
+    this._fallbackBusy = false;
 
     // Robust wake word regex: triggers on standalone "Hey" / "Hello" (across accents: hey, hello, helo, hallo, hullo, hay, hei, hi, ey, ay, aye, eh)
     // as well as "Hey Musicly", "Hello Musicly", "Okay Musicly", "Musicly", and whisper/accent variants:
@@ -91,12 +96,14 @@ export class WakeWordManager {
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition && !this.isEngineRunning) {
+    if (!this.geminiFallbackActive && this.recognition && !this.isEngineRunning) {
       try {
         this.recognition.start();
       } catch {
         this._scheduleRestart(200);
       }
+    } else if (this.geminiFallbackActive) {
+      this._startGeminiWakeFallback();
     }
   }
 
@@ -113,12 +120,14 @@ export class WakeWordManager {
     if (!this.recognition) {
       this._initEngine();
     }
-    if (this.recognition && !this.isEngineRunning) {
+    if (!this.geminiFallbackActive && this.recognition && !this.isEngineRunning) {
       try {
         this.recognition.start();
       } catch {
         this._scheduleRestart(200);
       }
+    } else if (this.geminiFallbackActive) {
+      this._startGeminiWakeFallback();
     }
   }
 
@@ -145,6 +154,7 @@ export class WakeWordManager {
   lock() {
     this.isLocked = true;
     this._clearRestart();
+    this._stopGeminiWakeFallback();
     if (this.recognition) {
       try { this.recognition.stop(); } catch {}
     }
@@ -296,6 +306,10 @@ export class WakeWordManager {
               this.onErrorCallback(e.error, 'Microphone permission denied for voice control.');
             } catch {}
           }
+        } else if ((e.error === 'network' || e.error === 'audio-capture') && this.consecutiveErrors >= 2 && this._hasGeminiKey()) {
+          // Switch seamlessly to Gemini VAD wake-word listener when browser SpeechRecognition network fails
+          this._clearRestart();
+          this._startGeminiWakeFallback();
         } else {
           // For audio-capture busy or network hiccups: retry with backoff
           this._scheduleRestart(600);
@@ -330,6 +344,10 @@ export class WakeWordManager {
       this._initEngine();
     }
     if (!this.recognition) {
+      if (this._hasGeminiKey()) {
+        this._startGeminiWakeFallback();
+        return true;
+      }
       this.isListeningActive = false;
       if (typeof this.onErrorCallback === 'function') {
         try {
@@ -337,6 +355,10 @@ export class WakeWordManager {
         } catch {}
       }
       return false;
+    }
+    if (this.geminiFallbackActive) {
+      this._startGeminiWakeFallback();
+      return true;
     }
     if (!this.isEngineRunning) {
       try {
@@ -361,6 +383,7 @@ export class WakeWordManager {
     this.consecutiveErrors = 0;
     this.rollingBuffer = [];
     this._clearRestart();
+    this._stopGeminiWakeFallback();
 
     if (this.recognition) {
       const rec = this.recognition;
@@ -385,6 +408,7 @@ export class WakeWordManager {
   pause() {
     this.isLocked = true;
     this._clearRestart();
+    this._stopGeminiWakeFallback();
     if (this.recognition) {
       try {
         this.recognition.stop();
@@ -401,6 +425,175 @@ export class WakeWordManager {
     this.isLocked = false;
     this.lastDetectedTime = Date.now();
     this._scheduleRestart(350);
+  }
+
+  _getGeminiKey() {
+    try {
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('musicly_gemini_api_key') : '';
+      if (stored && stored.trim()) return stored.trim();
+    } catch {}
+    try {
+      if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) {
+        return String(import.meta.env.VITE_GEMINI_API_KEY).trim();
+      }
+    } catch {}
+    return '';
+  }
+
+  _hasGeminiKey() {
+    return Boolean(this._getGeminiKey());
+  }
+
+  async _startGeminiWakeFallback() {
+    if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
+    if (!this.isListeningActive || this.isLocked || this.mode !== 'WAKE') return;
+    if (this._fallbackStream) return;
+
+    const geminiKey = this._getGeminiKey();
+    if (!geminiKey) return;
+
+    this.geminiFallbackActive = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!this.isListeningActive || this.isLocked || this.mode !== 'WAKE') {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      this._fallbackStream = stream;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      this._fallbackCtx = ctx;
+
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let hotFrames = 0;
+
+      this._fallbackInterval = setInterval(() => {
+        if (!this.isListeningActive || this.isLocked || this.mode !== 'WAKE' || this._fallbackBusy) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const n = (data[i] - 128) / 128;
+          sum += n * n;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        if (rms > 0.022) {
+          hotFrames++;
+          if (hotFrames >= 2) {
+            hotFrames = 0;
+            this._captureAndCheckWakeClip(stream, geminiKey);
+          }
+        } else {
+          hotFrames = 0;
+        }
+      }, 90);
+    } catch (err) {
+      console.warn('[WakeWordManager] Gemini wake fallback mic note:', err);
+    }
+  }
+
+  _captureAndCheckWakeClip(stream, geminiKey) {
+    if (this._fallbackBusy || !stream?.active || typeof MediaRecorder === 'undefined') return;
+    this._fallbackBusy = true;
+    const chunks = [];
+    let rec;
+    try {
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    } catch {
+      this._fallbackBusy = false;
+      return;
+    }
+
+    rec.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+    rec.onstop = async () => {
+      try {
+        if (!this.isListeningActive || this.isLocked || this.mode !== 'WAKE' || chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        if (blob.size < 400) return;
+
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(typeof reader.result === 'string' ? (reader.result.split(',')[1] || '') : '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+        if (!base64) return;
+
+        const cleanMime = (rec.mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: 'Return ONLY the exact words spoken in this short audio clip (for example "hey", "hello", "hey musicly play ..."). If unclear or silence, return empty string.' },
+                  { inlineData: { mimeType: cleanMime, data: base64 } }
+                ]
+              }],
+              generationConfig: { temperature: 0, maxOutputTokens: 24 }
+            })
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const transcript = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+          if (transcript && this.isListeningActive && !this.isLocked && this.mode === 'WAKE') {
+            this.processTranscript(transcript);
+          }
+        }
+      } catch {
+        // Ignore transient wake check error
+      } finally {
+        this._fallbackBusy = false;
+      }
+    };
+
+    try {
+      rec.start(100);
+      setTimeout(() => {
+        try {
+          if (rec.state !== 'inactive') rec.stop();
+        } catch {
+          this._fallbackBusy = false;
+        }
+      }, 1500);
+    } catch {
+      this._fallbackBusy = false;
+    }
+  }
+
+  _stopGeminiWakeFallback() {
+    if (this._fallbackInterval) {
+      clearInterval(this._fallbackInterval);
+      this._fallbackInterval = null;
+    }
+    if (this._fallbackStream) {
+      try {
+        this._fallbackStream.getTracks().forEach((t) => t.stop());
+      } catch {}
+      this._fallbackStream = null;
+    }
+    if (this._fallbackCtx && this._fallbackCtx.state !== 'closed') {
+      try {
+        this._fallbackCtx.close();
+      } catch {}
+      this._fallbackCtx = null;
+    }
+    this._fallbackBusy = false;
   }
 
   /**

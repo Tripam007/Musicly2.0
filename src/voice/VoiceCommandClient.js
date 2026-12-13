@@ -15,7 +15,7 @@
 
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase.js';
-import { getCustomElevenLabsApiKey } from '../utils/voiceRegistryDB.js';
+import { getCustomElevenLabsApiKey, getCustomGeminiApiKey } from '../utils/voiceRegistryDB.js';
 
 export class VoiceCommandClient {
   constructor(options = {}) {
@@ -103,7 +103,58 @@ export class VoiceCommandClient {
       }
     }
 
-    // 2. Firebase Callable Function (server-side ELEVENLABS_API_KEY / Google Cloud STT)
+    // 2. Direct Gemini Multimodal Audio STT when Gemini API key is configured
+    const geminiKey = getCustomGeminiApiKey() || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY);
+    if (geminiKey) {
+      try {
+        const cleanMime = (mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  {
+                    text: `Transcribe the spoken voice command in this audio accurately (language hint: ${languagePreference}). Return ONLY the exact spoken words with no quotes, no commentary, and no punctuation unless needed. If there is only silence or background noise, return an empty string.`
+                  },
+                  {
+                    inlineData: {
+                      mimeType: cleanMime,
+                      data: audioBase64
+                    }
+                  }
+                ]
+              }],
+              generationConfig: {
+                temperature: 0,
+                maxOutputTokens: 120
+              }
+            })
+          }
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+          if (text) {
+            return {
+              success: true,
+              transcript: text,
+              confidence: 0.94,
+              detectedLanguage: languagePreference,
+              alternatives: [],
+              providerUsed: 'gemini'
+            };
+          }
+        }
+      } catch (geminiErr) {
+        console.warn('[VoiceCommandClient] Direct Gemini STT note:', geminiErr);
+      }
+    }
+
+    // 3. Firebase Callable Function (server-side ELEVENLABS_API_KEY / Google Cloud STT)
     if (!this.transcribeCallable) {
       this._initCallables();
     }
