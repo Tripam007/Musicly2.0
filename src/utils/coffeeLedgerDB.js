@@ -5,6 +5,7 @@ import {
   doc, 
   setDoc, 
   getDoc,
+  getDocs,
   deleteDoc, 
   onSnapshot 
 } from 'firebase/firestore';
@@ -69,6 +70,20 @@ export function saveLocalCoffeeDonations(donations = []) {
   }
 }
 
+function mergeCoffeeLists(...lists) {
+  const map = new Map();
+  for (const list of lists) {
+    for (const item of purgeFakeSeedDonations(list)) {
+      if (!item || !item.id) continue;
+      const existing = map.get(item.id);
+      if (!existing || (item.timestamp || 0) >= (existing.timestamp || 0)) {
+        map.set(item.id, item);
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+}
+
 /**
  * Load all authentic coffee donations from Cloud Firestore with local cache fallback
  */
@@ -78,17 +93,26 @@ export async function loadCoffeeDonations() {
   if (firestore) {
     try {
       const docRef = doc(firestore, ...SETTING_DOC_PATH);
-      const snap = await Promise.race([
-        getDoc(docRef),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 3000))
+      const colRef = collection(firestore, 'coffee_donations');
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 3000));
+
+      const [docRes, colRes] = await Promise.race([
+        Promise.allSettled([getDoc(docRef), getDocs(colRef)]),
+        timeout
       ]);
 
-      if (snap && snap.exists()) {
-        const cloudData = snap.data();
-        const rawDonations = Array.isArray(cloudData?.donations) ? cloudData.donations : [];
-        const clean = purgeFakeSeedDonations(rawDonations).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        saveLocalCoffeeDonations(clean);
-        return clean;
+      const settingsDonations = (docRes?.status === 'fulfilled' && docRes.value?.exists())
+        ? (Array.isArray(docRes.value.data()?.donations) ? docRes.value.data().donations : [])
+        : [];
+
+      const colDonations = (colRes?.status === 'fulfilled' && colRes.value)
+        ? colRes.value.docs.map((d) => ({ id: d.id, ...d.data() }))
+        : [];
+
+      if (settingsDonations.length > 0 || colDonations.length > 0) {
+        const merged = mergeCoffeeLists(colDonations, settingsDonations);
+        saveLocalCoffeeDonations(merged);
+        return merged;
       }
     } catch (err) {
       console.warn('Firestore coffee ledger fetch notice (using local data):', err.message);
@@ -105,26 +129,43 @@ export async function loadCoffeeDonations() {
 export function subscribeCoffeeDonations(callback) {
   if (typeof callback !== 'function') return () => {};
 
-  let unsubFirestore = null;
+  let unsubSettings = null;
+  let unsubCollection = null;
+  let latestSettings = [];
+  let latestCollection = [];
 
-  // 1. Subscribe to Cloud Firestore in real time
+  const emitMerged = () => {
+    const merged = mergeCoffeeLists(latestCollection, latestSettings);
+    if (merged.length > 0 || latestCollection.length === 0) {
+      saveLocalCoffeeDonations(merged);
+      callback(merged);
+    } else {
+      callback(getLocalCoffeeDonations());
+    }
+  };
+
+  // 1. Subscribe to both Cloud Firestore sources in real time
   if (firestore) {
     try {
+      const colRef = collection(firestore, 'coffee_donations');
+      unsubCollection = onSnapshot(colRef, (snap) => {
+        latestCollection = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        emitMerged();
+      }, (err) => {
+        console.warn('Firestore real-time coffee collection notice:', err.message);
+      });
+
       const docRef = doc(firestore, ...SETTING_DOC_PATH);
-      unsubFirestore = onSnapshot(docRef, (snap) => {
+      unsubSettings = onSnapshot(docRef, (snap) => {
         if (snap.exists()) {
           const cloudData = snap.data();
-          const rawDonations = Array.isArray(cloudData?.donations) ? cloudData.donations : [];
-          const clean = purgeFakeSeedDonations(rawDonations).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-          saveLocalCoffeeDonations(clean);
-          callback(clean);
+          latestSettings = Array.isArray(cloudData?.donations) ? cloudData.donations : [];
         } else {
-          // Empty or uninitialized
-          const local = getLocalCoffeeDonations();
-          callback(local);
+          latestSettings = [];
         }
+        emitMerged();
       }, (err) => {
-        console.warn('Firestore real-time coffee ledger subscription notice:', err.message);
+        console.warn('Firestore real-time coffee settings notice:', err.message);
       });
     } catch (err) {
       console.warn('Failed to attach Firestore coffee listener:', err);
@@ -142,8 +183,11 @@ export function subscribeCoffeeDonations(callback) {
   }
 
   return () => {
-    if (unsubFirestore) {
-      try { unsubFirestore(); } catch (_) {}
+    if (unsubCollection) {
+      try { unsubCollection(); } catch (_) {}
+    }
+    if (unsubSettings) {
+      try { unsubSettings(); } catch (_) {}
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('musicly_coffee_donations_changed', handleLocalEvent);
@@ -179,8 +223,16 @@ export async function addCoffeeDonation(record) {
     }));
   }
 
-  // 2. Persist to Cloud Firestore in real time
+  // 2. Persist to Cloud Firestore in real time (coffee_donations allows public create)
   if (firestore) {
+    try {
+      const colDocRef = doc(firestore, 'coffee_donations', donation.id);
+      await setDoc(colDocRef, donation);
+    } catch (err) {
+      console.warn('Firestore donation collection save notice:', err.message);
+    }
+
+    // Mirror to public_settings/coffee_donations when admin is signed in
     try {
       const docRef = doc(firestore, ...SETTING_DOC_PATH);
       const snap = await getDoc(docRef).catch(() => null);
@@ -191,24 +243,13 @@ export async function addCoffeeDonation(record) {
         existingCloud = currentLocal;
       }
 
-      const merged = purgeFakeSeedDonations([
-        donation, 
-        ...existingCloud.filter(d => d.id !== donation.id)
-      ]).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
+      const merged = mergeCoffeeLists([donation], existingCloud);
       await setDoc(docRef, {
         donations: merged,
         updatedAt: Date.now()
       }, { merge: true });
-
-      // Also mirror to coffee_donations collection for secondary index/backup
-      try {
-        const colDocRef = doc(firestore, 'coffee_donations', donation.id);
-        setDoc(colDocRef, donation).catch(() => {});
-      } catch (_) {}
-
-    } catch (err) {
-      console.warn('Firestore donation save notice (saved locally):', err.message);
+    } catch (_) {
+      // Non-admin supporters don't have write access to public_settings; coffee_donations collection is sufficient
     }
   }
 
