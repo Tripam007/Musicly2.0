@@ -583,7 +583,10 @@ export class VoiceControlManager {
     }
 
     // Wait until recording finishes (silence detector or max duration)
-    const { audioBase64, mimeType, durationMs } = await this.recorder.stop();
+    const { audioBase64, mimeType, durationMs } = await this.recorder.waitForFinish();
+    if (this.state !== VOICE_STATES.LISTENING_FOR_COMMAND) {
+      return;
+    }
     const commandRecordedTime = performance.now();
 
     if (!audioBase64 || durationMs < this.config.minSpeechDurationMs) {

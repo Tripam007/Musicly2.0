@@ -40,6 +40,19 @@ export class VoiceRecorder {
     this.hasSpeechBegun = false;
     this.lastSpeechTime = 0;
     this.startTime = 0;
+    this._finishPromise = null;
+    this._resolveFinish = null;
+  }
+
+  /**
+   * Wait until the active recording finishes via silence detection, max duration, or manual stop()
+   * @returns {Promise<{ audioBlob: Blob|null, audioBase64: string, mimeType: string, durationMs: number }>}
+   */
+  waitForFinish() {
+    if (this._finishPromise) {
+      return this._finishPromise;
+    }
+    return Promise.resolve({ audioBlob: null, audioBase64: '', mimeType: '', durationMs: 0 });
   }
 
   /**
@@ -79,6 +92,9 @@ export class VoiceRecorder {
       this.hasSpeechBegun = false;
       this.startTime = Date.now();
       this.lastSpeechTime = Date.now();
+      this._finishPromise = new Promise((resolve) => {
+        this._resolveFinish = resolve;
+      });
 
       // Acquire mic stream if not provided
       if (existingStream && existingStream.active) {
@@ -144,6 +160,9 @@ export class VoiceRecorder {
       if (!AudioCtx) return;
 
       this.audioContext = new AudioCtx();
+      if (this.audioContext.state === 'suspended') {
+        this.audioContext.resume().catch(() => {});
+      }
       const source = this.audioContext.createMediaStreamSource(stream);
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 512;
@@ -220,8 +239,15 @@ export class VoiceRecorder {
     }
 
     if (!this.isRecording && !this.mediaRecorder) {
+      const empty = { audioBlob: null, audioBase64: '', mimeType: '', durationMs: 0 };
       this._cleanup();
-      return { audioBlob: null, audioBase64: '', mimeType: '', durationMs: 0 };
+      if (this._resolveFinish) {
+        const resFn = this._resolveFinish;
+        this._resolveFinish = null;
+        this._finishPromise = null;
+        resFn(empty);
+      }
+      return empty;
     }
 
     this.isRecording = false;
@@ -241,8 +267,15 @@ export class VoiceRecorder {
           }
         }
 
+        const result = { audioBlob, audioBase64, mimeType, durationMs };
         this._cleanup();
-        resolve({ audioBlob, audioBase64, mimeType, durationMs });
+        if (this._resolveFinish) {
+          const resFn = this._resolveFinish;
+          this._resolveFinish = null;
+          this._finishPromise = null;
+          resFn(result);
+        }
+        resolve(result);
       };
 
       if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
