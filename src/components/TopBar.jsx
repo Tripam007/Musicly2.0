@@ -13,9 +13,9 @@ import {
   Crown,
   Keyboard,
   Hand,
-  Mic,
-  Sparkles
+  Mic
 } from 'lucide-react';
+import { TourRobotIcon } from './TourBot';
 import { GENRES, getAvailableGenres, LANGUAGES } from '../data/tracks';
 import { VoiceControlUI } from '../voice/VoiceControlUI';
 import { playClickSound } from '../utils/audioSynth';
@@ -817,7 +817,7 @@ export default function TopBar({
                     }}
                     title="Replay Interactive Tour Guide"
                   >
-                    <Sparkles size={15} style={{ color: '#fbbf24' }} />
+                    <TourRobotIcon width={18} height={16} />
                     <span style={{ flex: 1, textAlign: 'left' }}>Tour Guide</span>
                   </button>
                   <hr className="dropdown-divider" />
@@ -941,7 +941,7 @@ export default function TopBar({
                       }, 150);
                     }}
                   >
-                    <Sparkles size={15} style={{ color: '#fbbf24' }} />
+                    <TourRobotIcon width={18} height={16} />
                     <span style={{ flex: 1, textAlign: 'left' }}>Tour Guide</span>
                   </button>
                 </div>

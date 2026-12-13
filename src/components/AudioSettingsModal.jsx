@@ -15,6 +15,7 @@ import {
   Gauge,
   ShieldCheck
 } from 'lucide-react';
+import { TourRobotIcon } from './TourBot';
 import { 
   audioEqualizer, 
   EQ_PRESETS, 
@@ -168,6 +169,7 @@ export default function AudioSettingsModal({
             <button
               type="button"
               className="audio-settings-tour-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               onClick={() => {
                 onClose();
                 setTimeout(() => {
@@ -178,7 +180,8 @@ export default function AudioSettingsModal({
               }}
               title="Launch Interactive Tour Guide"
             >
-              Tour Guide
+              <TourRobotIcon width={16} height={15} />
+              <span>Tour Guide</span>
             </button>
             <button 
               className="audio-settings-close-btn"

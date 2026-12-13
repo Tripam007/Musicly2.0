@@ -2,6 +2,21 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, ChevronLeft, X } from 'lucide-react';
 
+export function TourRobotIcon({ width = 18, height = 16 }) {
+  return (
+    <svg width={width} height={height} viewBox="0 0 64 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
+      <ellipse cx="23" cy="46" rx="4" ry="3" transform="rotate(-20 23 46)" fill="#565e64" />
+      <ellipse cx="42" cy="46" rx="3.5" ry="2.8" transform="rotate(15 42 46)" fill="#495056" />
+      <path d="M25 38 C25 38 40 38 40 48 C40 53 37 56 34.5 56 C33 56 32.5 54 32 54 C31.5 54 31 56 29.5 56 C27 56 25 53 25 48 Z" fill="#5d666d" />
+      <rect x="11" y="5" width="44" height="35" rx="14" fill="#778189" />
+      <rect x="7.5" y="16" width="6.5" height="12" rx="3.2" fill="#525a60" stroke="#3b4146" strokeWidth="1" />
+      <rect x="21" y="12" width="32" height="24" rx="10" fill="#23282d" stroke="#859098" strokeWidth="1" />
+      <rect x="29.5" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
+      <rect x="38.2" y="22.5" width="6.5" height="7.5" rx="2" fill="#ffffff" />
+    </svg>
+  );
+}
+
 let robotAudioCtx = null;
 
 function playRobotChirp() {
