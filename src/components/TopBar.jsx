@@ -830,15 +830,122 @@ export default function TopBar({
               )}
             </div>
           ) : (
-            <div className="guest-auth-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="profile-dropdown-container guest-auth-actions" ref={profileDropdownRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <button 
                 id="btn-login-trigger"
                 className="login-trigger-btn"
-                onClick={onOpenAuthModal}
+                onClick={() => {
+                  if (showProfileMenu) {
+                    setShowProfileMenu(false);
+                    return;
+                  }
+                  onOpenAuthModal();
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowProfileMenu((prev) => !prev);
+                }}
+                title="Login (Right-click for Settings Menu)"
               >
                 <LogIn size={16} />
                 <span>Login</span>
               </button>
+
+              {showProfileMenu && (
+                <div className="glass-dropdown-menu">
+                  <div className="dropdown-user-header">
+                    <p className="dropdown-user-name">Guest Settings</p>
+                    <p className="dropdown-user-email">Quick Controls &amp; Tour</p>
+                  </div>
+                  <hr className="dropdown-divider" />
+
+                  <button 
+                    className="dropdown-item coffee-dropdown-item" 
+                    onClick={() => { 
+                      setShowProfileMenu(false); 
+                      if (onOpenCoffeeModal) onOpenCoffeeModal(); 
+                    }}
+                  >
+                    <span className="coffee-dropdown-icon">☕</span>
+                    <span className="coffee-dropdown-text">Buy Me a Coffee</span>
+                  </button>
+                  <hr className="dropdown-divider" />
+
+                  <button 
+                    className="dropdown-item air-controls-dropdown-item" 
+                    onClick={() => { 
+                      setShowProfileMenu(false); 
+                      if (onOpenAirControls) onOpenAirControls(); 
+                    }}
+                  >
+                    <Hand size={15} style={{ color: isAirControlsActive ? '#34d399' : '#38bdf8' }} />
+                    <span style={{ flex: 1, textAlign: 'left' }}>Air Controls</span>
+                    <span style={{ 
+                      fontSize: '10px', 
+                      padding: '1px 6px', 
+                      borderRadius: '9999px',
+                      background: isAirControlsActive ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                      color: isAirControlsActive ? '#34d399' : '#94a3b8',
+                      fontWeight: 600
+                    }}>
+                      {isAirControlsActive ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                  <hr className="dropdown-divider" />
+
+                  <button 
+                    className="dropdown-item shortcuts-dropdown-item" 
+                    onClick={() => { 
+                      setShowProfileMenu(false); 
+                      if (onOpenShortcutsModal) onOpenShortcutsModal(); 
+                    }}
+                  >
+                    <Keyboard size={15} style={{ color: '#60a5fa' }} />
+                    <span style={{ flex: 1, textAlign: 'left' }}>Keyboard Shortcuts</span>
+                    <kbd className="dropdown-kbd-hint">?</kbd>
+                  </button>
+                  <hr className="dropdown-divider" />
+
+                  <button 
+                    className="dropdown-item sound-settings-dropdown-item" 
+                    onClick={() => { 
+                      setShowProfileMenu(false); 
+                      if (onOpenAudioSettings) onOpenAudioSettings(); 
+                    }}
+                  >
+                    <Sliders size={15} style={{ color: '#c084fc' }} />
+                    <span style={{ flex: 1, textAlign: 'left' }}>Sound &amp; Equalizer</span>
+                    <span style={{ 
+                      fontSize: '10px', 
+                      padding: '1px 6px', 
+                      borderRadius: '9999px',
+                      background: 'rgba(168, 85, 247, 0.16)',
+                      color: '#d8b4fe',
+                      fontWeight: 600
+                    }}>
+                      EQ
+                    </span>
+                  </button>
+                  <hr className="dropdown-divider" />
+
+                  <button
+                    id="btn-tour-guide-guest-dropdown"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      setTimeout(() => {
+                        if (typeof window !== 'undefined' && typeof window.startMusiclyTour === 'function') {
+                          window.startMusiclyTour();
+                        }
+                      }, 150);
+                    }}
+                  >
+                    <Sparkles size={15} style={{ color: '#fbbf24' }} />
+                    <span style={{ flex: 1, textAlign: 'left' }}>Tour Guide</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

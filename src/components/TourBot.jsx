@@ -57,7 +57,7 @@ function playRobotChirp() {
   }
 }
 
-const TOUR_STORAGE_PREFIX = 'musicly_tour_v2_completed';
+const TOUR_STORAGE_PREFIX = 'musicly_tour_v3_completed';
 
 const TOUR_STEPS_BY_SCENE = {
   default: [
