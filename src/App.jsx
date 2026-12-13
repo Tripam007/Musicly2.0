@@ -15,7 +15,7 @@ import AirControlsFeedback from './components/AirControlsFeedback';
 import BluetoothAirpodsOverlay from './components/BluetoothAirpodsOverlay';
 
 // Lazy-loaded heavy scenes & modals to keep initial bundle small and startup jitter-free
-const PlaylistDrawer = lazyWithRetry(() => import('./components/PlaylistDrawer'));
+import PlaylistDrawer from './components/PlaylistDrawer';
 const AuthModal = lazyWithRetry(() => import('./components/AuthModal'));
 const SceneSelector = lazyWithRetry(() => import('./components/SceneSelector'));
 const UploadModal = lazyWithRetry(() => import('./components/UploadModal'));

@@ -247,30 +247,14 @@ export default function PlaylistDrawer({
     setMainSource('musicly');
   }, [user]);
 
-  // Close when clicking outside with safe mount delay
+  // Close on Escape key (backdrop click is handled directly by .playlist-drawer-backdrop)
   useEffect(() => {
     if (!isOpen) return;
-
-    const handleOutsideClick = (e) => {
-      if (
-        popoverRef.current && 
-        !popoverRef.current.contains(e.target) &&
-        !e.target.closest('.drawer-toggle-btn')
-      ) {
-        onClose();
-      }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
     };
-
-    const timer = setTimeout(() => {
-      document.addEventListener('click', handleOutsideClick);
-      document.addEventListener('touchstart', handleOutsideClick);
-    }, 60);
-
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('click', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   const isAuthed = !!(user && !user.isAnonymous);
