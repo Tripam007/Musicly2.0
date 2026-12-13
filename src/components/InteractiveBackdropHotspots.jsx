@@ -105,17 +105,17 @@ export const ROOM_POSTERS_DATA = {
       { name: 'Slide Away', artist: 'Oasis', youtubeId: 'TpqAUtzWDu8', duration: 392 }
     ]
   },
-  oasisBottom: {
-    id: 'oasisBottom',
-    title: 'Oasis - Morning Glory',
-    category: 'Stadium Rock (1995)',
-    shortBio: 'Cultural juggernaut with over 22 million sales worldwide. Produced era-defining generational rock anthems.',
+  theBeatles: {
+    id: 'theBeatles',
+    title: 'The Beatles - Abbey Road',
+    category: 'Classic Rock (1969)',
+    shortBio: 'Iconic Liverpool quartet — John Lennon, Paul McCartney, George Harrison & Ringo Starr — who reshaped modern music.',
     anchor: { top: '32%', left: '60%' },
     tracks: [
-      { name: 'Wonderwall', artist: 'Oasis', youtubeId: '6hzrDeceEKc', duration: 258 },
-      { name: 'Don\'t Look Back in Anger', artist: 'Oasis', youtubeId: 'cmpRLQZkTb8', duration: 288 },
-      { name: 'Champagne Supernova', artist: 'Oasis', youtubeId: 'tI-5uv4wryI', duration: 448 },
-      { name: 'Stand by Me', artist: 'Oasis', youtubeId: 'maTP315XZCQ', duration: 356 }
+      { name: 'Here Comes The Sun', artist: 'The Beatles', youtubeId: 'KQetemT1sWc', duration: 185 },
+      { name: 'Come Together', artist: 'The Beatles', youtubeId: '45cYwDMibGo', duration: 259 },
+      { name: 'Let It Be', artist: 'The Beatles', youtubeId: 'QDYfEBY9NM4', duration: 243 },
+      { name: 'Hey Jude', artist: 'The Beatles', youtubeId: 'A_MjCqQoLLA', duration: 431 }
     ]
   }
 };
@@ -596,18 +596,18 @@ export default function InteractiveBackdropHotspots({
         </div>
       </button>
 
-      {/* 4. Oasis Bottom Poster Hotspot */}
+      {/* 4. The Beatles Poster Hotspot */}
       <button
         type="button"
         className="poster-hotspot-zone hotspot-oasis-bottom"
-        onMouseEnter={() => handlePosterMouseEnter(ROOM_POSTERS_DATA.oasisBottom)}
+        onMouseEnter={() => handlePosterMouseEnter(ROOM_POSTERS_DATA.theBeatles)}
         onMouseLeave={handlePosterMouseLeave}
-        onClick={() => handlePosterClick(ROOM_POSTERS_DATA.oasisBottom)}
-        title="Oasis Live - Click to view info & play songs"
+        onClick={() => handlePosterClick(ROOM_POSTERS_DATA.theBeatles)}
+        title="The Beatles - Click to view info & play songs"
       >
         <div className="hotspot-hover-card">
           <Music size={13} />
-          <span>Oasis Live</span>
+          <span>The Beatles</span>
         </div>
       </button>
 
