@@ -3456,6 +3456,7 @@ export default function App() {
       localStorage.removeItem('musicly_active_playlist_id');
     } catch {}
     const trackGenre = trackData.genre || 'Retro';
+    const trackLanguage = trackData.language || 'English';
     const trackTitle = trackData.title || trackData.name || 'Song';
     const trackId = trackData.id || ('poster-' + (trackData.youtubeId || trackTitle.toLowerCase().replace(/\s+/g, '-')));
     const posterTrack = {
@@ -3465,6 +3466,7 @@ export default function App() {
       artist: trackData.artist || 'Featured Artist',
       genre: trackGenre,
       genres: [trackGenre],
+      language: trackLanguage,
       duration: trackData.duration || 240,
       cover: trackData.cover || (trackData.youtubeId 
         ? `https://img.youtube.com/vi/${trackData.youtubeId}/hqdefault.jpg` 
@@ -3477,21 +3479,25 @@ export default function App() {
       userEmail: user?.email || null
     };
 
-    // Save permanently in storage under user account
-    await saveTrackToDB(posterTrack, null, user);
-
-    // Add to track list so it can be controlled in player
+    // Add to track list and play immediately on user gesture
+    setPreviewTrack(posterTrack);
     setCustomTracks(prev => {
       if (prev.some(t => t.id === posterTrack.id)) return prev;
       return [posterTrack, ...prev];
     });
-
-    // Play the poster track immediately without hijacking the active 'All' home genre/backdrop
     setCurrentTime(0);
     currentTimeRef.current = 0;
     setDuration(posterTrack.duration);
     setCurrentTrackId(posterTrack.id);
     setIsPlaying(true);
+    try {
+      audioEngine.playTrack(posterTrack, 0);
+    } catch (err) {
+      console.warn('Poster track playback note:', err);
+    }
+
+    // Persist in background without blocking immediate playback
+    saveTrackToDB(posterTrack, null, user).catch(() => {});
   };
 
   const isRetroScene = backdropImage?.includes('retro_scene');

@@ -752,7 +752,7 @@ export default function InteractiveBackdropHotspots({
 
           <div className="floating-card-songs-block">
             <span className="floating-songs-label">
-              <Music2 size={12} /> Popular Hits (Click to play)
+              <Music2 size={12} /> Popular Hits
             </span>
             <div className="floating-songs-grid">
               {clickedPoster.tracks.map((track, idx) => (
