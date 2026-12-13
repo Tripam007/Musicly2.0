@@ -1027,14 +1027,18 @@ export default function App() {
   const lastUiUpdateRef = useRef(0);
 
   const currentTrack = useMemo(() => {
-    // 1. Explicitly requested preview track (e.g. YouTube search stream or live recommendation)
-    if (previewTrack && previewTrack.id === currentTrackId) {
-      return previewTrack;
-    }
-    // 2. Check if currentTrackId matches an existing track in library
+    // 1. Always prefer live library record so real-time title/artist/cover edits reflect immediately
     const found = allTracks.find(t => t.id === currentTrackId);
     if (found) {
       return found;
+    }
+    // 2. If playing a preview stream (e.g. YouTube search) that was just added/updated in library, match by youtubeId
+    if (previewTrack && previewTrack.id === currentTrackId) {
+      if (previewTrack.youtubeId) {
+        const liveByYt = allTracks.find(t => t.youtubeId && t.youtubeId === previewTrack.youtubeId);
+        if (liveByYt) return liveByYt;
+      }
+      return previewTrack;
     }
     // 3. Fallback when currentTrackId is empty/invalid: pick strictly from selectedLanguages
     if (selectedLanguages && selectedLanguages.length > 0) {
@@ -3161,6 +3165,13 @@ export default function App() {
     try {
       const newTrack = await publishPublicTrack(trackPayload, audioBlob, user);
       setPublicTracks(prev => [newTrack, ...prev.filter(t => t.id !== newTrack.id)]);
+      setPreviewTrack(prev => {
+        if (!prev) return prev;
+        if (prev.id === newTrack.id || (newTrack.youtubeId && prev.youtubeId === newTrack.youtubeId)) {
+          return newTrack;
+        }
+        return prev;
+      });
       return newTrack;
     } catch (err) {
       console.error("Publish public track error:", err);
@@ -3173,6 +3184,13 @@ export default function App() {
     try {
       const updated = await updatePublicTrack(trackId, updates, user);
       setPublicTracks(prev => prev.map(t => t.id === trackId ? updated : t));
+      setPreviewTrack(prev => {
+        if (!prev) return prev;
+        if (prev.id === trackId || (updated.youtubeId && prev.youtubeId === updated.youtubeId)) {
+          return updated;
+        }
+        return prev;
+      });
       return updated;
     } catch (err) {
       console.error("Update public track error:", err);
