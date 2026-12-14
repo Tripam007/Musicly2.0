@@ -60,7 +60,7 @@ import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
 import { subscribeFeedback } from './utils/feedbackDB';
-import { subscribeSongRequests } from './utils/songRequestsDB';
+import { subscribeSongRequests, getMySongRequestIds } from './utils/songRequestsDB';
 import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './utils/aiThemeGenerator';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
 import { deduplicateTracks, findDuplicateTrack } from './utils/trackDeduplicator';
@@ -465,6 +465,64 @@ export default function App() {
     return () => {
       if (unsubFb) unsubFb();
       if (unsubReq) unsubReq();
+    };
+  }, [user?.uid, user?.email]);
+
+  // 🎵 Real-time User Notification: notify listener in-app when their requested song is uploaded or already uploaded
+  const [songRequestNotif, setSongRequestNotif] = useState(null);
+  const lastNotifiedReqKeyRef = useRef('');
+
+  const dismissSongRequestNotif = useCallback((notif) => {
+    const target = notif || songRequestNotif;
+    if (target?.id) {
+      try {
+        const raw = localStorage.getItem('musicly_seen_approved_requests');
+        const seen = raw ? JSON.parse(raw) : [];
+        const nextSeen = Array.from(new Set([...(Array.isArray(seen) ? seen : []), target.id, `${target.id}_${target.reviewedAt || ''}`])).slice(-100);
+        localStorage.setItem('musicly_seen_approved_requests', JSON.stringify(nextSeen));
+      } catch {}
+    }
+    setSongRequestNotif(null);
+  }, [songRequestNotif]);
+
+  useEffect(() => {
+    const unsub = subscribeSongRequests((reqs) => {
+      if (!Array.isArray(reqs) || reqs.length === 0) return;
+      const myIds = getMySongRequestIds();
+      const userEmailLower = user?.email ? user.email.toLowerCase() : '';
+      let seen = [];
+      try {
+        const raw = localStorage.getItem('musicly_seen_approved_requests');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) seen = parsed;
+      } catch {}
+
+      const myApproved = reqs
+        .filter((r) => {
+          if (r?.status !== 'approved') return false;
+          const matchesUser =
+            (user?.uid && r.userId === user.uid) ||
+            (userEmailLower && r.userEmail && r.userEmail.toLowerCase() === userEmailLower) ||
+            myIds.includes(r.id);
+          if (!matchesUser) return false;
+          const seenKey = `${r.id}_${r.reviewedAt || ''}`;
+          return !seen.includes(r.id) && !seen.includes(seenKey);
+        })
+        .sort((a, b) => (b.reviewedAt || b.createdAt || 0) - (a.reviewedAt || a.createdAt || 0));
+
+      if (myApproved.length > 0) {
+        const latest = myApproved[0];
+        const notifKey = `${latest.id}_${latest.reviewedAt || ''}`;
+        setSongRequestNotif(latest);
+        if (lastNotifiedReqKeyRef.current !== notifKey) {
+          lastNotifiedReqKeyRef.current = notifKey;
+          try { playTingSound(); } catch {}
+        }
+      }
+    });
+
+    return () => {
+      if (unsub) unsub();
     };
   }, [user?.uid, user?.email]);
 
@@ -4545,6 +4603,63 @@ export default function App() {
           isPlaying={isPlaying}
           onRequestBattery={requestBluetoothBattery}
         />
+      )}
+
+      {/* 🎵 Song Request Fulfilled In-App Notification */}
+      {!showCinematicIntro && songRequestNotif && (
+        <div className="musicly-request-fulfilled-toast" role="status" aria-live="polite">
+          <div className="musicly-request-fulfilled-icon">♪</div>
+          <div className="musicly-request-fulfilled-body">
+            <div className="musicly-request-fulfilled-title">
+              {songRequestNotif.fulfillmentType === 'already_uploaded'
+                ? 'Song Already Available!'
+                : 'Requested Song Uploaded!'}
+            </div>
+            <div className="musicly-request-fulfilled-msg">
+              {songRequestNotif.fulfillmentType === 'already_uploaded'
+                ? `"${songRequestNotif.title}" by ${songRequestNotif.artist || 'Unknown Artist'} is already uploaded in Musicly.`
+                : `"${songRequestNotif.title}" by ${songRequestNotif.artist || 'Unknown Artist'} has been uploaded and is ready to play.`}
+            </div>
+            <div className="musicly-request-fulfilled-actions">
+              {(() => {
+                const tracksList = allTracksRef.current || [];
+                const matchedTrack = tracksList.find((t) =>
+                  (songRequestNotif.publicTrackId && t.id === songRequestNotif.publicTrackId) ||
+                  (t.title?.toLowerCase() === songRequestNotif.title?.toLowerCase() &&
+                    (!songRequestNotif.artist || t.artist?.toLowerCase().includes(songRequestNotif.artist.toLowerCase())))
+                );
+                if (!matchedTrack) return null;
+                return (
+                  <button
+                    type="button"
+                    className="musicly-request-fulfilled-play-btn"
+                    onClick={() => {
+                      handleSelectTrack(matchedTrack, true);
+                      dismissSongRequestNotif(songRequestNotif);
+                    }}
+                  >
+                    Play Now
+                  </button>
+                );
+              })()}
+              <button
+                type="button"
+                className="musicly-request-fulfilled-dismiss-btn"
+                onClick={() => dismissSongRequestNotif(songRequestNotif)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="musicly-request-fulfilled-close"
+            onClick={() => dismissSongRequestNotif(songRequestNotif)}
+            aria-label="Close notification"
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {/* 🧭 Minimal New-User TourBot (Main + Per-Scene First-Visit Walkthroughs) */}

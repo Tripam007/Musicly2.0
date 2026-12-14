@@ -4,6 +4,27 @@ import { collection, doc, setDoc, getDocs, deleteDoc, updateDoc, onSnapshot } fr
 import { extractYouTubeId } from './youtubePlayer';
 
 const STORAGE_KEY = 'musicly_song_requests';
+const MY_REQUESTS_KEY = 'musicly_my_song_request_ids';
+
+export function getMySongRequestIds() {
+  try {
+    const raw = localStorage.getItem(MY_REQUESTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function trackMySongRequestId(reqId) {
+  if (!reqId) return;
+  try {
+    const existing = getMySongRequestIds();
+    if (!existing.includes(reqId)) {
+      localStorage.setItem(MY_REQUESTS_KEY, JSON.stringify([reqId, ...existing].slice(0, 100)));
+    }
+  } catch {}
+}
 
 /**
  * Submit a song request from a user
@@ -15,12 +36,14 @@ export async function submitSongRequest({
   sections = [],
   language = 'English',
   note = '',
+  guestEmail = '',
   user = null
 }) {
   const reqId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const cleanTitle = (title || '').trim();
   const cleanArtist = (artist || '').trim();
   const cleanUrl = (audioUrl || '').trim();
+  const cleanGuestEmail = (guestEmail || '').trim();
   const ytId = extractYouTubeId(cleanUrl);
 
   const requestRecord = {
@@ -36,12 +59,15 @@ export async function submitSongRequest({
     note: (note || '').trim(),
     adminNote: '',
     status: 'pending', // 'pending' | 'approved' | 'rejected'
+    fulfillmentType: null, // 'uploaded' | 'already_uploaded'
     userId: user?.uid || null,
-    userEmail: user?.email || null,
+    userEmail: user?.email || cleanGuestEmail || null,
     userName: user?.displayName || user?.email?.split('@')[0] || 'Musicly Listener',
     createdAt: Date.now(),
     createdDate: new Date().toISOString()
   };
+
+  trackMySongRequestId(reqId);
 
   // 1. Save locally (offline-first, 0ms)
   try {
@@ -123,7 +149,14 @@ export async function loadSongRequests() {
 /**
  * Update the status of a song request (approved or rejected)
  */
-export async function updateSongRequestStatus(requestId, status, publicTrackId = null) {
+export async function updateSongRequestStatus(requestId, status, publicTrackId = null, extraFields = {}) {
+  const patch = {
+    status,
+    publicTrackId,
+    reviewedAt: Date.now(),
+    ...extraFields
+  };
+
   // Update locally
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -131,11 +164,14 @@ export async function updateSongRequestStatus(requestId, status, publicTrackId =
       const list = JSON.parse(raw);
       const updated = list.map(item => {
         if (item.id === requestId) {
-          return { ...item, status, publicTrackId, reviewedAt: Date.now() };
+          return { ...item, ...patch };
         }
         return item;
       });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('musicly_song_requests_changed', { detail: { requests: updated } }));
+      }
     }
   } catch (e) {}
 
@@ -143,7 +179,7 @@ export async function updateSongRequestStatus(requestId, status, publicTrackId =
   if (firestore) {
     try {
       const docRef = doc(firestore, 'song_requests', requestId);
-      const updatePromise = updateDoc(docRef, { status, publicTrackId, reviewedAt: Date.now() });
+      const updatePromise = updateDoc(docRef, patch);
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('Firestore update timeout')), 2000)
       );

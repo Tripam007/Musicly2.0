@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Music, Sparkles, Send, Check, RefreshCw, Layers, Globe, MessageSquare } from 'lucide-react';
+import { X, Music, Sparkles, Send, Check, RefreshCw, Layers, Globe, MessageSquare, Mail } from 'lucide-react';
 import { GENRES, LANGUAGES, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, getAvailableSections } from '../data/tracks';
 import { extractYouTubeId } from '../utils/youtubePlayer';
 import { detectSongLanguage, detectSongSections } from '../utils/languageDetector';
@@ -23,6 +23,7 @@ export default function SongRequestModal({
   const [isManualSections, setIsManualSections] = useState(false);
   const [isManualLanguage, setIsManualLanguage] = useState(false);
   const [note, setNote] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
   const [isLoadingYtMeta, setIsLoadingYtMeta] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -43,6 +44,7 @@ export default function SongRequestModal({
       setIsManualSections(false);
       setIsManualLanguage(false);
       setNote('');
+      setGuestEmail('');
       setSubmitSuccess(false);
       setErrorMessage('');
     }
@@ -116,6 +118,7 @@ export default function SongRequestModal({
         sections: selectedSections.length > 0 ? selectedSections : ['Lo-Fi'],
         language: language || 'English',
         note,
+        guestEmail,
         user
       });
 
@@ -294,6 +297,26 @@ export default function SongRequestModal({
                 maxLength={200}
               />
             </div>
+
+            {(!user || user.isAnonymous || !user.email) ? (
+              <div className="admin-form-group">
+                <label>
+                  <Mail size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                  Your Email for Notification (Optional)
+                </label>
+                <input
+                  type="email"
+                  placeholder="you@example.com — get notified when your song is uploaded"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                />
+              </div>
+            ) : (
+              <div className="admin-form-hint" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '-4px' }}>
+                <Mail size={12} />
+                <span>We&apos;ll notify you in-app and at <strong>{user.email}</strong> when it&apos;s uploaded.</span>
+              </div>
+            )}
 
             <div className="request-modal-footer">
               <button

@@ -8,11 +8,13 @@
  */
 
 import { onCall } from 'firebase-functions/v2/https';
+import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { handleTranscribeCommand } from './voice/transcribeCommand';
 import { handleGenerateVoiceResponse } from './voice/generateVoiceResponse';
 import { handleGetConversationalAgentSignedUrl } from './voice/getConversationalAgentSignedUrl';
+import { sendSongRequestFulfilledEmail, SongRequestRecord } from './notifications/sendSongRequestEmail';
 
 // Initialize Admin SDK once
 if (getApps().length === 0) {
@@ -147,5 +149,42 @@ export const interpretMusiclyCommand = onCall(
       return { actions: [], error: 'Empty Gemini response' };
     }
     return JSON.parse(rawText);
+  }
+);
+
+/**
+ * Firestore Trigger: onSongRequestApproved
+ * Sends an email notification to the requester when their song request is approved
+ * (either newly uploaded or marked as already uploaded).
+ */
+export const onSongRequestApproved = onDocumentUpdated(
+  {
+    document: 'song_requests/{requestId}',
+    region: 'us-central1',
+    maxInstances: 10,
+  },
+  async (event) => {
+    const before = event.data?.before.data() as SongRequestRecord | undefined;
+    const after = event.data?.after.data() as SongRequestRecord | undefined;
+    if (!before || !after) return;
+
+    const becameApproved = before.status !== 'approved' && after.status === 'approved';
+    if (!becameApproved) return;
+
+    // Avoid duplicate sends if already processed
+    if (after.emailNotificationStatus === 'sent') return;
+
+    const result = await sendSongRequestFulfilledEmail(after);
+    console.log('[onSongRequestApproved]', event.params.requestId, result);
+
+    try {
+      await event.data?.after.ref.update({
+        emailNotificationStatus: result.status,
+        emailNotifiedAt: Date.now(),
+        ...(result.error ? { emailNotificationError: result.error } : {}),
+      });
+    } catch (err) {
+      console.warn('Failed to update emailNotificationStatus:', err);
+    }
   }
 );

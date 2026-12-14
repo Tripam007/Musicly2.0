@@ -899,9 +899,9 @@ export default function AdminDashboardModal({
       };
 
       await onPublishTrack(trackPayload, uploadedFile || null);
-      await updateSongRequestStatus(request.id, 'approved', trackPayload.id);
+      await updateSongRequestStatus(request.id, 'approved', trackPayload.id, { fulfillmentType: 'uploaded' });
 
-      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', publicTrackId: trackPayload.id } : r));
+      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', publicTrackId: trackPayload.id, fulfillmentType: 'uploaded' } : r));
       playTingSound();
       setRequestActionMsg(`Approved "${request.title}" and published to Public Library!`);
       setTimeout(() => setRequestActionMsg(''), 4500);
@@ -930,8 +930,8 @@ export default function AdminDashboardModal({
     if (!request || request.status === 'approved') return;
     setMarkingUploadedId(request.id);
     try {
-      await updateSongRequestStatus(request.id, 'approved');
-      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved' } : r));
+      await updateSongRequestStatus(request.id, 'approved', null, { fulfillmentType: 'already_uploaded' });
+      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', fulfillmentType: 'already_uploaded' } : r));
       playTingSound();
       setRequestActionMsg(`Marked "${request.title}" as already uploaded!`);
       setTimeout(() => setRequestActionMsg(''), 4000);
