@@ -680,33 +680,31 @@ export default function AboutUsExperience({
           // Scene Depth Layer Choreography
           const rel3 = (progress - 0.50) / 0.10;
 
-          // AFTER HOURS — Far background depth
+          // AFTER HOURS — Background depth
           if (sceneLayersRef.current.afterglow) {
-            const z = -200 + rel3 * 160;
-            const y = mx * 10;
-            sceneLayersRef.current.afterglow.style.transform = `translate3d(${y}px, 0, ${z}px) scale(0.95)`;
+            const x = mx * 10;
+            const s = 0.94 + Math.max(0, rel3) * 0.04;
+            sceneLayersRef.current.afterglow.style.transform = `translate3d(${x}px, 0, 0) scale(${s.toFixed(3)})`;
           }
 
-          // INDIE — Mid-ground floating forward
+          // MINIMAL — Mid-ground floating forward
           if (sceneLayersRef.current.indie) {
-            const z = -80 + rel3 * 200;
             const x = mx * -14;
-            sceneLayersRef.current.indie.style.transform = `translate3d(${x}px, 0, ${z}px) scale(1.02)`;
+            const s = 0.98 + Math.max(0, rel3) * 0.04;
+            sceneLayersRef.current.indie.style.transform = `translate3d(${x}px, 0, 0) scale(${s.toFixed(3)})`;
           }
 
-          // DRIVE — Sweeping across horizontally
+          // VINYL — Sweeping across horizontally
           if (sceneLayersRef.current.drive) {
             const sweepX = (rel3 * 240) + (mx * -22);
-            const z = -30 + rel3 * 160;
-            sceneLayersRef.current.drive.style.transform = `translate3d(${sweepX}px, 0, ${z}px)`;
+            sceneLayersRef.current.drive.style.transform = `translate3d(${sweepX}px, 0, 0)`;
           }
 
-          // STUDIO — Emerging into tactile foreground focus
+          // COZY BEDROOM — Foreground focus
           if (sceneLayersRef.current.studio) {
-            const z = 80 + rel3 * 220;
             const x = mx * -18;
             const y = my * -14;
-            sceneLayersRef.current.studio.style.transform = `translate3d(${x}px, ${y}px, ${z}px)`;
+            sceneLayersRef.current.studio.style.transform = `translate3d(${x}px, ${y}px, 0)`;
           }
         } else {
           ch3Ref.current.style.display = 'none';
@@ -1134,16 +1132,13 @@ export default function AboutUsExperience({
                 >
                   <Tilt
                     className="about-scene-tilt-wrap"
-                    tiltMaxAngleX={11}
-                    tiltMaxAngleY={11}
+                    tiltMaxAngleX={10}
+                    tiltMaxAngleY={10}
                     perspective={1100}
-                    transitionSpeed={1200}
+                    transitionSpeed={900}
                     scale={1.03}
-                    glareEnable={true}
-                    glareMaxOpacity={0.2}
-                    glareColor="#ffffff"
-                    glarePosition="all"
-                    glareBorderRadius="20px"
+                    glareEnable={false}
+                    style={{ width: '100%', height: '100%' }}
                   >
                     <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
                       {/* Front Face: Actual Scene Image */}
