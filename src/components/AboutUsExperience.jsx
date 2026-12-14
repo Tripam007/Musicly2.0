@@ -508,9 +508,9 @@ export default function AboutUsExperience({
       if (isAutoScrollingRef.current && container) {
         const maxScroll = container.scrollHeight - container.clientHeight;
         if (maxScroll > 0) {
-          // Gentle pace (~48s overall, slower ~115s pace through Chapter 03 horizontal read)
+          // Gentle pace (~55s overall, slower ~150s pace through Chapter 03 horizontal read)
           const inCh3 = autoProgressRef.current >= 0.40 && autoProgressRef.current < 0.60;
-          const driftSpeed = inCh3 ? (1 / 115) : (1 / 48);
+          const driftSpeed = inCh3 ? (1 / 150) : (1 / 55);
           autoProgressRef.current = Math.min(1, autoProgressRef.current + driftSpeed * dt);
           targetScrollRef.current = autoProgressRef.current;
           container.scrollTop = Math.round(autoProgressRef.current * maxScroll);
