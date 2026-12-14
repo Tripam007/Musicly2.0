@@ -310,12 +310,20 @@ export default function AboutUsExperience({
   const isAutoScrollingRef = useRef(true);
   const autoProgressRef = useRef(0);
   const autoResumeTimeoutRef = useRef(null);
+  const inCh3Ref = useRef(false);
+  const ch3EntryPauseDoneRef = useRef(false);
 
   // Resume auto-scroll slowly down on its own after user is idle
-  const scheduleAutoResume = useCallback(() => {
+  const scheduleAutoResume = useCallback((customDelayMs) => {
     if (autoResumeTimeoutRef.current) {
       clearTimeout(autoResumeTimeoutRef.current);
     }
+    const inHorizontalChapter =
+      currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
+    const waitMs = typeof customDelayMs === 'number'
+      ? customDelayMs
+      : (inHorizontalChapter ? 2500 : 1500);
+
     autoResumeTimeoutRef.current = setTimeout(() => {
       const container = containerRef.current;
       if (!container) return;
@@ -330,7 +338,7 @@ export default function AboutUsExperience({
         currentScrollRef.current = currentProgress;
         isAutoScrollingRef.current = true;
       }
-    }, 1500); // 1.5s of manual scroll inactivity before resuming gentle drift
+    }, waitMs);
   }, []);
 
   // Pause auto-scroll immediately on manual input, then schedule auto-resume
@@ -500,8 +508,9 @@ export default function AboutUsExperience({
       if (isAutoScrollingRef.current && container) {
         const maxScroll = container.scrollHeight - container.clientHeight;
         if (maxScroll > 0) {
-          // Gentle pace (~48s for complete 5-chapter journey)
-          const driftSpeed = 1 / 48;
+          // Gentle pace (~48s overall, slower ~115s pace through Chapter 03 horizontal read)
+          const inCh3 = autoProgressRef.current >= 0.40 && autoProgressRef.current < 0.60;
+          const driftSpeed = inCh3 ? (1 / 115) : (1 / 48);
           autoProgressRef.current = Math.min(1, autoProgressRef.current + driftSpeed * dt);
           targetScrollRef.current = autoProgressRef.current;
           container.scrollTop = Math.round(autoProgressRef.current * maxScroll);
@@ -699,44 +708,62 @@ export default function AboutUsExperience({
         if (progress >= 0.40 && progress < 0.60) {
           ch3Ref.current.style.display = 'flex';
 
+          // Wait 2.5s on entering horizontal scroll section unless user scrolls manually
+          if (!inCh3Ref.current) {
+            inCh3Ref.current = true;
+            if (!ch3EntryPauseDoneRef.current && isAutoScrollingRef.current) {
+              ch3EntryPauseDoneRef.current = true;
+              isAutoScrollingRef.current = false;
+              scheduleAutoResume(2500);
+            }
+          }
+
           let opacity = 1;
-          if (progress < 0.45) {
-            opacity = (progress - 0.40) / 0.05;
-          } else if (progress > 0.55) {
-            opacity = 1 - (progress - 0.55) / 0.05;
+          if (progress < 0.43) {
+            opacity = (progress - 0.40) / 0.03;
+          } else if (progress > 0.57) {
+            opacity = 1 - (progress - 0.57) / 0.03;
           }
 
           ch3Ref.current.style.opacity = Math.max(0, opacity).toFixed(3);
 
-          // Horizontal Scroll-Driven Editorial Track (matches reference video choreography)
+          // Horizontal Scroll-Driven Editorial Track with initial reading dwell
           const t3 = Math.max(0, Math.min(1, (progress - 0.40) / 0.20));
+          const panProgress = t3 <= 0.08
+            ? 0
+            : Math.min(1, (t3 - 0.08) / 0.86);
+
           if (ch3TrackRef.current) {
             const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 3.2;
             const maxPan = Math.max(0, trackWidth - window.innerWidth);
-            const panX = -t3 * maxPan;
+            const panX = -panProgress * maxPan;
             ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // Floating rotating square badge #1 (pops out of headline into Scenes grid)
+          // Floating die #1: rolls continuously all the way from Beat 1 headline across the Scenes grid
           if (ch3Floater1Ref.current) {
-            const f1 = Math.max(0, Math.min(1, (t3 - 0.04) / 0.32));
-            const fx = f1 * (window.innerWidth * 0.28);
-            const fy = Math.sin(f1 * Math.PI) * -42 + f1 * 28;
-            const frot = f1 * 225;
-            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.28;
+            const f1 = Math.max(0, Math.min(1, (t3 - 0.05) / 0.46));
+            const fx = f1 * (window.innerWidth * 1.05);
+            const fy = Math.sin(f1 * Math.PI * 2) * 34 + Math.sin(f1 * Math.PI) * -28;
+            const frot = f1 * 720;
+            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.22;
             ch3Floater1Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
 
-          // Floating rotating square badge #2 (pops out of Atmosphere headline into Vibe grid)
+          // Floating die #2: rolls continuously all the way from Beat 3 headline across the Atmosphere grid
           if (ch3Floater2Ref.current) {
-            const f2 = Math.max(0, Math.min(1, (t3 - 0.56) / 0.32));
-            const fx = f2 * (window.innerWidth * 0.26);
-            const fy = Math.sin(f2 * Math.PI) * -38 + f2 * 24;
-            const frot = -12 + f2 * 195;
-            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.25;
+            const f2 = Math.max(0, Math.min(1, (t3 - 0.52) / 0.44));
+            const fx = f2 * (window.innerWidth * 1.05);
+            const fy = Math.sin(f2 * Math.PI * 2) * 32 + Math.sin(f2 * Math.PI) * -26;
+            const frot = -12 + f2 * 720;
+            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.22;
             ch3Floater2Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
         } else {
+          inCh3Ref.current = false;
+          if (progress < 0.38 || progress >= 0.62) {
+            ch3EntryPauseDoneRef.current = false;
+          }
           ch3Ref.current.style.display = 'none';
         }
       }
