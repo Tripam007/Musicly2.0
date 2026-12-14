@@ -232,8 +232,31 @@ export default function AboutUsExperience({
   isPlaying = false,
   onTogglePlay = null,
   allTracks = null,
+  allScenes = null,
   onPlayTrack = null
 }) {
+  // Resolve the 4 live Musicly scenes (respecting any admin/theme image overrides)
+  const liveSceneCards = useMemo(() => {
+    const source = Array.isArray(allScenes) && allScenes.length > 0 ? allScenes : SCENES;
+    const findScene = (id, fallbackKey) => {
+      const found = source.find((s) => s.id === id);
+      const fb = SCENE_ASSETS[fallbackKey];
+      return {
+        key: fallbackKey,
+        id,
+        name: (found?.name || fb.name).toUpperCase(),
+        image: found?.image || fb.image,
+        tag: fb.tag,
+        desc: found?.desc || fb.desc
+      };
+    };
+    return [
+      findScene('vibe_carousel', 'after_hours'),
+      findScene('minimal_studio', 'minimal'),
+      findScene('vinyl', 'vinyl'),
+      findScene('cozy_bedroom', 'studio')
+    ];
+  }, [allScenes]);
   // Current visible chapter (1 through 5)
   const [activeChapter, setActiveChapter] = useState(1);
   const [scrollPercent, setScrollPercent] = useState(0);
@@ -789,33 +812,28 @@ export default function AboutUsExperience({
           });
 
           // Single rolling die below the cards:
-          // - Sits higher near the sentence on Beat 1 & Beat 6
-          // - Stops upright at each scene card (0.2, 0.4, 0.6, 0.8) and follows an arch path between them
+          // - Sits centered in the wall disc circle below the sentence on Beat 1
+          // - Smoothly stops upright at each scene card and follows a smooth arch path between them
           if (ch3CenterDieRef.current) {
             const totalSegments = 5; // 5 transitions across 6 slides (0->0.2->0.4->0.6->0.8->1.0)
             const segFloat = panProgress * totalSegments;
             const segIdx = Math.min(totalSegments - 1, Math.floor(segFloat));
             const rawLocal = segFloat - segIdx;
-            // Dwell/stop zone at the start & end of each slide so the die rests upright at each card
-            const dwell = 0.22;
+            const dwell = 0.2;
             const activeSpan = 1 - dwell * 2;
             const moveT = rawLocal <= dwell
               ? 0
               : rawLocal >= 1 - dwell
                 ? 1
                 : (rawLocal - dwell) / activeSpan;
-            const easedMove = moveT < 0.5
-              ? 2 * moveT * moveT
-              : 1 - Math.pow(-2 * moveT + 2, 2) / 2;
+            // Smooth sine-in-out easing so start/stop at each card has zero jerk
+            const easedMove = 0.5 - 0.5 * Math.cos(moveT * Math.PI);
 
             const rollDeg = (segIdx + easedMove) * 360;
-            // Parabolic arch path between cards + slightly higher lift on sentence slides
-            const archY = -Math.sin(easedMove * Math.PI) * 54;
-            const sentenceLift = (panProgress < 0.12 || panProgress > 0.88) ? -28 : 0;
-            const totalY = archY + sentenceLift;
-            const archX = Math.sin(easedMove * Math.PI * 2) * 22;
-            const pulse = 1 + Math.sin(easedMove * Math.PI) * 0.1;
-            ch3CenterDieRef.current.style.transform = `translate3d(calc(-50% + ${archX.toFixed(1)}px), ${totalY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
+            const archY = -Math.sin(easedMove * Math.PI) * 44;
+            const archX = Math.sin(easedMove * Math.PI * 2) * 18;
+            const pulse = 1 + Math.sin(easedMove * Math.PI) * 0.08;
+            ch3CenterDieRef.current.style.transform = `translate3d(calc(-50% + ${archX.toFixed(1)}px), ${archY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
           }
         } else {
           inCh3Ref.current = false;
@@ -1228,64 +1246,63 @@ export default function AboutUsExperience({
               </h2>
             </div>
 
-            {/* BEATS 2-5: One Full-Page Centered Scene Card at a Time */}
-            {[
-              { key: 'after_hours', asset: SCENE_ASSETS.after_hours },
-              { key: 'minimal', asset: SCENE_ASSETS.minimal },
-              { key: 'vinyl', asset: SCENE_ASSETS.vinyl },
-              { key: 'studio', asset: SCENE_ASSETS.studio }
-            ].map((item, idx) => {
+            {/* BEATS 2-5: One Smaller Centered Scene Card at a Time with Name Below */}
+            {liveSceneCards.map((item, idx) => {
               const isFlipped = Boolean(flippedScenes[item.key]);
               return (
                 <div key={item.key} className="about-ch3-hero-slide">
                   <div
                     ref={(el) => { ch3SceneCardRefs.current[idx] = el; }}
-                    className={`about-ch3-hero-card ${isFlipped ? 'is-flipped' : ''}`}
-                    onClick={() => toggleSceneFlip(item.key)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        toggleSceneFlip(item.key);
-                      }
-                    }}
-                    aria-label={`${item.asset.name} scene card — click to flip`}
+                    className="about-ch3-hero-card-wrap"
                   >
-                    <Tilt
-                      className="about-scene-tilt-wrap"
-                      tiltMaxAngleX={8}
-                      tiltMaxAngleY={8}
-                      perspective={1200}
-                      transitionSpeed={900}
-                      scale={1.02}
-                      glareEnable={false}
-                      style={{ width: '100%', height: '100%' }}
+                    <div
+                      className={`about-ch3-hero-card ${isFlipped ? 'is-flipped' : ''}`}
+                      onClick={() => toggleSceneFlip(item.key)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleSceneFlip(item.key);
+                        }
+                      }}
+                      aria-label={`${item.name} scene card — click to flip`}
                     >
-                      <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                        <div className="about-scene-face about-scene-face-front">
-                          <img src={item.asset.image} alt={item.asset.name} />
-                          <div className="about-scene-flip-hint">Click to flip</div>
-                          <div className="about-scene-tag-glass">
-                            <span className="tag-dot" />
-                            <span>{item.asset.name}</span>
+                      <Tilt
+                        className="about-scene-tilt-wrap"
+                        tiltMaxAngleX={8}
+                        tiltMaxAngleY={8}
+                        perspective={1200}
+                        transitionSpeed={900}
+                        scale={1.02}
+                        glareEnable={false}
+                        style={{ width: '100%', height: '100%' }}
+                      >
+                        <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                          <div className="about-scene-face about-scene-face-front">
+                            <img src={item.image} alt={item.name} />
+                            <div className="about-scene-flip-hint">Click to flip</div>
+                          </div>
+                          <div className="about-scene-face about-scene-face-back">
+                            <img src={item.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
+                            <div className="about-scene-back-overlay" />
+                            <div className="about-scene-back-content">
+                              <span className="about-scene-back-tag">
+                                <span className="tag-dot" />
+                                {item.tag}
+                              </span>
+                              <h3 className="about-scene-back-title">{item.name}</h3>
+                              <p className="about-scene-back-desc">{item.desc}</p>
+                              <span className="about-scene-back-return">Click card to flip back</span>
+                            </div>
                           </div>
                         </div>
-                        <div className="about-scene-face about-scene-face-back">
-                          <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
-                          <div className="about-scene-back-overlay" />
-                          <div className="about-scene-back-content">
-                            <span className="about-scene-back-tag">
-                              <span className="tag-dot" />
-                              {item.asset.tag}
-                            </span>
-                            <h3 className="about-scene-back-title">{item.asset.name}</h3>
-                            <p className="about-scene-back-desc">{item.asset.desc}</p>
-                            <span className="about-scene-back-return">Click card to flip back</span>
-                          </div>
-                        </div>
-                      </div>
-                    </Tilt>
+                      </Tilt>
+                    </div>
+                    <div className="about-ch3-card-name-below">
+                      <span className="tag-dot" />
+                      <span>{item.name}</span>
+                    </div>
                   </div>
                 </div>
               );

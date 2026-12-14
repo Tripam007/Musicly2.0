@@ -1328,14 +1328,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 6vw 110px;
+  padding: 0 6vw 165px;
   box-sizing: border-box;
   text-align: center;
 }
 
 .about-ch3-center-die {
   position: absolute;
-  bottom: max(64px, 10.5vh);
+  bottom: max(126px, 19vh);
   left: 50%;
   z-index: 55;
   width: clamp(44px, 4.4vw, 56px);
@@ -1424,17 +1424,48 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 46px 5vw 135px;
+  padding: 36px 5vw 190px;
   box-sizing: border-box;
+}
+
+.about-ch3-hero-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  will-change: transform, opacity;
 }
 
 .about-ch3-hero-card {
   position: relative;
-  width: min(82vw, 940px);
-  height: min(60vh, 510px);
+  width: min(68vw, 660px);
+  height: min(44vh, 360px);
   cursor: pointer;
-  will-change: transform, opacity;
   transition: z-index 0s;
+}
+
+.about-ch3-card-name-below {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  background: rgba(10, 14, 22, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ch3-accent-soft, #f8fafc);
+}
+
+.about-ch3-card-name-below .tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ch3-accent, #38bdf8);
 }
 
 .about-ch3-hero-card:hover,

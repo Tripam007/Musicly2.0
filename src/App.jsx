@@ -4460,6 +4460,7 @@ export default function App() {
             isPlaying={isPlaying}
             onTogglePlay={togglePlay}
             allTracks={allTracks}
+            allScenes={allScenes}
             onPlayTrack={(track) => {
               if (currentTrackId === track.id) {
                 setIsPlaying(prev => !prev);
