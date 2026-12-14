@@ -40,6 +40,23 @@ class AudioEngine {
 
     this.initNativeAudio();
     this.initYouTubeBridge();
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        // When tab moves to background, requestAnimationFrame pauses — snap any in-flight
+        // crossfade to full target volume so tracks never get stuck at 5% volume.
+        if (document.hidden) {
+          this.stopCrossfadeAnimations();
+          if (this.isPlaying) {
+            if (this.playbackMode === 'native' && this.audio) {
+              try { this.audio.volume = this.volume; } catch {}
+            } else if (this.playbackMode === 'youtube') {
+              ytEngine.setVolume(this.volume);
+            }
+          }
+        }
+      });
+    }
   }
 
   /**
@@ -353,13 +370,13 @@ class AudioEngine {
   }
 
   stopCrossfadeAnimations() {
-    if (this.fadeOutRaf) {
-      cancelAnimationFrame(this.fadeOutRaf);
-      this.fadeOutRaf = null;
+    if (this.fadeOutTimer) {
+      clearInterval(this.fadeOutTimer);
+      this.fadeOutTimer = null;
     }
-    if (this.fadeInRaf) {
-      cancelAnimationFrame(this.fadeInRaf);
-      this.fadeInRaf = null;
+    if (this.fadeInTimer) {
+      clearInterval(this.fadeInTimer);
+      this.fadeInTimer = null;
     }
     if (this.fadingOutAudio) {
       try {
@@ -376,21 +393,22 @@ class AudioEngine {
     const trackId = this.currentTrack?.id;
     if (!trackId || this.crossfadeTriggeredTrackId === trackId) return;
 
+    const isHidden = typeof document !== 'undefined' && document.hidden;
     const remaining = duration - time;
     if (this.playbackMode === 'native') {
       if (remaining > 0.05 && remaining <= 2.05) {
         this.crossfadeTriggeredTrackId = trackId;
-        this.pendingCrossfadeIn = true;
+        this.pendingCrossfadeIn = !isHidden;
         this.emit({ type: 'CROSSFADE_NEXT' });
       }
     } else if (this.playbackMode === 'youtube') {
-      if (remaining > 0 && remaining <= 2.0) {
+      if (!isHidden && remaining > 0 && remaining <= 2.0) {
         const ratio = Math.max(0.05, Math.min(1, remaining / 2.0));
         ytEngine.setVolume(this.volume * ratio);
       }
       if (remaining > 0 && remaining <= 0.4) {
         this.crossfadeTriggeredTrackId = trackId;
-        this.pendingCrossfadeIn = true;
+        this.pendingCrossfadeIn = !isHidden;
         this.emit({ type: 'CROSSFADE_NEXT' });
       }
     }
@@ -398,59 +416,80 @@ class AudioEngine {
 
   startDeckFadeOut(outgoingAudio, durationMs = 2000) {
     if (!outgoingAudio) return;
-    if (this.fadeOutRaf) cancelAnimationFrame(this.fadeOutRaf);
+    if (this.fadeOutTimer) clearInterval(this.fadeOutTimer);
     this.fadingOutAudio = outgoingAudio;
     const startVol = Math.max(0, Math.min(1, outgoingAudio.volume ?? this.volume));
     const startTs = performance.now();
 
-    const step = (now) => {
-      const elapsed = now - startTs;
-      const t = Math.min(1, elapsed / durationMs);
-      if (this.fadingOutAudio === outgoingAudio) {
-        try {
-          outgoingAudio.volume = Math.max(0, startVol * (1 - t));
-        } catch {}
-        if (t < 1 && !outgoingAudio.paused) {
-          this.fadeOutRaf = requestAnimationFrame(step);
-        } else {
-          try {
-            outgoingAudio.pause();
-            outgoingAudio.removeAttribute('src');
-          } catch {}
-          if (this.fadingOutAudio === outgoingAudio) this.fadingOutAudio = null;
-          this.fadeOutRaf = null;
-        }
+    const finishFadeOut = () => {
+      if (this.fadeOutTimer) {
+        clearInterval(this.fadeOutTimer);
+        this.fadeOutTimer = null;
       }
+      try {
+        outgoingAudio.pause();
+        outgoingAudio.removeAttribute('src');
+      } catch {}
+      if (this.fadingOutAudio === outgoingAudio) this.fadingOutAudio = null;
     };
-    this.fadeOutRaf = requestAnimationFrame(step);
+
+    if (typeof document !== 'undefined' && document.hidden) {
+      finishFadeOut();
+      return;
+    }
+
+    this.fadeOutTimer = setInterval(() => {
+      if (this.fadingOutAudio !== outgoingAudio) {
+        clearInterval(this.fadeOutTimer);
+        this.fadeOutTimer = null;
+        return;
+      }
+      const elapsed = performance.now() - startTs;
+      const t = Math.min(1, elapsed / durationMs);
+      try {
+        outgoingAudio.volume = Math.max(0, startVol * (1 - t));
+      } catch {}
+      if (t >= 1 || outgoingAudio.paused) {
+        finishFadeOut();
+      }
+    }, 40);
   }
 
   startIncomingFadeIn(durationMs = 2000, mode = 'native') {
-    if (this.fadeInRaf) cancelAnimationFrame(this.fadeInRaf);
-    const startTs = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - startTs) / durationMs);
-      const targetVol = this.volume * t;
+    if (this.fadeInTimer) clearInterval(this.fadeInTimer);
+    const applyVolume = (vol) => {
       if (mode === 'native' && this.audio && this.playbackMode === 'native') {
         try {
-          this.audio.volume = targetVol;
+          this.audio.volume = vol;
         } catch {}
       } else if (mode === 'youtube' && this.playbackMode === 'youtube') {
-        ytEngine.setVolume(targetVol);
-      }
-      if (t < 1 && this.isPlaying) {
-        this.fadeInRaf = requestAnimationFrame(step);
-      } else {
-        this.fadeInRaf = null;
+        ytEngine.setVolume(vol);
       }
     };
-    this.fadeInRaf = requestAnimationFrame(step);
+
+    if (typeof document !== 'undefined' && document.hidden) {
+      applyVolume(this.volume);
+      return;
+    }
+
+    const startTs = performance.now();
+    this.fadeInTimer = setInterval(() => {
+      const t = (typeof document !== 'undefined' && document.hidden)
+        ? 1
+        : Math.min(1, (performance.now() - startTs) / durationMs);
+      applyVolume(this.volume * t);
+      if (t >= 1 || !this.isPlaying) {
+        clearInterval(this.fadeInTimer);
+        this.fadeInTimer = null;
+      }
+    }, 40);
   }
 
   // Load and play a specific track
   async playTrack(track, startTime = 0) {
     if (!track) return;
-    const shouldCrossfade = Boolean(this.pendingCrossfadeIn && this.crossfadeEnabled);
+    const isHidden = typeof document !== 'undefined' && document.hidden;
+    const shouldCrossfade = Boolean(this.pendingCrossfadeIn && this.crossfadeEnabled && !isHidden);
     this.pendingCrossfadeIn = false;
     this.crossfadeTriggeredTrackId = null;
 
