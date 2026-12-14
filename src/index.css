@@ -6278,6 +6278,7 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     position: static !important;
     top: auto !important;
     left: auto !important;
+    transform: none !important;
     z-index: 25;
   }
 
