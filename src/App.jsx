@@ -61,6 +61,7 @@ import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, delet
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
 import { subscribeFeedback } from './utils/feedbackDB';
 import { subscribeSongRequests, getMySongRequestIds } from './utils/songRequestsDB';
+import { initMusiclyLenis } from './utils/lenisManager';
 import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './utils/aiThemeGenerator';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
 import { deduplicateTracks, findDuplicateTrack } from './utils/trackDeduplicator';
@@ -439,6 +440,14 @@ export default function App() {
       });
     }
   }, [user?.uid]);
+
+  // 🌊 Global Lenis Smooth Scrolling (Root + Nested Modals/Drawers/Scenes)
+  useEffect(() => {
+    const cleanupLenis = initMusiclyLenis();
+    return () => {
+      cleanupLenis?.();
+    };
+  }, []);
 
   // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
   useEffect(() => {

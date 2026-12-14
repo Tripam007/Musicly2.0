@@ -1,0 +1,119 @@
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+function isScrollableY(el) {
+  if (!el || el === document.documentElement || el === document.body) return false;
+  if (el.hasAttribute('data-lenis-native')) return false;
+  if (el.scrollHeight <= el.clientHeight + 2) return false;
+  const style = window.getComputedStyle(el);
+  const overflowY = style.overflowY;
+  return overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay';
+}
+
+function findScrollableAncestor(target) {
+  let node = target instanceof Element ? target : target?.parentElement;
+  while (node && node !== document.documentElement && node !== document.body) {
+    if (isScrollableY(node)) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Initializes global Lenis smooth scrolling on the root window AND
+ * automatically attaches smooth Lenis instances to nested scrollable
+ * containers (modals, drawers, playlists, Admin Dashboard, About Us, etc.).
+ */
+export function initMusiclyLenis() {
+  if (typeof window === 'undefined') return () => {};
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (prefersReducedMotion) return () => {};
+
+  const nestedInstances = new WeakMap();
+  const activeNestedContainers = new Set();
+
+  const cleanupDisconnected = () => {
+    for (const el of activeNestedContainers) {
+      if (!el.isConnected) {
+        const instance = nestedInstances.get(el);
+        if (instance) {
+          try {
+            instance.destroy();
+          } catch {}
+          nestedInstances.delete(el);
+        }
+        activeNestedContainers.delete(el);
+      }
+    }
+  };
+
+  const rootLenis = new Lenis({
+    autoRaf: true,
+    lerp: 0.085,
+    smoothWheel: true,
+    wheelMultiplier: 0.95,
+    touchMultiplier: 1.0,
+    syncTouch: false,
+    prevent: (node) => {
+      if (!node || typeof node.closest !== 'function') return false;
+      if (node.closest('[data-lenis-prevent], .cinematic-opening-screen')) return true;
+      return Boolean(findScrollableAncestor(node));
+    }
+  });
+
+  const handleCaptureWheel = (e) => {
+    if (!e || e.ctrlKey) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest('[data-lenis-prevent], .cinematic-opening-screen')) {
+      return;
+    }
+
+    const scrollContainer = findScrollableAncestor(target);
+    if (!scrollContainer) return;
+
+    if (!nestedInstances.has(scrollContainer)) {
+      cleanupDisconnected();
+      // Ensure CSS scroll-behavior: smooth doesn't fight Lenis RAF interpolation
+      if (scrollContainer.style.scrollBehavior === 'smooth') {
+        scrollContainer.style.scrollBehavior = 'auto';
+      }
+      const nestedLenis = new Lenis({
+        wrapper: scrollContainer,
+        content: scrollContainer,
+        eventsTarget: scrollContainer,
+        autoRaf: true,
+        lerp: 0.095,
+        smoothWheel: true,
+        wheelMultiplier: 0.95,
+        touchMultiplier: 1.0,
+        syncTouch: false,
+        overscroll: true
+      });
+      nestedInstances.set(scrollContainer, nestedLenis);
+      activeNestedContainers.add(scrollContainer);
+    }
+  };
+
+  window.addEventListener('wheel', handleCaptureWheel, { capture: true, passive: true });
+  const cleanupInterval = window.setInterval(cleanupDisconnected, 5000);
+
+  return () => {
+    window.removeEventListener('wheel', handleCaptureWheel, { capture: true });
+    window.clearInterval(cleanupInterval);
+    try {
+      rootLenis.destroy();
+    } catch {}
+    for (const el of activeNestedContainers) {
+      const instance = nestedInstances.get(el);
+      if (instance) {
+        try {
+          instance.destroy();
+        } catch {}
+      }
+    }
+    activeNestedContainers.clear();
+  };
+}
