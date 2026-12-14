@@ -368,6 +368,7 @@ export default function AboutUsExperience({
   const ch3Ref = useRef(null);
   const ch3TrackRef = useRef(null);
   const ch3CenterDieRef = useRef(null);
+  const ch3SceneCardRefs = useRef([]);
   const ch4Ref = useRef(null);
   const ch5Ref = useRef(null);
   const ch2PlayerCardRef = useRef(null);
@@ -726,18 +727,18 @@ export default function AboutUsExperience({
 
           ch3Ref.current.style.opacity = Math.max(0, opacity).toFixed(3);
 
-          // Horizontal Scroll-Driven Editorial Track with initial reading dwell
+          // Horizontal Scroll-Driven Track: Beat 1 (full sentence) -> Beat 2 (4 Scene cards appearing one by one)
           const t3 = Math.max(0, Math.min(1, (progress - 0.40) / 0.20));
-          const panProgress = t3 <= 0.12
+          const panProgress = t3 <= 0.14
             ? 0
-            : Math.min(1, (t3 - 0.12) / 0.84);
+            : Math.min(1, (t3 - 0.14) / 0.80);
 
-          // Progressive 4-color shift (Blue -> Red -> Green -> Yellow) as the die reaches each section
+          // Progressive 4-color shift (Blue -> Red -> Green -> Yellow) as the die passes each card
           const colorStops = [
             { at: 0.0, main: [56, 189, 248], soft: [186, 230, 253] },   // Blue
-            { at: 0.30, main: [248, 113, 113], soft: [254, 202, 202] }, // Red
-            { at: 0.60, main: [74, 222, 128], soft: [187, 247, 208] },  // Green
-            { at: 0.86, main: [250, 204, 21], soft: [254, 240, 138] }   // Yellow
+            { at: 0.34, main: [248, 113, 113], soft: [254, 202, 202] }, // Red
+            { at: 0.64, main: [74, 222, 128], soft: [187, 247, 208] },  // Green
+            { at: 0.90, main: [250, 204, 21], soft: [254, 240, 138] }   // Yellow
           ];
           let c0 = colorStops[0];
           let c1 = colorStops[colorStops.length - 1];
@@ -757,18 +758,31 @@ export default function AboutUsExperience({
           ch3Ref.current.style.setProperty('--ch3-accent-soft', softRgb);
 
           if (ch3TrackRef.current) {
-            const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 3.2;
+            const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 2.2;
             const maxPan = Math.max(0, trackWidth - window.innerWidth);
             const panX = -panProgress * maxPan;
             ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // Single centered rolling die: starts cleanly below/after the sentence, then stays in
-          // the viewport center while rolling continuously throughout the entire scroll animation
+          // Reveal the 4 scene cards horizontally one by one as the die passes
+          const cardThresholds = [0.16, 0.34, 0.52, 0.70];
+          cardThresholds.forEach((threshold, idx) => {
+            const cardEl = ch3SceneCardRefs.current[idx];
+            if (!cardEl) return;
+            const reveal = Math.max(0, Math.min(1, (panProgress - threshold) / 0.16));
+            const ease = 1 - Math.pow(1 - reveal, 3);
+            const ty = (1 - ease) * 28;
+            const sc = 0.92 + ease * 0.08;
+            cardEl.style.opacity = ease.toFixed(3);
+            cardEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+            cardEl.style.pointerEvents = ease > 0.2 ? 'auto' : 'none';
+          });
+
+          // Single centered rolling die: starts below/after the sentence, then stays centered while rolling
           if (ch3CenterDieRef.current) {
-            const settle = Math.min(1, panProgress / 0.12);
+            const settle = Math.min(1, panProgress / 0.14);
             const yOffset = (1 - settle) * 120;
-            const rollDeg = panProgress * 1080;
+            const rollDeg = panProgress * 720;
             const pulse = 1 + Math.sin(panProgress * Math.PI * 4) * 0.08;
             ch3CenterDieRef.current.style.transform = `translate3d(-50%, calc(-50% + ${yOffset.toFixed(1)}px), 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
           }
@@ -1182,102 +1196,26 @@ export default function AboutUsExperience({
               </h2>
             </div>
 
-            {/* BEAT 2: Staggered 3x5 Grid around "Scenes" */}
-            <div className="about-ch3-grid-panel">
-              <div className="about-ch3-staggered-grid">
-                <div className="about-ch3-grid-center-word">Scenes</div>
-                {[
-                  { key: 'after_hours', col: 2, row: 1, asset: SCENE_ASSETS.after_hours },
-                  { key: 'vinyl', col: 4, row: 1, asset: SCENE_ASSETS.vinyl },
-                  { key: 'minimal', col: 1, row: 2, asset: SCENE_ASSETS.minimal },
-                  { key: 'studio', col: 4, row: 2, asset: SCENE_ASSETS.studio },
-                  { key: 'afterglow', col: 2, row: 3, asset: SCENE_ASSETS.afterglow },
-                  { key: 'peace', col: 5, row: 3, asset: SCENE_ASSETS.peace }
-                ].map((item) => {
-                  const isFlipped = Boolean(flippedScenes[item.key]);
-                  return (
-                    <div
-                      key={item.key}
-                      className={`about-ch3-grid-card ${isFlipped ? 'is-flipped' : ''}`}
-                      style={{ gridColumn: item.col, gridRow: item.row }}
-                      onClick={() => toggleSceneFlip(item.key)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleSceneFlip(item.key);
-                        }
-                      }}
-                      aria-label={`${item.asset.name} scene card — click to flip`}
-                    >
-                      <Tilt
-                        className="about-scene-tilt-wrap"
-                        tiltMaxAngleX={10}
-                        tiltMaxAngleY={10}
-                        perspective={1000}
-                        transitionSpeed={900}
-                        scale={1.04}
-                        glareEnable={false}
-                        style={{ width: '100%', height: '100%' }}
-                      >
-                        <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                          <div className="about-scene-face about-scene-face-front">
-                            <img src={item.asset.image} alt={item.asset.name} />
-                            <div className="about-scene-flip-hint">Flip</div>
-                            <div className="about-scene-tag-glass">
-                              <span className="tag-dot" />
-                              <span>{item.asset.name}</span>
-                            </div>
-                          </div>
-                          <div className="about-scene-face about-scene-face-back">
-                            <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
-                            <div className="about-scene-back-overlay" />
-                            <div className="about-scene-back-content">
-                              <span className="about-scene-back-tag">
-                                <span className="tag-dot" />
-                                {item.asset.tag}
-                              </span>
-                              <h3 className="about-scene-back-title">{item.asset.name}</h3>
-                              <p className="about-scene-back-desc">{item.asset.desc}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </Tilt>
-                    </div>
-                  );
-                })}
+            {/* BEAT 2: Horizontal Scenes Row (cards appear one by one as the die passes) */}
+            <div className="about-ch3-scenes-strip-panel">
+              <div className="about-ch3-scenes-strip-header">
+                <span className="about-ch3-bracket-tag">[ SCENES ]</span>
+                <h3 className="about-ch3-scenes-strip-title">Scenes</h3>
               </div>
-            </div>
-
-            {/* BEAT 3: Second Editorial Statement (clean full sentence above centered die) */}
-            <div className="about-ch3-statement-panel theme-warm">
-              <span className="about-ch3-bracket-tag">[ ATMOSPHERE ]</span>
-              <h2 className="about-ch3-editorial-headline">
-                Crafted with <em>depth</em>
-                <br />
-                and <em>ambient</em> soul.
-              </h2>
-            </div>
-
-            {/* BEAT 4: Second Staggered 3x5 Grid around "Atmosphere" */}
-            <div className="about-ch3-grid-panel">
-              <div className="about-ch3-staggered-grid">
-                <div className="about-ch3-grid-center-word warm">Atmosphere</div>
+              <div className="about-ch3-scenes-strip-row">
                 {[
-                  { key: 'rainy', col: 1, row: 1, asset: SCENE_ASSETS.rainy },
-                  { key: 'chill', col: 3, row: 1, asset: SCENE_ASSETS.chill },
-                  { key: 'studio_2', col: 2, row: 2, asset: SCENE_ASSETS.studio },
-                  { key: 'vinyl_2', col: 5, row: 2, asset: SCENE_ASSETS.vinyl },
-                  { key: 'minimal_2', col: 1, row: 3, asset: SCENE_ASSETS.minimal },
-                  { key: 'after_hours_2', col: 4, row: 3, asset: SCENE_ASSETS.after_hours }
-                ].map((item) => {
+                  { key: 'after_hours', asset: SCENE_ASSETS.after_hours },
+                  { key: 'minimal', asset: SCENE_ASSETS.minimal },
+                  { key: 'vinyl', asset: SCENE_ASSETS.vinyl },
+                  { key: 'studio', asset: SCENE_ASSETS.studio }
+                ].map((item, idx) => {
                   const isFlipped = Boolean(flippedScenes[item.key]);
                   return (
                     <div
                       key={item.key}
-                      className={`about-ch3-grid-card ${isFlipped ? 'is-flipped' : ''}`}
-                      style={{ gridColumn: item.col, gridRow: item.row }}
+                      ref={(el) => { ch3SceneCardRefs.current[idx] = el; }}
+                      className={`about-ch3-strip-card ${isFlipped ? 'is-flipped' : ''}`}
+                      style={{ opacity: 0 }}
                       onClick={() => toggleSceneFlip(item.key)}
                       role="button"
                       tabIndex={0}
