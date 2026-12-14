@@ -3,8 +3,10 @@ import * as nodemailer from 'nodemailer';
 export interface SongRequestRecord {
   title?: string;
   artist?: string;
+  userId?: string | null;
   userEmail?: string | null;
   userName?: string | null;
+  isAnonymousUser?: boolean;
   status?: string;
   fulfillmentType?: string | null;
   emailNotificationStatus?: string | null;
@@ -20,10 +22,15 @@ function escapeHtml(value: string): string {
 }
 
 export async function sendSongRequestFulfilledEmail(req: SongRequestRecord): Promise<{
-  status: 'sent' | 'skipped_no_email' | 'skipped_no_config' | 'failed';
+  status: 'sent' | 'skipped_anonymous' | 'skipped_no_email' | 'skipped_no_config' | 'failed';
   provider?: string;
   error?: string;
 }> {
+  // Only send emails to logged-in users (never anonymous/guest requests)
+  if (req.isAnonymousUser === true || !req.userId) {
+    return { status: 'skipped_anonymous' };
+  }
+
   const toEmail = (req.userEmail || '').trim();
   if (!toEmail || !toEmail.includes('@')) {
     return { status: 'skipped_no_email' };

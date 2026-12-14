@@ -36,14 +36,13 @@ export async function submitSongRequest({
   sections = [],
   language = 'English',
   note = '',
-  guestEmail = '',
   user = null
 }) {
   const reqId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const cleanTitle = (title || '').trim();
   const cleanArtist = (artist || '').trim();
   const cleanUrl = (audioUrl || '').trim();
-  const cleanGuestEmail = (guestEmail || '').trim();
+  const isLoggedInUser = Boolean(user && !user.isAnonymous && user.email);
   const ytId = extractYouTubeId(cleanUrl);
 
   const requestRecord = {
@@ -60,9 +59,10 @@ export async function submitSongRequest({
     adminNote: '',
     status: 'pending', // 'pending' | 'approved' | 'rejected'
     fulfillmentType: null, // 'uploaded' | 'already_uploaded'
-    userId: user?.uid || null,
-    userEmail: user?.email || cleanGuestEmail || null,
-    userName: user?.displayName || user?.email?.split('@')[0] || 'Musicly Listener',
+    isAnonymousUser: !isLoggedInUser,
+    userId: isLoggedInUser ? user.uid : null,
+    userEmail: isLoggedInUser ? user.email : null,
+    userName: isLoggedInUser ? (user.displayName || user.email.split('@')[0]) : 'Musicly Listener',
     createdAt: Date.now(),
     createdDate: new Date().toISOString()
   };
