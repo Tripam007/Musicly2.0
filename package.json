@@ -14,10 +14,12 @@
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "falling-leaves": "^0.1.0",
-    "firebase": "^12.18.0",
+    "firebase": "^13.5.0",
+    "lenis": "^1.3.30",
     "lucide-react": "^1.38.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-parallax-tilt": "^1.7.365",
     "tailwind-merge": "^3.7.0",
     "three": "^0.186.1"
   },
