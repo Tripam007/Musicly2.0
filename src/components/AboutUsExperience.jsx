@@ -758,33 +758,32 @@ export default function AboutUsExperience({
           ch3Ref.current.style.setProperty('--ch3-accent-soft', softRgb);
 
           if (ch3TrackRef.current) {
-            const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 2.2;
+            const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 6;
             const maxPan = Math.max(0, trackWidth - window.innerWidth);
             const panX = -panProgress * maxPan;
             ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // Reveal the 4 scene cards horizontally one by one as the die passes
-          const cardThresholds = [0.16, 0.34, 0.52, 0.70];
-          cardThresholds.forEach((threshold, idx) => {
+          // Subtle scale & focus emphasis as each full-screen card enters center stage
+          const slideCenters = [0.20, 0.40, 0.60, 0.80];
+          slideCenters.forEach((center, idx) => {
             const cardEl = ch3SceneCardRefs.current[idx];
             if (!cardEl) return;
-            const reveal = Math.max(0, Math.min(1, (panProgress - threshold) / 0.16));
-            const ease = 1 - Math.pow(1 - reveal, 3);
-            const ty = (1 - ease) * 28;
-            const sc = 0.92 + ease * 0.08;
-            cardEl.style.opacity = ease.toFixed(3);
-            cardEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
-            cardEl.style.pointerEvents = ease > 0.2 ? 'auto' : 'none';
+            const dist = Math.abs(panProgress - center);
+            const focus = Math.max(0, Math.min(1, 1 - dist / 0.22));
+            const sc = 0.92 + focus * 0.08;
+            const op = 0.35 + focus * 0.65;
+            cardEl.style.opacity = op.toFixed(3);
+            cardEl.style.transform = `scale(${sc.toFixed(3)})`;
+            cardEl.style.pointerEvents = focus > 0.25 ? 'auto' : 'none';
           });
 
-          // Single centered rolling die: starts below/after the sentence, then stays centered while rolling
+          // Single rolling die positioned cleanly BELOW the cards, rolling continuously
           if (ch3CenterDieRef.current) {
-            const settle = Math.min(1, panProgress / 0.14);
-            const yOffset = (1 - settle) * 120;
-            const rollDeg = panProgress * 720;
-            const pulse = 1 + Math.sin(panProgress * Math.PI * 4) * 0.08;
-            ch3CenterDieRef.current.style.transform = `translate3d(-50%, calc(-50% + ${yOffset.toFixed(1)}px), 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
+            const rollDeg = panProgress * 1440;
+            const bounceY = Math.sin(panProgress * Math.PI * 8) * -6;
+            const pulse = 1 + Math.sin(panProgress * Math.PI * 5) * 0.06;
+            ch3CenterDieRef.current.style.transform = `translate3d(-50%, ${bounceY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
           }
         } else {
           inCh3Ref.current = false;
@@ -1196,74 +1195,77 @@ export default function AboutUsExperience({
               </h2>
             </div>
 
-            {/* BEAT 2: Horizontal Scenes Row (cards appear one by one as the die passes) */}
-            <div className="about-ch3-scenes-strip-panel">
-              <div className="about-ch3-scenes-strip-header">
-                <span className="about-ch3-bracket-tag">[ SCENES ]</span>
-                <h3 className="about-ch3-scenes-strip-title">Scenes</h3>
-              </div>
-              <div className="about-ch3-scenes-strip-row">
-                {[
-                  { key: 'after_hours', asset: SCENE_ASSETS.after_hours },
-                  { key: 'minimal', asset: SCENE_ASSETS.minimal },
-                  { key: 'vinyl', asset: SCENE_ASSETS.vinyl },
-                  { key: 'studio', asset: SCENE_ASSETS.studio }
-                ].map((item, idx) => {
-                  const isFlipped = Boolean(flippedScenes[item.key]);
-                  return (
-                    <div
-                      key={item.key}
-                      ref={(el) => { ch3SceneCardRefs.current[idx] = el; }}
-                      className={`about-ch3-strip-card ${isFlipped ? 'is-flipped' : ''}`}
-                      style={{ opacity: 0 }}
-                      onClick={() => toggleSceneFlip(item.key)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleSceneFlip(item.key);
-                        }
-                      }}
-                      aria-label={`${item.asset.name} scene card — click to flip`}
+            {/* BEATS 2-5: One Full-Page Centered Scene Card at a Time */}
+            {[
+              { key: 'after_hours', asset: SCENE_ASSETS.after_hours },
+              { key: 'minimal', asset: SCENE_ASSETS.minimal },
+              { key: 'vinyl', asset: SCENE_ASSETS.vinyl },
+              { key: 'studio', asset: SCENE_ASSETS.studio }
+            ].map((item, idx) => {
+              const isFlipped = Boolean(flippedScenes[item.key]);
+              return (
+                <div key={item.key} className="about-ch3-hero-slide">
+                  <div
+                    ref={(el) => { ch3SceneCardRefs.current[idx] = el; }}
+                    className={`about-ch3-hero-card ${isFlipped ? 'is-flipped' : ''}`}
+                    onClick={() => toggleSceneFlip(item.key)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleSceneFlip(item.key);
+                      }
+                    }}
+                    aria-label={`${item.asset.name} scene card — click to flip`}
+                  >
+                    <Tilt
+                      className="about-scene-tilt-wrap"
+                      tiltMaxAngleX={8}
+                      tiltMaxAngleY={8}
+                      perspective={1200}
+                      transitionSpeed={900}
+                      scale={1.02}
+                      glareEnable={false}
+                      style={{ width: '100%', height: '100%' }}
                     >
-                      <Tilt
-                        className="about-scene-tilt-wrap"
-                        tiltMaxAngleX={10}
-                        tiltMaxAngleY={10}
-                        perspective={1000}
-                        transitionSpeed={900}
-                        scale={1.04}
-                        glareEnable={false}
-                        style={{ width: '100%', height: '100%' }}
-                      >
-                        <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                          <div className="about-scene-face about-scene-face-front">
-                            <img src={item.asset.image} alt={item.asset.name} />
-                            <div className="about-scene-flip-hint">Flip</div>
-                            <div className="about-scene-tag-glass">
-                              <span className="tag-dot" />
-                              <span>{item.asset.name}</span>
-                            </div>
-                          </div>
-                          <div className="about-scene-face about-scene-face-back">
-                            <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
-                            <div className="about-scene-back-overlay" />
-                            <div className="about-scene-back-content">
-                              <span className="about-scene-back-tag">
-                                <span className="tag-dot" />
-                                {item.asset.tag}
-                              </span>
-                              <h3 className="about-scene-back-title">{item.asset.name}</h3>
-                              <p className="about-scene-back-desc">{item.asset.desc}</p>
-                            </div>
+                      <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                        <div className="about-scene-face about-scene-face-front">
+                          <img src={item.asset.image} alt={item.asset.name} />
+                          <div className="about-scene-flip-hint">Click to flip</div>
+                          <div className="about-scene-tag-glass">
+                            <span className="tag-dot" />
+                            <span>{item.asset.name}</span>
                           </div>
                         </div>
-                      </Tilt>
-                    </div>
-                  );
-                })}
-              </div>
+                        <div className="about-scene-face about-scene-face-back">
+                          <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
+                          <div className="about-scene-back-overlay" />
+                          <div className="about-scene-back-content">
+                            <span className="about-scene-back-tag">
+                              <span className="tag-dot" />
+                              {item.asset.tag}
+                            </span>
+                            <h3 className="about-scene-back-title">{item.asset.name}</h3>
+                            <p className="about-scene-back-desc">{item.asset.desc}</p>
+                            <span className="about-scene-back-return">Click card to flip back</span>
+                          </div>
+                        </div>
+                      </div>
+                    </Tilt>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* BEAT 6: Closing Teaser Slide */}
+            <div className="about-ch3-statement-panel">
+              <span className="about-ch3-bracket-tag">[ STAY TUNED ]</span>
+              <h2 className="about-ch3-editorial-headline">
+                More <em>scenes</em> are
+                <br />
+                on the <em>line</em>.
+              </h2>
             </div>
           </div>
         </section>
