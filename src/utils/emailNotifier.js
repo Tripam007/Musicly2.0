@@ -2,6 +2,7 @@ import { firestore } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const LOCAL_CONFIG_KEY = 'musicly_admin_email_config';
+const DEFAULT_GMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxEZwPzuq-a7FzwPrXBKIXP9GeNMXjQx0eWFdOrN7ByjDmf1rYDIrKFg0sUU0zmBvGk/exec';
 
 export const APPS_SCRIPT_SNIPPET = `function doPost(e) {
   var data = JSON.parse(e.postData.contents);
@@ -93,7 +94,7 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
   }
 
   const config = await loadAdminEmailConfig(adminUid);
-  const webhookUrl = (config?.gmailWebhookUrl || import.meta.env.VITE_GMAIL_WEBHOOK_URL || '').trim();
+  const webhookUrl = (config?.gmailWebhookUrl || import.meta.env.VITE_GMAIL_WEBHOOK_URL || DEFAULT_GMAIL_WEBHOOK_URL || '').trim();
   const emailjsServiceId = (config?.emailjsServiceId || import.meta.env.VITE_EMAILJS_SERVICE_ID || '').trim();
   const emailjsTemplateId = (config?.emailjsTemplateId || import.meta.env.VITE_EMAILJS_TEMPLATE_ID || '').trim();
   const emailjsPublicKey = (config?.emailjsPublicKey || import.meta.env.VITE_EMAILJS_PUBLIC_KEY || '').trim();

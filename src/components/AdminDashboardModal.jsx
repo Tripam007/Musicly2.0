@@ -65,7 +65,7 @@ import { parseAudioFilename, parseYouTubeTitle, fetchYouTubeMetadata } from '../
 import { playTingSound, playClickSound } from '../utils/audioSynth';
 import { extractPaletteFromImage } from '../utils/aiThemeGenerator';
 import { loadSongRequests, updateSongRequestStatus, deleteSongRequest, updateSongRequestAdminNote, updateSongRequestAudio, updateSongRequestDetails } from '../utils/songRequestsDB';
-import { loadAdminEmailConfig, saveAdminEmailConfig, sendSongRequestNotificationEmail, APPS_SCRIPT_SNIPPET } from '../utils/emailNotifier';
+import { sendSongRequestNotificationEmail } from '../utils/emailNotifier';
 import { loadSavedFeedback, subscribeFeedback, deleteFeedback } from '../utils/feedbackDB';
 import { fetchLiveStreamRecommendations, LIVE_STREAM_PRESETS } from '../utils/youtubeLiveAgent';
 import { filterAndRankTracks, scoreSearchMatch } from '../utils/fuzzySearch';
@@ -382,17 +382,6 @@ export default function AdminDashboardModal({
   const [openAddMusic, setOpenAddMusic] = useState({});
   const [attachingMusicId, setAttachingMusicId] = useState(null);
   const [markingUploadedId, setMarkingUploadedId] = useState(null);
-  const [showEmailSetup, setShowEmailSetup] = useState(false);
-  const [gmailWebhookInput, setGmailWebhookInput] = useState('');
-  const [emailSetupSavedMsg, setEmailSetupSavedMsg] = useState('');
-  const [emailSnippetCopied, setEmailSnippetCopied] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen || !user?.uid) return;
-    loadAdminEmailConfig(user.uid).then((cfg) => {
-      if (cfg?.gmailWebhookUrl) setGmailWebhookInput(cfg.gmailWebhookUrl);
-    });
-  }, [isOpen, user?.uid]);
   const [editingRequestId, setEditingRequestId] = useState(null);
   const [editReqTitle, setEditReqTitle] = useState('');
   const [editReqArtist, setEditReqArtist] = useState('');
@@ -2519,63 +2508,8 @@ export default function AdminDashboardModal({
                 >
                   Rejected ({songRequests.filter(r => r.status === 'rejected').length})
                 </button>
-                <button
-                  type="button"
-                  className={`admin-filter-pill admin-email-setup-toggle ${showEmailSetup ? 'active' : ''}`}
-                  onClick={() => setShowEmailSetup(prev => !prev)}
-                  title="Configure Gmail notifications for logged-in requesters"
-                >
-                  <Mail size={12} /> Gmail Setup {gmailWebhookInput.trim() ? '✓' : ''}
-                </button>
               </div>
             </div>
-
-            {showEmailSetup && (
-              <div className="admin-email-setup-card">
-                <div className="admin-email-setup-head">
-                  <div>
-                    <strong>Gmail Auto-Notification Setup (Logged-in Users Only)</strong>
-                    <p>
-                      Deploy a free Google Apps Script Web App from your Gmail (<code>script.google.com</code>) and paste its URL below so logged-in users automatically receive emails when their requested song is uploaded.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-copy-script-btn"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(APPS_SCRIPT_SNIPPET);
-                      setEmailSnippetCopied(true);
-                      setTimeout(() => setEmailSnippetCopied(false), 2000);
-                    }}
-                  >
-                    {emailSnippetCopied ? '✓ Copied Script' : 'Copy Apps Script'}
-                  </button>
-                </div>
-                <div className="admin-email-setup-row">
-                  <input
-                    type="url"
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    value={gmailWebhookInput}
-                    onChange={(e) => setGmailWebhookInput(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="admin-attach-audio-action-btn"
-                    onClick={async () => {
-                      await saveAdminEmailConfig(user?.uid, { gmailWebhookUrl: gmailWebhookInput });
-                      playTingSound();
-                      setEmailSetupSavedMsg('Saved! Logged-in users will now receive Gmail updates.');
-                      setTimeout(() => setEmailSetupSavedMsg(''), 3500);
-                    }}
-                  >
-                    Save URL
-                  </button>
-                </div>
-                {emailSetupSavedMsg && (
-                  <div className="admin-email-setup-saved">{emailSetupSavedMsg}</div>
-                )}
-              </div>
-            )}
 
             {requestActionMsg && (
               <div className="admin-request-action-banner">
