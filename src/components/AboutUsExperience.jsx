@@ -15,6 +15,7 @@ import {
   Keyboard,
   Hand
 } from 'lucide-react';
+import gsap from 'gsap';
 import Tilt from 'react-parallax-tilt';
 import { TRACKS, SCENES } from '../data/tracks';
 import { playCatSound } from '../utils/audioSynth';
@@ -336,6 +337,8 @@ export default function AboutUsExperience({
   const inCh3Ref = useRef(false);
   const ch3EntryPauseDoneRef = useRef(false);
   const ch3EndPauseDoneRef = useRef(false);
+  const ch3CardStopDoneRef = useRef(new Set());
+  const ch3GsapRef = useRef(null);
 
   // Resume auto-scroll slowly down on its own after user is idle
   const scheduleAutoResume = useCallback((customDelayMs) => {
@@ -532,9 +535,15 @@ export default function AboutUsExperience({
       if (isAutoScrollingRef.current && container) {
         const maxScroll = container.scrollHeight - container.clientHeight;
         if (maxScroll > 0) {
-          // Gentle pace (~55s overall, slower ~150s pace through Chapter 03 horizontal read)
+          // Gentle pace (~55s overall, slower ~120s in Chapter 03 and ~220s near each scene card)
           const inCh3 = autoProgressRef.current >= 0.40 && autoProgressRef.current < 0.60;
-          const driftSpeed = inCh3 ? (1 / 150) : (1 / 55);
+          let driftSpeed = 1 / 55;
+          if (inCh3) {
+            const t3Curr = Math.max(0, Math.min(1, (autoProgressRef.current - 0.40) / 0.20));
+            const panCurr = t3Curr <= 0.14 ? 0 : Math.min(1, (t3Curr - 0.14) / 0.80);
+            const nearestDist = Math.min(...[0.20, 0.40, 0.60, 0.80].map((c) => Math.abs(panCurr - c)));
+            driftSpeed = nearestDist < 0.065 ? (1 / 220) : (1 / 120);
+          }
           autoProgressRef.current = Math.min(1, autoProgressRef.current + driftSpeed * dt);
           targetScrollRef.current = autoProgressRef.current;
           container.scrollTop = Math.round(autoProgressRef.current * maxScroll);
@@ -790,14 +799,29 @@ export default function AboutUsExperience({
           ch3Ref.current.style.setProperty('--ch3-accent', mainRgb);
           ch3Ref.current.style.setProperty('--ch3-accent-soft', softRgb);
 
+          // Initialize GSAP quickTo controllers once for buttery-smooth Chapter 03 motion
+          if (!ch3GsapRef.current && ch3TrackRef.current && ch3CenterDieRef.current) {
+            gsap.set(ch3CenterDieRef.current, { xPercent: -50, x: 0, y: 0, rotation: 0, scale: 1 });
+            ch3GsapRef.current = {
+              trackX: gsap.quickTo(ch3TrackRef.current, 'x', { duration: 0.45, ease: 'power3.out' }),
+              dieX: gsap.quickTo(ch3CenterDieRef.current, 'x', { duration: 0.32, ease: 'power2.out' }),
+              dieY: gsap.quickTo(ch3CenterDieRef.current, 'y', { duration: 0.32, ease: 'power2.out' }),
+              dieRot: gsap.quickTo(ch3CenterDieRef.current, 'rotation', { duration: 0.38, ease: 'power2.out' })
+            };
+          }
+
           if (ch3TrackRef.current) {
             const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 6;
             const maxPan = Math.max(0, trackWidth - window.innerWidth);
             const panX = -panProgress * maxPan;
-            ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
+            if (ch3GsapRef.current?.trackX) {
+              ch3GsapRef.current.trackX(panX);
+            } else {
+              ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
+            }
           }
 
-          // Subtle scale & focus emphasis as each full-screen card enters center stage
+          // Subtle scale & focus emphasis + 1-second pause when each scene card reaches center
           const slideCenters = [0.20, 0.40, 0.60, 0.80];
           slideCenters.forEach((center, idx) => {
             const cardEl = ch3SceneCardRefs.current[idx];
@@ -809,37 +833,53 @@ export default function AboutUsExperience({
             cardEl.style.opacity = op.toFixed(3);
             cardEl.style.transform = `scale(${sc.toFixed(3)})`;
             cardEl.style.pointerEvents = focus > 0.25 ? 'auto' : 'none';
+
+            if (dist < 0.015 && !ch3CardStopDoneRef.current.has(idx) && isAutoScrollingRef.current) {
+              ch3CardStopDoneRef.current.add(idx);
+              isAutoScrollingRef.current = false;
+              scheduleAutoResume(1000);
+              if (ch3CenterDieRef.current) {
+                gsap.fromTo(
+                  ch3CenterDieRef.current,
+                  { scale: 1.2 },
+                  { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.55)' }
+                );
+              }
+            }
           });
 
-          // Single rolling die below the cards:
-          // - Sits centered in the wall disc circle below the sentence on Beat 1
-          // - Smoothly stops upright at each scene card and follows a smooth arch path between them
+          // Single rolling die dead-center below the cards:
+          // - Stops upright at x=0, y=0 directly below each card's name
+          // - Follows a smooth GSAP arch path between cards
           if (ch3CenterDieRef.current) {
-            const totalSegments = 5; // 5 transitions across 6 slides (0->0.2->0.4->0.6->0.8->1.0)
+            const totalSegments = 5;
             const segFloat = panProgress * totalSegments;
             const segIdx = Math.min(totalSegments - 1, Math.floor(segFloat));
             const rawLocal = segFloat - segIdx;
-            const dwell = 0.2;
+            const dwell = 0.22;
             const activeSpan = 1 - dwell * 2;
             const moveT = rawLocal <= dwell
               ? 0
               : rawLocal >= 1 - dwell
                 ? 1
                 : (rawLocal - dwell) / activeSpan;
-            // Smooth sine-in-out easing so start/stop at each card has zero jerk
             const easedMove = 0.5 - 0.5 * Math.cos(moveT * Math.PI);
 
             const rollDeg = (segIdx + easedMove) * 360;
-            const archY = -Math.sin(easedMove * Math.PI) * 44;
-            const archX = Math.sin(easedMove * Math.PI * 2) * 18;
-            const pulse = 1 + Math.sin(easedMove * Math.PI) * 0.08;
-            ch3CenterDieRef.current.style.transform = `translate3d(calc(-50% + ${archX.toFixed(1)}px), ${archY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
+            const archY = -Math.sin(easedMove * Math.PI) * 46;
+            const archX = Math.sin(easedMove * Math.PI * 2) * 14;
+            if (ch3GsapRef.current) {
+              ch3GsapRef.current.dieX(archX);
+              ch3GsapRef.current.dieY(archY);
+              ch3GsapRef.current.dieRot(rollDeg);
+            }
           }
         } else {
           inCh3Ref.current = false;
           if (progress < 0.38 || progress >= 0.62) {
             ch3EntryPauseDoneRef.current = false;
             ch3EndPauseDoneRef.current = false;
+            ch3CardStopDoneRef.current.clear();
           }
           ch3Ref.current.style.display = 'none';
         }

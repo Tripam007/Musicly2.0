@@ -1335,7 +1335,7 @@
 
 .about-ch3-center-die {
   position: absolute;
-  bottom: max(126px, 19vh);
+  bottom: max(108px, 16vh);
   left: 50%;
   z-index: 55;
   width: clamp(44px, 4.4vw, 56px);
