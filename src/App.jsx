@@ -362,34 +362,6 @@ export default function App() {
     };
   }, [user?.uid]);
 
-  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
-  useEffect(() => {
-    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
-
-    const bumpLatest = (items) => {
-      if (!Array.isArray(items) || items.length === 0) return;
-      let maxTs = 0;
-      for (const item of items) {
-        const ts = Number(item?.createdAt || item?.timestamp || 0);
-        if (ts > maxTs) maxTs = ts;
-      }
-      if (maxTs > 0) {
-        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
-      }
-    };
-
-    const unsubFb = subscribeFeedback(bumpLatest);
-    const unsubReq = subscribeSongRequests((reqs) => {
-      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
-      bumpLatest(pending);
-    });
-
-    return () => {
-      if (unsubFb) unsubFb();
-      if (unsubReq) unsubReq();
-    };
-  }, [user?.uid, user?.email]);
-
   // User customizable genre/section overrides for any track in library
   const [genreOverrides, setGenreOverrides] = useState({});
 
@@ -402,34 +374,6 @@ export default function App() {
       setGenreOverrides({});
     }
   }, [user?.uid]);
-
-  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
-  useEffect(() => {
-    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
-
-    const bumpLatest = (items) => {
-      if (!Array.isArray(items) || items.length === 0) return;
-      let maxTs = 0;
-      for (const item of items) {
-        const ts = Number(item?.createdAt || item?.timestamp || 0);
-        if (ts > maxTs) maxTs = ts;
-      }
-      if (maxTs > 0) {
-        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
-      }
-    };
-
-    const unsubFb = subscribeFeedback(bumpLatest);
-    const unsubReq = subscribeSongRequests((reqs) => {
-      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
-      bumpLatest(pending);
-    });
-
-    return () => {
-      if (unsubFb) unsubFb();
-      if (unsubReq) unsubReq();
-    };
-  }, [user?.uid, user?.email]);
 
   useEffect(() => {
     const storageKey = (user && !user.isAnonymous) ? `musicly_genre_overrides_${user.uid}` : 'musicly_genre_overrides_guest';
@@ -536,34 +480,6 @@ export default function App() {
       setDeletedTrackIds([]);
     }
   }, [user?.uid]);
-
-  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
-  useEffect(() => {
-    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
-
-    const bumpLatest = (items) => {
-      if (!Array.isArray(items) || items.length === 0) return;
-      let maxTs = 0;
-      for (const item of items) {
-        const ts = Number(item?.createdAt || item?.timestamp || 0);
-        if (ts > maxTs) maxTs = ts;
-      }
-      if (maxTs > 0) {
-        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
-      }
-    };
-
-    const unsubFb = subscribeFeedback(bumpLatest);
-    const unsubReq = subscribeSongRequests((reqs) => {
-      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
-      bumpLatest(pending);
-    });
-
-    return () => {
-      if (unsubFb) unsubFb();
-      if (unsubReq) unsubReq();
-    };
-  }, [user?.uid, user?.email]);
 
   useEffect(() => {
     const storageKey = (user && !user.isAnonymous) ? `musicly_deleted_${user.uid}` : 'musicly_deleted_guest';
