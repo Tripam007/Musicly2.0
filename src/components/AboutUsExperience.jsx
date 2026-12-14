@@ -731,7 +731,31 @@ export default function AboutUsExperience({
           const t3 = Math.max(0, Math.min(1, (progress - 0.40) / 0.20));
           const panProgress = t3 <= 0.08
             ? 0
-            : Math.min(1, (t3 - 0.08) / 0.86);
+            : Math.min(1, (t3 - 0.08) / 0.88);
+
+          // Progressive 4-color shift (Blue -> Red -> Green -> Yellow) as the die reaches each section
+          const colorStops = [
+            { at: 0.0, main: [56, 189, 248], soft: [186, 230, 253] },   // Blue
+            { at: 0.28, main: [248, 113, 113], soft: [254, 202, 202] }, // Red
+            { at: 0.58, main: [74, 222, 128], soft: [187, 247, 208] },  // Green
+            { at: 0.84, main: [250, 204, 21], soft: [254, 240, 138] }   // Yellow
+          ];
+          let c0 = colorStops[0];
+          let c1 = colorStops[colorStops.length - 1];
+          for (let i = 0; i < colorStops.length - 1; i++) {
+            if (t3 >= colorStops[i].at && t3 <= colorStops[i + 1].at) {
+              c0 = colorStops[i];
+              c1 = colorStops[i + 1];
+              break;
+            }
+          }
+          const span = Math.max(0.001, c1.at - c0.at);
+          const mix = Math.max(0, Math.min(1, (t3 - c0.at) / span));
+          const lerpCh = (a, b) => Math.round(a + (b - a) * mix);
+          const mainRgb = `rgb(${lerpCh(c0.main[0], c1.main[0])}, ${lerpCh(c0.main[1], c1.main[1])}, ${lerpCh(c0.main[2], c1.main[2])})`;
+          const softRgb = `rgb(${lerpCh(c0.soft[0], c1.soft[0])}, ${lerpCh(c0.soft[1], c1.soft[1])}, ${lerpCh(c0.soft[2], c1.soft[2])})`;
+          ch3Ref.current.style.setProperty('--ch3-accent', mainRgb);
+          ch3Ref.current.style.setProperty('--ch3-accent-soft', softRgb);
 
           if (ch3TrackRef.current) {
             const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 3.2;
@@ -740,23 +764,23 @@ export default function AboutUsExperience({
             ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // Floating die #1: rolls continuously all the way from Beat 1 headline across the Scenes grid
+          // Floating die #1: stays cleanly in its slot during dwell, then rolls slowly across Scenes grid
           if (ch3Floater1Ref.current) {
-            const f1 = Math.max(0, Math.min(1, (t3 - 0.05) / 0.46));
-            const fx = f1 * (window.innerWidth * 1.05);
-            const fy = Math.sin(f1 * Math.PI * 2) * 34 + Math.sin(f1 * Math.PI) * -28;
-            const frot = f1 * 720;
-            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.22;
+            const f1 = t3 <= 0.08 ? 0 : Math.max(0, Math.min(1, (t3 - 0.08) / 0.44));
+            const fx = f1 * (window.innerWidth * 0.78);
+            const fy = Math.sin(f1 * Math.PI) * -28 + Math.sin(f1 * Math.PI * 2) * 14;
+            const frot = f1 * 360;
+            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.14;
             ch3Floater1Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
 
-          // Floating die #2: rolls continuously all the way from Beat 3 headline across the Atmosphere grid
+          // Floating die #2: rolls slowly from Beat 3 headline across Atmosphere grid
           if (ch3Floater2Ref.current) {
-            const f2 = Math.max(0, Math.min(1, (t3 - 0.52) / 0.44));
-            const fx = f2 * (window.innerWidth * 1.05);
-            const fy = Math.sin(f2 * Math.PI * 2) * 32 + Math.sin(f2 * Math.PI) * -26;
-            const frot = -12 + f2 * 720;
-            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.22;
+            const f2 = t3 <= 0.54 ? 0 : Math.max(0, Math.min(1, (t3 - 0.54) / 0.44));
+            const fx = f2 * (window.innerWidth * 0.78);
+            const fy = Math.sin(f2 * Math.PI) * -28 + Math.sin(f2 * Math.PI * 2) * 14;
+            const frot = f2 * 360;
+            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.14;
             ch3Floater2Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
         } else {
