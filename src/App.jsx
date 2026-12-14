@@ -59,6 +59,8 @@ import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverr
 import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
+import { subscribeFeedback } from './utils/feedbackDB';
+import { subscribeSongRequests } from './utils/songRequestsDB';
 import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './utils/aiThemeGenerator';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
 import { deduplicateTracks, findDuplicateTrack } from './utils/trackDeduplicator';
@@ -78,6 +80,14 @@ export default function App() {
   // Audio & Library state
   const [publicTracks, setPublicTracks] = useState(() => getLocalPublicTracks());
   const [customTracks, setCustomTracks] = useState([]);
+  const [adminAlertsSeenAt, setAdminAlertsSeenAt] = useState(() => {
+    try {
+      return Number(localStorage.getItem('musicly_admin_alerts_seen_at') || 0);
+    } catch {
+      return 0;
+    }
+  });
+  const [latestAdminAlertAt, setLatestAdminAlertAt] = useState(0);
   const [previewTrack, setPreviewTrack] = useState(null);
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [currentTrackId, setCurrentTrackId] = useState(() => {
@@ -352,6 +362,34 @@ export default function App() {
     };
   }, [user?.uid]);
 
+  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
+  useEffect(() => {
+    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
+
+    const bumpLatest = (items) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      let maxTs = 0;
+      for (const item of items) {
+        const ts = Number(item?.createdAt || item?.timestamp || 0);
+        if (ts > maxTs) maxTs = ts;
+      }
+      if (maxTs > 0) {
+        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
+      }
+    };
+
+    const unsubFb = subscribeFeedback(bumpLatest);
+    const unsubReq = subscribeSongRequests((reqs) => {
+      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
+      bumpLatest(pending);
+    });
+
+    return () => {
+      if (unsubFb) unsubFb();
+      if (unsubReq) unsubReq();
+    };
+  }, [user?.uid, user?.email]);
+
   // User customizable genre/section overrides for any track in library
   const [genreOverrides, setGenreOverrides] = useState({});
 
@@ -364,6 +402,34 @@ export default function App() {
       setGenreOverrides({});
     }
   }, [user?.uid]);
+
+  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
+  useEffect(() => {
+    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
+
+    const bumpLatest = (items) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      let maxTs = 0;
+      for (const item of items) {
+        const ts = Number(item?.createdAt || item?.timestamp || 0);
+        if (ts > maxTs) maxTs = ts;
+      }
+      if (maxTs > 0) {
+        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
+      }
+    };
+
+    const unsubFb = subscribeFeedback(bumpLatest);
+    const unsubReq = subscribeSongRequests((reqs) => {
+      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
+      bumpLatest(pending);
+    });
+
+    return () => {
+      if (unsubFb) unsubFb();
+      if (unsubReq) unsubReq();
+    };
+  }, [user?.uid, user?.email]);
 
   useEffect(() => {
     const storageKey = (user && !user.isAnonymous) ? `musicly_genre_overrides_${user.uid}` : 'musicly_genre_overrides_guest';
@@ -430,6 +496,34 @@ export default function App() {
     }
   }, [user?.uid]);
 
+  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
+  useEffect(() => {
+    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
+
+    const bumpLatest = (items) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      let maxTs = 0;
+      for (const item of items) {
+        const ts = Number(item?.createdAt || item?.timestamp || 0);
+        if (ts > maxTs) maxTs = ts;
+      }
+      if (maxTs > 0) {
+        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
+      }
+    };
+
+    const unsubFb = subscribeFeedback(bumpLatest);
+    const unsubReq = subscribeSongRequests((reqs) => {
+      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
+      bumpLatest(pending);
+    });
+
+    return () => {
+      if (unsubFb) unsubFb();
+      if (unsubReq) unsubReq();
+    };
+  }, [user?.uid, user?.email]);
+
   // Deleted tracks persistence (allows manual deletion of any song per user)
   const [deletedTrackIds, setDeletedTrackIds] = useState([]);
 
@@ -442,6 +536,34 @@ export default function App() {
       setDeletedTrackIds([]);
     }
   }, [user?.uid]);
+
+  // 🔔 Real-time Admin Notification Dot: listen for new feedback or song requests
+  useEffect(() => {
+    if (!user || user.isAnonymous || !checkIsAdmin(user)) return;
+
+    const bumpLatest = (items) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      let maxTs = 0;
+      for (const item of items) {
+        const ts = Number(item?.createdAt || item?.timestamp || 0);
+        if (ts > maxTs) maxTs = ts;
+      }
+      if (maxTs > 0) {
+        setLatestAdminAlertAt((prev) => (maxTs > prev ? maxTs : prev));
+      }
+    };
+
+    const unsubFb = subscribeFeedback(bumpLatest);
+    const unsubReq = subscribeSongRequests((reqs) => {
+      const pending = (reqs || []).filter((r) => !r.status || r.status === 'pending');
+      bumpLatest(pending);
+    });
+
+    return () => {
+      if (unsubFb) unsubFb();
+      if (unsubReq) unsubReq();
+    };
+  }, [user?.uid, user?.email]);
 
   useEffect(() => {
     const storageKey = (user && !user.isAnonymous) ? `musicly_deleted_${user.uid}` : 'musicly_deleted_guest';
@@ -4007,7 +4129,13 @@ export default function App() {
           onOpenCinematicIntro={() => setShowCinematicIntro(true)}
           user={user}
           isAdmin={isAdmin}
-          onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
+          hasNewAdminAlerts={isAdmin && latestAdminAlertAt > adminAlertsSeenAt}
+          onOpenAdminDashboard={() => {
+            const now = Date.now();
+            setAdminAlertsSeenAt(now);
+            try { localStorage.setItem('musicly_admin_alerts_seen_at', String(now)); } catch {}
+            setIsAdminDashboardOpen(true);
+          }}
           onLogout={handleLogout}
           roomBrightness={roomBrightness}
           onSetRoomBrightness={setRoomBrightness}

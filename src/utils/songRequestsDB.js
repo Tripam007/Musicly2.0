@@ -1,6 +1,6 @@
 // Musicly Song Request Database (LocalStorage + Firestore Cloud Sync)
 import { firestore } from '../firebase';
-import { collection, doc, setDoc, getDocs, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { extractYouTubeId } from './youtubePlayer';
 
 const STORAGE_KEY = 'musicly_song_requests';
@@ -49,6 +49,9 @@ export async function submitSongRequest({
     const existing = raw ? JSON.parse(raw) : [];
     const updated = [requestRecord, ...existing.filter(r => r.id !== reqId)];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('musicly_song_requests_changed', { detail: { requests: updated } }));
+    }
   } catch (err) {
     console.warn('Notice saving song request locally:', err);
   }
@@ -280,4 +283,53 @@ export async function updateSongRequestDetails(requestId, fields = {}) {
       console.warn('Notice updating song request details in cloud:', e.message);
     }
   }
+}
+
+/**
+ * Real-time listener for user song requests
+ */
+export function subscribeSongRequests(callback) {
+  if (typeof callback !== 'function') return () => {};
+  let unsubFirestore = null;
+
+  if (firestore) {
+    try {
+      const colRef = collection(firestore, 'song_requests');
+      unsubFirestore = onSnapshot(colRef, (snapshot) => {
+        const remote = [];
+        snapshot.forEach((docSnap) => {
+          remote.push({ ...docSnap.data(), id: docSnap.id });
+        });
+        const sorted = remote.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+        } catch {}
+        callback(sorted);
+      }, (err) => {
+        console.warn('Firestore song requests real-time notice:', err?.message || err);
+      });
+    } catch (err) {
+      console.warn('Failed to attach song requests listener:', err);
+    }
+  }
+
+  const handleLocal = (e) => {
+    const list = e?.detail?.requests;
+    if (Array.isArray(list)) {
+      callback([...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('musicly_song_requests_changed', handleLocal);
+  }
+
+  return () => {
+    if (unsubFirestore) {
+      try { unsubFirestore(); } catch {}
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('musicly_song_requests_changed', handleLocal);
+    }
+  };
 }

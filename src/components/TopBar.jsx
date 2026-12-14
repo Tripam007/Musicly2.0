@@ -35,6 +35,7 @@ export default function TopBar({
   onOpenAirControls,
   user,
   isAdmin = false,
+  hasNewAdminAlerts = false,
   onOpenAdminDashboard,
   onLogout,
   selectedLanguage,
@@ -668,8 +669,12 @@ export default function TopBar({
               <button 
                 id="btn-user-profile"
                 className="user-profile-btn"
+                style={{ position: 'relative' }}
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
               >
+                {isAdmin && hasNewAdminAlerts && (
+                  <span className="admin-activity-dot" title="New feedback or song request" aria-label="New feedback or song request" />
+                )}
                 {user.photoURL ? (
                   <img src={user.photoURL} alt={user.displayName || 'User'} className="user-avatar-img" />
                 ) : (
@@ -713,7 +718,10 @@ export default function TopBar({
                         title="Open Musicly Public Library Admin Dashboard"
                       >
                         <Crown size={15} style={{ color: '#ffd166' }} />
-                        <span style={{ color: '#ffd166', fontWeight: 600 }}>Public Library Manager</span>
+                        <span style={{ color: '#ffd166', fontWeight: 600, flex: 1, textAlign: 'left' }}>Public Library Manager</span>
+                        {hasNewAdminAlerts && (
+                          <span className="admin-activity-dot inline-dot" title="New feedback or song request" />
+                        )}
                       </button>
                       <hr className="dropdown-divider" />
                     </>

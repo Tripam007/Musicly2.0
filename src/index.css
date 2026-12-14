@@ -26774,6 +26774,32 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   cursor: default;
 }
 
+/* Admin Notification Dot (New Feedback / Song Request) */
+.admin-activity-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fb8500;
+  box-shadow: 0 0 0 2px rgba(10, 14, 22, 0.9), 0 0 10px rgba(251, 133, 0, 0.9);
+  animation: adminAlertPulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.admin-activity-dot.inline-dot {
+  position: static;
+  margin-left: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(251, 133, 0, 0.85);
+}
+
+@keyframes adminAlertPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.85; }
+}
+
 @media (max-width: 640px) {
   .bedroom-lyrics-panel {
     top: auto;
