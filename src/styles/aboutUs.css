@@ -1333,11 +1333,20 @@
   text-align: center;
 }
 
-.about-ch3-center-die {
+.about-ch3-die-stage {
   position: absolute;
+  left: 0;
+  right: 0;
   bottom: max(108px, 16vh);
-  left: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   z-index: 55;
+  pointer-events: none;
+}
+
+.about-ch3-center-die {
+  position: relative;
   width: clamp(44px, 4.4vw, 56px);
   height: clamp(44px, 4.4vw, 56px);
   border-radius: 14px;

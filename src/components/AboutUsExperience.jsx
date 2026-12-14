@@ -801,12 +801,12 @@ export default function AboutUsExperience({
 
           // Initialize GSAP quickTo controllers once for buttery-smooth Chapter 03 motion
           if (!ch3GsapRef.current && ch3TrackRef.current && ch3CenterDieRef.current) {
-            gsap.set(ch3CenterDieRef.current, { xPercent: -50, x: 0, y: 0, rotation: 0, scale: 1 });
+            gsap.set(ch3CenterDieRef.current, { x: 0, y: 0, rotation: 0, scale: 1 });
             ch3GsapRef.current = {
               trackX: gsap.quickTo(ch3TrackRef.current, 'x', { duration: 0.45, ease: 'power3.out' }),
-              dieX: gsap.quickTo(ch3CenterDieRef.current, 'x', { duration: 0.32, ease: 'power2.out' }),
-              dieY: gsap.quickTo(ch3CenterDieRef.current, 'y', { duration: 0.32, ease: 'power2.out' }),
-              dieRot: gsap.quickTo(ch3CenterDieRef.current, 'rotation', { duration: 0.38, ease: 'power2.out' })
+              dieX: gsap.quickTo(ch3CenterDieRef.current, 'x', { duration: 0.28, ease: 'power2.out' }),
+              dieY: gsap.quickTo(ch3CenterDieRef.current, 'y', { duration: 0.28, ease: 'power2.out' }),
+              dieRot: gsap.quickTo(ch3CenterDieRef.current, 'rotation', { duration: 0.34, ease: 'power2.out' })
             };
           }
 
@@ -849,8 +849,8 @@ export default function AboutUsExperience({
           });
 
           // Single rolling die dead-center below the cards:
-          // - Stops upright at x=0, y=0 directly below each card's name
-          // - Follows a smooth GSAP arch path between cards
+          // - Completely STILL & SYMMETRICAL (x=0, y=0, upright) when right in the middle below each card/sentence
+          // - Smoothly arching & rolling between cards
           if (ch3CenterDieRef.current) {
             const totalSegments = 5;
             const segFloat = panProgress * totalSegments;
@@ -865,9 +865,10 @@ export default function AboutUsExperience({
                 : (rawLocal - dwell) / activeSpan;
             const easedMove = 0.5 - 0.5 * Math.cos(moveT * Math.PI);
 
+            const isCenteredStill = moveT === 0 || moveT === 1;
             const rollDeg = (segIdx + easedMove) * 360;
-            const archY = -Math.sin(easedMove * Math.PI) * 46;
-            const archX = Math.sin(easedMove * Math.PI * 2) * 14;
+            const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 52;
+            const archX = isCenteredStill ? 0 : Math.sin(easedMove * Math.PI * 2) * 20;
             if (ch3GsapRef.current) {
               ch3GsapRef.current.dieX(archX);
               ch3GsapRef.current.dieY(archY);
@@ -1270,9 +1271,11 @@ export default function AboutUsExperience({
 
         {/* ================= CHAPTER 03: HORIZONTAL EDITORIAL PAN + STAGGERED SCENE GRIDS ================= */}
         <section className="about-ch3-container" ref={ch3Ref} style={{ display: 'none' }}>
-          {/* Centered rolling die that starts after the sentence and stays centered during scroll */}
-          <div className="about-ch3-center-die" ref={ch3CenterDieRef} aria-hidden="true">
-            <Sparkles size={22} />
+          {/* Symmetrically centered rolling die stage below the cards */}
+          <div className="about-ch3-die-stage" aria-hidden="true">
+            <div className="about-ch3-center-die" ref={ch3CenterDieRef}>
+              <Sparkles size={22} />
+            </div>
           </div>
 
           <div className="about-ch3-horizontal-track" ref={ch3TrackRef}>
