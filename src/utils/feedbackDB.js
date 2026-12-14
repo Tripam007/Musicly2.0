@@ -3,6 +3,39 @@ import { firestore } from '../firebase';
 import { collection, doc, setDoc, getDocs, deleteDoc, onSnapshot } from 'firebase/firestore';
 
 const STORAGE_KEY = 'musicly_user_feedback';
+const DELETED_KEY = 'musicly_deleted_feedback_ids';
+
+function getDeletedFeedbackIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function addDeletedFeedbackId(id) {
+  if (!id) return;
+  try {
+    const set = getDeletedFeedbackIds();
+    set.add(id);
+    localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  } catch {}
+}
+
+function getLocalFeedbackList() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const deleted = getDeletedFeedbackIds();
+    return (Array.isArray(parsed) ? parsed : [])
+      .filter((item) => item && item.id && !deleted.has(item.id))
+      .sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Submit user review / feedback
@@ -59,37 +92,44 @@ export async function submitFeedback({ rating, comments, user, guestName, guestE
  * Load saved feedback (from local storage + Firestore)
  */
 export async function loadSavedFeedback() {
-  let localData = [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) localData = JSON.parse(raw);
-  } catch (e) {
-    console.warn('Notice reading local feedback:', e);
-  }
+  const localData = getLocalFeedbackList();
+  const deleted = getDeletedFeedbackIds();
 
   if (firestore) {
     try {
       const colRef = collection(firestore, 'feedback');
       const firestorePromise = getDocs(colRef);
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Firestore timeout')), 2500)
+        setTimeout(() => reject(new Error('Firestore timeout')), 4000)
       );
       const snapshot = await Promise.race([firestorePromise, timeoutPromise]);
       if (snapshot) {
         const cloudData = [];
-        snapshot.forEach(docSnap => cloudData.push({ id: docSnap.id, ...docSnap.data() }));
-        const sorted = cloudData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+        snapshot.forEach((docSnap) => {
+          if (!deleted.has(docSnap.id)) {
+            cloudData.push({ id: docSnap.id, ...docSnap.data() });
+          }
+        });
+        const mergedMap = new Map();
+        [...localData, ...cloudData].forEach((item) => {
+          if (item && item.id && !deleted.has(item.id)) {
+            mergedMap.set(item.id, item);
+          }
+        });
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0)
+        );
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         } catch (e) {}
-        return sorted;
+        return merged;
       }
     } catch (e) {
       // Graceful fallback to localData
     }
   }
 
-  return localData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+  return localData;
 }
 
 /**
@@ -103,13 +143,39 @@ export function subscribeFeedback(callback) {
     try {
       const colRef = collection(firestore, 'feedback');
       unsubFirestore = onSnapshot(colRef, (snapshot) => {
+        const deleted = getDeletedFeedbackIds();
+        const localData = getLocalFeedbackList();
         const cloudData = [];
-        snapshot.forEach(docSnap => cloudData.push({ id: docSnap.id, ...docSnap.data() }));
-        const sorted = cloudData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+        const cloudIds = new Set();
+        snapshot.forEach((docSnap) => {
+          cloudIds.add(docSnap.id);
+          if (!deleted.has(docSnap.id)) {
+            cloudData.push({ id: docSnap.id, ...docSnap.data() });
+          }
+        });
+
+        // Push any unsynced local feedback up to Firestore so it appears across all devices
+        localData.forEach((localItem) => {
+          if (localItem?.id && !cloudIds.has(localItem.id) && !deleted.has(localItem.id)) {
+            try {
+              setDoc(doc(firestore, 'feedback', localItem.id), localItem).catch(() => {});
+            } catch {}
+          }
+        });
+
+        const mergedMap = new Map();
+        [...localData, ...cloudData].forEach((item) => {
+          if (item && item.id && !deleted.has(item.id)) {
+            mergedMap.set(item.id, item);
+          }
+        });
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0)
+        );
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         } catch (e) {}
-        callback(sorted);
+        callback(merged);
       }, (err) => {
         console.warn('Firestore feedback real-time subscription notice:', err?.message || err);
       });
@@ -143,6 +209,7 @@ export function subscribeFeedback(callback) {
  * Delete a feedback entry (local storage + Firestore)
  */
 export async function deleteFeedback(feedbackId) {
+  addDeletedFeedbackId(feedbackId);
   // 1. Remove from LocalStorage
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
