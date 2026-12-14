@@ -799,26 +799,12 @@ export default function AboutUsExperience({
           ch3Ref.current.style.setProperty('--ch3-accent', mainRgb);
           ch3Ref.current.style.setProperty('--ch3-accent-soft', softRgb);
 
-          // Initialize GSAP quickTo controllers once for buttery-smooth Chapter 03 motion
-          if (!ch3GsapRef.current && ch3TrackRef.current && ch3CenterDieRef.current) {
-            gsap.set(ch3CenterDieRef.current, { x: 0, y: 0, rotation: 0, scale: 1 });
-            ch3GsapRef.current = {
-              trackX: gsap.quickTo(ch3TrackRef.current, 'x', { duration: 0.45, ease: 'power3.out' }),
-              dieX: gsap.quickTo(ch3CenterDieRef.current, 'x', { duration: 0.28, ease: 'power2.out' }),
-              dieY: gsap.quickTo(ch3CenterDieRef.current, 'y', { duration: 0.28, ease: 'power2.out' }),
-              dieRot: gsap.quickTo(ch3CenterDieRef.current, 'rotation', { duration: 0.34, ease: 'power2.out' })
-            };
-          }
-
+          // Direct 120fps transform driven by currentScrollRef (no quickTo desync lag)
           if (ch3TrackRef.current) {
             const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 6;
             const maxPan = Math.max(0, trackWidth - window.innerWidth);
             const panX = -panProgress * maxPan;
-            if (ch3GsapRef.current?.trackX) {
-              ch3GsapRef.current.trackX(panX);
-            } else {
-              ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
-            }
+            ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
           // Subtle scale & focus emphasis + 1-second pause when each scene card reaches center
@@ -841,22 +827,23 @@ export default function AboutUsExperience({
               if (ch3CenterDieRef.current) {
                 gsap.fromTo(
                   ch3CenterDieRef.current,
-                  { scale: 1.2 },
-                  { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.55)' }
+                  { scale: 1.18 },
+                  { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' }
                 );
               }
             }
           });
 
-          // Single rolling die dead-center below the cards:
-          // - Completely STILL & SYMMETRICAL (x=0, y=0, upright) when right in the middle below each card/sentence
-          // - Smoothly arching & rolling between cards
+          // Symmetrical centered die:
+          // - Always x=0 horizontally (dead-center below card name)
+          // - Completely STILL & upright (y=0, rot=0 mod 360) when centered at each card/sentence
+          // - Smoothly arches upward & rolls 360deg between cards
           if (ch3CenterDieRef.current) {
             const totalSegments = 5;
             const segFloat = panProgress * totalSegments;
             const segIdx = Math.min(totalSegments - 1, Math.floor(segFloat));
             const rawLocal = segFloat - segIdx;
-            const dwell = 0.22;
+            const dwell = 0.24;
             const activeSpan = 1 - dwell * 2;
             const moveT = rawLocal <= dwell
               ? 0
@@ -868,12 +855,11 @@ export default function AboutUsExperience({
             const isCenteredStill = moveT === 0 || moveT === 1;
             const rollDeg = (segIdx + easedMove) * 360;
             const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 52;
-            const archX = isCenteredStill ? 0 : Math.sin(easedMove * Math.PI * 2) * 20;
-            if (ch3GsapRef.current) {
-              ch3GsapRef.current.dieX(archX);
-              ch3GsapRef.current.dieY(archY);
-              ch3GsapRef.current.dieRot(rollDeg);
-            }
+            gsap.set(ch3CenterDieRef.current, {
+              x: 0,
+              y: archY,
+              rotation: rollDeg
+            });
           }
         } else {
           inCh3Ref.current = false;
