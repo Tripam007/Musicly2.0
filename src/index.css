@@ -13090,6 +13090,33 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.admin-request-inline-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 12px;
+  margin-left: 8px;
+  border-radius: 10px;
+  background: rgba(192, 132, 252, 0.08);
+  border: 1px solid rgba(192, 132, 252, 0.25);
+  border-left: 2.5px solid rgba(192, 132, 252, 0.7);
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.88);
+  font-style: italic;
+  max-width: 340px;
+  word-break: break-word;
+}
+
+.admin-request-inline-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #d8b4fe;
 }
 
 .admin-request-icon-wrap {
@@ -14075,8 +14102,40 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 .admin-audio-source-save-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+
+.admin-already-uploaded-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.admin-already-uploaded-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.admin-already-uploaded-btn:disabled,
+.admin-already-uploaded-btn.is-approved {
+  opacity: 0.65;
+  cursor: default;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
 }
 
 .admin-attach-audio-action-btn {

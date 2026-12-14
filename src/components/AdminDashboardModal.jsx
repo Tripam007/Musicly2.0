@@ -380,6 +380,7 @@ export default function AdminDashboardModal({
   const [requestItemErrors, setRequestItemErrors] = useState({});
   const [openAddMusic, setOpenAddMusic] = useState({});
   const [attachingMusicId, setAttachingMusicId] = useState(null);
+  const [markingUploadedId, setMarkingUploadedId] = useState(null);
   const [editingRequestId, setEditingRequestId] = useState(null);
   const [editReqTitle, setEditReqTitle] = useState('');
   const [editReqArtist, setEditReqArtist] = useState('');
@@ -922,6 +923,26 @@ export default function AdminDashboardModal({
       playClickSound();
     } catch (err) {
       console.error("Error rejecting song request:", err);
+    }
+  };
+
+  const handleMarkAlreadyUploaded = async (request) => {
+    if (!request || request.status === 'approved') return;
+    setMarkingUploadedId(request.id);
+    try {
+      await updateSongRequestStatus(request.id, 'approved');
+      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved' } : r));
+      playTingSound();
+      setRequestActionMsg(`Marked "${request.title}" as already uploaded!`);
+      setTimeout(() => setRequestActionMsg(''), 4000);
+    } catch (err) {
+      console.error("Error marking song request as already uploaded:", err);
+      setRequestItemErrors(prev => ({
+        ...prev,
+        [request.id]: err.message || 'Failed to mark as already uploaded.'
+      }));
+    } finally {
+      setMarkingUploadedId(null);
     }
   };
 
@@ -2521,6 +2542,12 @@ export default function AdminDashboardModal({
                             </div>
                             <p className="admin-request-artist">by {req.artist || 'Unknown Artist'}</p>
                           </div>
+                          {req.note && (
+                            <div className="admin-request-inline-note" title={`Requester Note: "${req.note}"`}>
+                              <MessageSquare size={13} />
+                              <span>"{req.note}"</span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="admin-request-header-right">
@@ -2793,6 +2820,18 @@ export default function AdminDashboardModal({
                                 {attachingMusicId === req.id 
                                   ? 'Attaching...' 
                                   : (isApproved ? 'Attach & Update Public Track' : 'Attach & Save Audio')}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className={`admin-already-uploaded-btn ${isApproved ? 'is-approved' : ''}`}
+                              onClick={() => handleMarkAlreadyUploaded(req)}
+                              disabled={isApproved || markingUploadedId === req.id}
+                              title={isApproved ? 'Already marked as uploaded' : 'Mark as already uploaded in library'}
+                            >
+                              <Check size={13} />
+                              <span>
+                                {markingUploadedId === req.id ? 'Marking...' : 'Already Uploaded'}
                               </span>
                             </button>
                             {openAddMusic[req.id] && (
