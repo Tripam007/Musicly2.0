@@ -15,7 +15,8 @@ import {
   Keyboard,
   Hand
 } from 'lucide-react';
-import { TRACKS } from '../data/tracks';
+import Tilt from 'react-parallax-tilt';
+import { TRACKS, SCENES } from '../data/tracks';
 import { playCatSound } from '../utils/audioSynth';
 import { FallingLeaves } from 'falling-leaves/react';
 import SkullRevealOverlay from './SkullRevealOverlay';
@@ -132,27 +133,35 @@ const SOCIAL_LINKS = [
   }
 ];
 
-// Existing scene assets from Musicly
+// Actual Musicly scene assets from SCENES
 const SCENE_ASSETS = {
-  afterglow: {
-    name: 'AFTERGLOW',
-    image: '/assets/images/afterglow_bg.jpg',
-    tag: 'ANALOGUE WARMTH'
+  after_hours: {
+    id: 'vibe_carousel',
+    name: 'AFTER HOURS',
+    image: SCENES.find(s => s.id === 'vibe_carousel')?.image || '/assets/images/after_hours_scene.jpg',
+    tag: '3D GALLERY',
+    desc: SCENES.find(s => s.id === 'vibe_carousel')?.desc || '3D cylindrical glass card gallery with reflections, vibe exploration & instant play'
   },
-  indie: {
-    name: 'INDIE',
-    image: 'https://images.unsplash.com/photo-1510784722466-f2aa9c52fff6?w=1920&auto=format&fit=crop&q=85',
-    tag: 'GOLDEN HORIZON'
+  minimal: {
+    id: 'minimal_studio',
+    name: 'MINIMAL',
+    image: SCENES.find(s => s.id === 'minimal_studio')?.image || '/assets/images/zenitsu_clean_wallpaper.jpg',
+    tag: 'EDITORIAL',
+    desc: SCENES.find(s => s.id === 'minimal_studio')?.desc || 'Calm, architectural, editorial music workstation with tactile asymmetric composition'
   },
-  drive: {
-    name: 'DRIVE',
-    image: '/assets/images/race_car_opening.jpg',
-    tag: 'NIGHT RUNNER'
+  vinyl: {
+    id: 'vinyl',
+    name: 'VINYL',
+    image: SCENES.find(s => s.id === 'vinyl')?.image || '/assets/images/vinyl_scene_preview.jpg',
+    tag: 'ANALOGUE',
+    desc: SCENES.find(s => s.id === 'vinyl')?.desc || 'Where the old records meet a new rhythm.'
   },
   studio: {
-    name: 'STUDIO',
-    image: '/assets/images/cozy_bedroom.jpg',
-    tag: 'BEDROOM VIBES'
+    id: 'cozy_bedroom',
+    name: 'COZY BEDROOM',
+    image: SCENES.find(s => s.id === 'cozy_bedroom')?.image || '/assets/images/cozy_bedroom.jpg',
+    tag: 'BEDROOM VIBES',
+    desc: SCENES.find(s => s.id === 'cozy_bedroom')?.desc || 'Warm glow, neon sign, guitar, candle & coding monitors'
   }
 };
 
@@ -202,6 +211,12 @@ export default function AboutUsExperience({
   const [scrollPercent, setScrollPercent] = useState(0);
   // Active 4-season forest panel in Chapter 04 (null = 4-part split, 0..3 = expanded theme)
   const [activeForestPanel, setActiveForestPanel] = useState(null);
+  // Flipped state for Chapter 03 interactive scene cards
+  const [flippedScenes, setFlippedScenes] = useState({});
+
+  const toggleSceneFlip = useCallback((key) => {
+    setFlippedScenes((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
 
   // Dynamic Vinyl Track Rotation over time (different songs at different times)
   const vinylSongCatalog = useMemo(() => {
@@ -665,12 +680,11 @@ export default function AboutUsExperience({
           // Scene Depth Layer Choreography
           const rel3 = (progress - 0.50) / 0.10;
 
-          // AFTERGLOW — Far background depth
+          // AFTER HOURS — Far background depth
           if (sceneLayersRef.current.afterglow) {
             const z = -200 + rel3 * 160;
             const y = mx * 10;
             sceneLayersRef.current.afterglow.style.transform = `translate3d(${y}px, 0, ${z}px) scale(0.95)`;
-            sceneLayersRef.current.afterglow.style.filter = `blur(${Math.max(0, 2 - Math.abs(rel3) * 3)}px)`;
           }
 
           // INDIE — Mid-ground floating forward
@@ -1093,55 +1107,79 @@ export default function AboutUsExperience({
             </h2>
           </div>
 
-          {/* Multilayered Scene Depth Choreography with Existing Assets */}
+          {/* Multilayered Interactive Parallax Tilt + Flip Scene Cards */}
           <div className="about-scenes-deep-canvas">
-            {/* 1. AFTERGLOW: Far Background */}
-            <div 
-              className="about-scene-layer layer-afterglow" 
-              ref={(el) => { sceneLayersRef.current.afterglow = el; }}
-            >
-              <img src={SCENE_ASSETS.afterglow.image} alt={SCENE_ASSETS.afterglow.name} />
-              <div className="about-scene-tag-glass">
-                <span className="tag-dot" />
-                <span>{SCENE_ASSETS.afterglow.name}</span>
-              </div>
-            </div>
+            {[
+              { key: 'after_hours', layerClass: 'layer-afterglow', refKey: 'afterglow', asset: SCENE_ASSETS.after_hours },
+              { key: 'minimal', layerClass: 'layer-indie', refKey: 'indie', asset: SCENE_ASSETS.minimal },
+              { key: 'vinyl', layerClass: 'layer-drive', refKey: 'drive', asset: SCENE_ASSETS.vinyl },
+              { key: 'studio', layerClass: 'layer-studio', refKey: 'studio', asset: SCENE_ASSETS.studio }
+            ].map((item) => {
+              const isFlipped = Boolean(flippedScenes[item.key]);
+              return (
+                <div
+                  key={item.key}
+                  className={`about-scene-layer ${item.layerClass} ${isFlipped ? 'is-flipped' : ''}`}
+                  ref={(el) => { sceneLayersRef.current[item.refKey] = el; }}
+                  onClick={() => toggleSceneFlip(item.key)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleSceneFlip(item.key);
+                    }
+                  }}
+                  aria-label={`${item.asset.name} scene card — click to flip`}
+                >
+                  <Tilt
+                    className="about-scene-tilt-wrap"
+                    tiltMaxAngleX={11}
+                    tiltMaxAngleY={11}
+                    perspective={1100}
+                    transitionSpeed={1200}
+                    scale={1.03}
+                    glareEnable={true}
+                    glareMaxOpacity={0.2}
+                    glareColor="#ffffff"
+                    glarePosition="all"
+                    glareBorderRadius="20px"
+                  >
+                    <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                      {/* Front Face: Actual Scene Image */}
+                      <div className="about-scene-face about-scene-face-front">
+                        <img src={item.asset.image} alt={item.asset.name} />
+                        <div className="about-scene-flip-hint">Click to flip</div>
+                        <div className="about-scene-tag-glass">
+                          <span className="tag-dot" />
+                          <span>{item.asset.name}</span>
+                        </div>
+                      </div>
 
-            {/* 2. INDIE: Golden Horizon */}
-            <div 
-              className="about-scene-layer layer-indie" 
-              ref={(el) => { sceneLayersRef.current.indie = el; }}
-            >
-              <img src={SCENE_ASSETS.indie.image} alt={SCENE_ASSETS.indie.name} />
-              <div className="about-scene-tag-glass">
-                <span className="tag-dot" />
-                <span>{SCENE_ASSETS.indie.name}</span>
-              </div>
-            </div>
-
-            {/* 3. DRIVE: Cinematic Highway */}
-            <div 
-              className="about-scene-layer layer-drive" 
-              ref={(el) => { sceneLayersRef.current.drive = el; }}
-            >
-              <img src={SCENE_ASSETS.drive.image} alt={SCENE_ASSETS.drive.name} />
-              <div className="about-scene-tag-glass">
-                <span className="tag-dot" />
-                <span>{SCENE_ASSETS.drive.name}</span>
-              </div>
-            </div>
-
-            {/* 4. STUDIO: Cozy Bedroom Foreground */}
-            <div 
-              className="about-scene-layer layer-studio" 
-              ref={(el) => { sceneLayersRef.current.studio = el; }}
-            >
-              <img src={SCENE_ASSETS.studio.image} alt={SCENE_ASSETS.studio.name} />
-              <div className="about-scene-tag-glass">
-                <span className="tag-dot" />
-                <span>{SCENE_ASSETS.studio.name}</span>
-              </div>
-            </div>
+                      {/* Back Face: Scene Details */}
+                      <div className="about-scene-face about-scene-face-back">
+                        <img
+                          src={item.asset.image}
+                          alt=""
+                          aria-hidden="true"
+                          className="about-scene-back-bg"
+                        />
+                        <div className="about-scene-back-overlay" />
+                        <div className="about-scene-back-content">
+                          <span className="about-scene-back-tag">
+                            <span className="tag-dot" />
+                            {item.asset.tag}
+                          </span>
+                          <h3 className="about-scene-back-title">{item.asset.name}</h3>
+                          <p className="about-scene-back-desc">{item.asset.desc}</p>
+                          <span className="about-scene-back-return">Click card to flip back</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Tilt>
+                </div>
+              );
+            })}
           </div>
         </section>
 
