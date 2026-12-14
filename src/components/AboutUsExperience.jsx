@@ -312,6 +312,7 @@ export default function AboutUsExperience({
   const autoResumeTimeoutRef = useRef(null);
   const inCh3Ref = useRef(false);
   const ch3EntryPauseDoneRef = useRef(false);
+  const ch3EndPauseDoneRef = useRef(false);
 
   // Resume auto-scroll slowly down on its own after user is idle
   const scheduleAutoResume = useCallback((customDelayMs) => {
@@ -733,6 +734,15 @@ export default function AboutUsExperience({
             ? 0
             : Math.min(1, (t3 - 0.14) / 0.80);
 
+          // Wait 0.8s when reaching "More scenes are on the line." before continuing to Chapter 04
+          if (panProgress >= 0.96 && !ch3EndPauseDoneRef.current && isAutoScrollingRef.current) {
+            ch3EndPauseDoneRef.current = true;
+            isAutoScrollingRef.current = false;
+            scheduleAutoResume(800);
+          } else if (panProgress < 0.85) {
+            ch3EndPauseDoneRef.current = false;
+          }
+
           // Progressive 4-color shift (Blue -> Red -> Green -> Yellow) as the die passes each card
           const colorStops = [
             { at: 0.0, main: [56, 189, 248], soft: [186, 230, 253] },   // Blue
@@ -778,17 +788,40 @@ export default function AboutUsExperience({
             cardEl.style.pointerEvents = focus > 0.25 ? 'auto' : 'none';
           });
 
-          // Single rolling die positioned cleanly BELOW the cards, rolling continuously
+          // Single rolling die below the cards:
+          // - Sits higher near the sentence on Beat 1 & Beat 6
+          // - Stops upright at each scene card (0.2, 0.4, 0.6, 0.8) and follows an arch path between them
           if (ch3CenterDieRef.current) {
-            const rollDeg = panProgress * 1440;
-            const bounceY = Math.sin(panProgress * Math.PI * 8) * -6;
-            const pulse = 1 + Math.sin(panProgress * Math.PI * 5) * 0.06;
-            ch3CenterDieRef.current.style.transform = `translate3d(-50%, ${bounceY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
+            const totalSegments = 5; // 5 transitions across 6 slides (0->0.2->0.4->0.6->0.8->1.0)
+            const segFloat = panProgress * totalSegments;
+            const segIdx = Math.min(totalSegments - 1, Math.floor(segFloat));
+            const rawLocal = segFloat - segIdx;
+            // Dwell/stop zone at the start & end of each slide so the die rests upright at each card
+            const dwell = 0.22;
+            const activeSpan = 1 - dwell * 2;
+            const moveT = rawLocal <= dwell
+              ? 0
+              : rawLocal >= 1 - dwell
+                ? 1
+                : (rawLocal - dwell) / activeSpan;
+            const easedMove = moveT < 0.5
+              ? 2 * moveT * moveT
+              : 1 - Math.pow(-2 * moveT + 2, 2) / 2;
+
+            const rollDeg = (segIdx + easedMove) * 360;
+            // Parabolic arch path between cards + slightly higher lift on sentence slides
+            const archY = -Math.sin(easedMove * Math.PI) * 54;
+            const sentenceLift = (panProgress < 0.12 || panProgress > 0.88) ? -28 : 0;
+            const totalY = archY + sentenceLift;
+            const archX = Math.sin(easedMove * Math.PI * 2) * 22;
+            const pulse = 1 + Math.sin(easedMove * Math.PI) * 0.1;
+            ch3CenterDieRef.current.style.transform = `translate3d(calc(-50% + ${archX.toFixed(1)}px), ${totalY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
           }
         } else {
           inCh3Ref.current = false;
           if (progress < 0.38 || progress >= 0.62) {
             ch3EntryPauseDoneRef.current = false;
+            ch3EndPauseDoneRef.current = false;
           }
           ch3Ref.current.style.display = 'none';
         }

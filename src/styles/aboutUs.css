@@ -1335,7 +1335,7 @@
 
 .about-ch3-center-die {
   position: absolute;
-  bottom: max(28px, 4.5vh);
+  bottom: max(64px, 10.5vh);
   left: 50%;
   z-index: 55;
   width: clamp(44px, 4.4vw, 56px);
@@ -1424,14 +1424,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 56px 5vw 105px;
+  padding: 46px 5vw 135px;
   box-sizing: border-box;
 }
 
 .about-ch3-hero-card {
   position: relative;
   width: min(82vw, 940px);
-  height: min(64vh, 540px);
+  height: min(60vh, 510px);
   cursor: pointer;
   will-change: transform, opacity;
   transition: z-index 0s;
