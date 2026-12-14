@@ -26600,3 +26600,162 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Cozy Bedroom 5-Click Wall Lyrics Panel (Left Wall Guitar/Poster Space) */
+.bedroom-lyrics-panel {
+  position: absolute;
+  top: 14%;
+  left: 1.6%;
+  width: clamp(220px, 21vw, 315px);
+  max-height: 58vh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(10, 12, 20, 0.52);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  z-index: 26;
+  pointer-events: auto;
+  overflow: hidden;
+  animation: bedroomLyricsIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.bedroom-lyrics-panel.is-closing {
+  animation: bedroomLyricsOut 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes bedroomLyricsIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes bedroomLyricsOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    filter: blur(6px);
+  }
+}
+
+.bedroom-lyrics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bedroom-lyrics-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bedroom-lyrics-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bedroom-lyrics-artist {
+  font-size: 11px;
+  color: rgba(251, 191, 36, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bedroom-lyrics-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.bedroom-lyrics-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.bedroom-lyrics-scroll {
+  margin-top: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: none;
+}
+
+.bedroom-lyrics-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.bedroom-lyric-line {
+  font-size: 13px;
+  line-height: 1.48;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  transition: color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.35s ease;
+  transform-origin: left center;
+}
+
+.bedroom-lyric-line.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  transform: scale(1.03);
+  text-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+}
+
+.bedroom-lyric-line.is-plain {
+  color: rgba(241, 245, 249, 0.88);
+}
+
+.bedroom-lyrics-status {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.72);
+  padding: 18px 4px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .bedroom-lyrics-panel {
+    top: auto;
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 44dvh;
+  }
+}

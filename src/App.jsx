@@ -3569,6 +3569,9 @@ export default function App() {
             roomBrightness={roomBrightness}
             onSetRoomBrightness={setRoomBrightness}
             onToggleLamp={handleToggleLamp}
+            currentTrack={currentTrack}
+            currentTime={currentTime}
+            duration={duration}
           />
 
           {/* 📺 Retro TV Monitor Display (Song artwork & retro CRT screen) */}

@@ -8,6 +8,7 @@ import {
   playRainChimeSound, 
   playPeacefulLikeSound 
 } from '../utils/audioSynth';
+import { fetchLyrics } from '../utils/lyricsService';
 
 const LinkedInIcon = ({ size = 15, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} style={{ display: 'inline-block', verticalAlign: 'middle' }}>
@@ -142,13 +143,26 @@ export default function InteractiveBackdropHotspots({
   onPlayTrack,
   roomBrightness = 1.0,
   onSetRoomBrightness,
-  onToggleLamp
+  onToggleLamp,
+  currentTrack = null,
+  currentTime = 0,
+  duration = 0
 }) {
   const [clickedPoster, setClickedPoster] = useState(null);
   const [isPosterClosing, setIsPosterClosing] = useState(false);
 
   const [guyQuote, setGuyQuote] = useState(null);
   const [isGuyClosing, setIsGuyClosing] = useState(false);
+
+  // 🎵 5-Click Easter Egg: Bedroom Wall Lyrics State
+  const [showBedroomLyrics, setShowBedroomLyrics] = useState(false);
+  const [isLyricsClosing, setIsLyricsClosing] = useState(false);
+  const [lyricsData, setLyricsData] = useState(null);
+  const [isLoadingLyrics, setIsLoadingLyrics] = useState(false);
+  const guyClickCountRef = useRef(0);
+  const guyClickResetRef = useRef(null);
+  const activeLyricRef = useRef(null);
+  const lyricsCloseTimerRef = useRef(null);
 
   // 🎸 Guitar interactive state
   const [guitarNotes, setGuitarNotes] = useState([]);
@@ -444,8 +458,92 @@ export default function InteractiveBackdropHotspots({
     }, 320);
   };
 
+  const closeBedroomLyrics = useCallback(() => {
+    if (!showBedroomLyrics || isLyricsClosing) return;
+    setIsLyricsClosing(true);
+    if (lyricsCloseTimerRef.current) clearTimeout(lyricsCloseTimerRef.current);
+    lyricsCloseTimerRef.current = setTimeout(() => {
+      setShowBedroomLyrics(false);
+      setIsLyricsClosing(false);
+    }, 320);
+  }, [showBedroomLyrics, isLyricsClosing]);
+
+  // Fetch lyrics whenever bedroom lyrics panel is open and track changes
+  useEffect(() => {
+    if (!showBedroomLyrics || !currentTrack) return;
+    let cancelled = false;
+    setIsLoadingLyrics(true);
+    fetchLyrics(currentTrack, duration || currentTrack.duration || 0)
+      .then((res) => {
+        if (!cancelled) {
+          setLyricsData(res);
+          setIsLoadingLyrics(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLyricsData({ notFound: true, title: currentTrack.title, artist: currentTrack.artist });
+          setIsLoadingLyrics(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showBedroomLyrics, currentTrack?.id, currentTrack?.title, duration]);
+
+  // Compute active synced lyric index
+  let activeLyricIndex = -1;
+  if (lyricsData?.isSynced && Array.isArray(lyricsData.lines)) {
+    for (let i = 0; i < lyricsData.lines.length; i++) {
+      if (lyricsData.lines[i].time <= currentTime + 0.35) {
+        activeLyricIndex = i;
+      } else {
+        break;
+      }
+    }
+  }
+
+  // Smooth auto-scroll to active lyric line
+  useEffect(() => {
+    if (showBedroomLyrics && activeLyricRef.current) {
+      activeLyricRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeLyricIndex, showBedroomLyrics]);
+
+  useEffect(() => {
+    return () => {
+      if (guyClickResetRef.current) clearTimeout(guyClickResetRef.current);
+      if (lyricsCloseTimerRef.current) clearTimeout(lyricsCloseTimerRef.current);
+    };
+  }, []);
+
   const handleGuyClick = (e) => {
     e.stopPropagation();
+
+    guyClickCountRef.current += 1;
+    if (guyClickResetRef.current) clearTimeout(guyClickResetRef.current);
+    guyClickResetRef.current = setTimeout(() => {
+      guyClickCountRef.current = 0;
+    }, 2500);
+
+    // 5 clicks on the boy -> smoothly reveal (or hide) song lyrics in the wall space
+    if (guyClickCountRef.current >= 5) {
+      guyClickCountRef.current = 0;
+      clearGuyTimer();
+      setGuyQuote(null);
+      setIsGuyClosing(false);
+      try { playTingSound(); } catch {}
+
+      if (showBedroomLyrics) {
+        closeBedroomLyrics();
+      } else {
+        if (lyricsCloseTimerRef.current) clearTimeout(lyricsCloseTimerRef.current);
+        setIsLyricsClosing(false);
+        setShowBedroomLyrics(true);
+      }
+      return;
+    }
+
     clearGuyTimer();
     setIsGuyClosing(false);
 
@@ -619,6 +717,55 @@ export default function InteractiveBackdropHotspots({
         onMouseLeave={handleGuyMouseLeave}
         title="Resting Programmer"
       />
+
+      {/* 🎵 5-Click Easter Egg: Smooth Wall Lyrics in Left Guitar/Poster Space */}
+      {showBedroomLyrics && (
+        <div
+          className={`bedroom-lyrics-panel ${isLyricsClosing ? 'is-closing' : ''}`}
+          onClick={(e) => e.stopPropagation()}
+          role="region"
+          aria-label="Song Lyrics"
+        >
+          <div className="bedroom-lyrics-header">
+            <div className="bedroom-lyrics-meta">
+              <span className="bedroom-lyrics-title">{lyricsData?.title || currentTrack?.title || 'Now Playing'}</span>
+              <span className="bedroom-lyrics-artist">{lyricsData?.artist || currentTrack?.artist || ''}</span>
+            </div>
+            <button
+              type="button"
+              className="bedroom-lyrics-close"
+              onClick={closeBedroomLyrics}
+              aria-label="Close lyrics"
+              title="Close lyrics"
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          <div className="bedroom-lyrics-scroll">
+            {isLoadingLyrics ? (
+              <p className="bedroom-lyrics-status">Finding lyrics...</p>
+            ) : lyricsData?.instrumental ? (
+              <p className="bedroom-lyrics-status">Instrumental track — sit back and enjoy the vibe.</p>
+            ) : lyricsData?.notFound || !lyricsData?.lines?.length ? (
+              <p className="bedroom-lyrics-status">Lyrics unavailable for this track.</p>
+            ) : (
+              lyricsData.lines.map((line, idx) => {
+                const isActive = lyricsData.isSynced && idx === activeLyricIndex;
+                return (
+                  <p
+                    key={idx}
+                    ref={isActive ? activeLyricRef : null}
+                    className={`bedroom-lyric-line ${isActive ? 'is-active' : ''} ${!lyricsData.isSynced ? 'is-plain' : ''}`}
+                  >
+                    {line.text}
+                  </p>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 6. Acoustic Guitar Hotspot (Gibson acoustic guitar on left wall - completely transparent and clean) */}
       <button
