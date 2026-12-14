@@ -49,13 +49,6 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
   const [loadingLedger, setLoadingLedger] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [showSupporterForm, setShowSupporterForm] = useState(false);
-  const [supporterForm, setSupporterForm] = useState({
-    donorName: '',
-    amount: 50,
-    message: '',
-  });
-  const [isSubmittingSupporter, setIsSubmittingSupporter] = useState(false);
   const [formData, setFormData] = useState({
     donorName: '',
     amount: 150,
@@ -74,28 +67,26 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
       setIsDone(false);
       setCopiedUPI(false);
       setShowAddForm(false);
-      setShowSupporterForm(false);
-      setSupporterForm({ donorName: '', amount: 50, message: '' });
       setSearchQuery('');
 
       if (isAdmin) {
         setLoadingLedger(true);
-      }
-      loadCoffeeDonations()
-        .then((items) => {
-          setDonations(items);
-          setLoadingLedger(false);
-        })
-        .catch((err) => {
-          console.warn('Error loading coffee ledger:', err);
+        loadCoffeeDonations()
+          .then((items) => {
+            setDonations(items);
+            setLoadingLedger(false);
+          })
+          .catch((err) => {
+            console.warn('Error loading coffee ledger:', err);
+            setLoadingLedger(false);
+          });
+
+        // ⚡ Real-time subscription across all devices
+        unsub = subscribeCoffeeDonations((liveDonations) => {
+          setDonations(liveDonations);
           setLoadingLedger(false);
         });
-
-      // ⚡ Real-time subscription across all devices (for both Admin Ledger and Supporter live counter)
-      unsub = subscribeCoffeeDonations((liveDonations) => {
-        setDonations(liveDonations);
-        setLoadingLedger(false);
-      });
+      }
     } else if (mounted) {
       setIsClosing(true);
       const timer = setTimeout(() => {
@@ -187,31 +178,6 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
     if (window.confirm('Remove this contribution record from the ledger?')) {
       await deleteCoffeeDonation(id);
       setDonations((prev) => prev.filter((d) => d.id !== id));
-    }
-  };
-
-  const handleSupporterSubmit = async (e) => {
-    e.preventDefault();
-    const amt = Number(supporterForm.amount);
-    if (!amt || amt <= 0 || isSubmittingSupporter) return;
-
-    setIsSubmittingSupporter(true);
-    try {
-      const saved = await addCoffeeDonation({
-        donorName: supporterForm.donorName.trim() || 'Generous Listener',
-        amount: amt,
-        currency: '₹',
-        cups: Math.max(1, Math.round(amt / 50)),
-        message: supporterForm.message.trim() || 'A coffee for the music! ☕',
-        paymentMethod: 'UPI • pingpay',
-        timestamp: Date.now(),
-        verified: true,
-      });
-      setDonations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
-      setShowSupporterForm(false);
-      setIsDone(true);
-    } finally {
-      setIsSubmittingSupporter(false);
     }
   };
 
@@ -586,85 +552,9 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
                 </button>
               </div>
 
-              {/* Heartfelt gesture note + Live Community Counter & Supporter Contribution Form */}
+              {/* Heartfelt gesture note */}
               <div className="coffee-caption-block">
-                {stats.totalSupporters > 0 && (
-                  <div className="coffee-live-community-pill" title="Live community support">
-                    <span className="coffee-live-dot" />
-                    <span>₹{stats.totalAmount.toLocaleString('en-IN')} gifted by {stats.totalSupporters} supporter{stats.totalSupporters === 1 ? '' : 's'}</span>
-                  </div>
-                )}
-
-                {!showSupporterForm ? (
-                  <button
-                    type="button"
-                    id="btn-supporter-log-coffee"
-                    className="coffee-done-btn"
-                    onClick={() => setShowSupporterForm(true)}
-                    style={{ marginTop: '10px' }}
-                  >
-                    <Coffee size={14} />
-                    <span>I&apos;ve Sent a Coffee — Leave a Note</span>
-                  </button>
-                ) : (
-                  <form className="coffee-supporter-form" onSubmit={handleSupporterSubmit}>
-                    <div className="coffee-supporter-amounts">
-                      {[50, 100, 150, 300].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          className={`coffee-amt-chip ${Number(supporterForm.amount) === preset ? 'active' : ''}`}
-                          onClick={() => setSupporterForm((prev) => ({ ...prev, amount: preset }))}
-                        >
-                          ₹{preset}
-                        </button>
-                      ))}
-                      <input
-                        type="number"
-                        min="1"
-                        placeholder="₹"
-                        value={supporterForm.amount}
-                        onChange={(e) => setSupporterForm((prev) => ({ ...prev, amount: e.target.value }))}
-                        className="coffee-supporter-input amt-input"
-                        required
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="Your name (optional)"
-                      value={supporterForm.donorName}
-                      onChange={(e) => setSupporterForm((prev) => ({ ...prev, donorName: e.target.value }))}
-                      className="coffee-supporter-input"
-                      maxLength={40}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Write a short note..."
-                      value={supporterForm.message}
-                      onChange={(e) => setSupporterForm((prev) => ({ ...prev, message: e.target.value }))}
-                      className="coffee-supporter-input"
-                      maxLength={140}
-                    />
-                    <div className="coffee-supporter-form-actions">
-                      <button
-                        type="button"
-                        className="coffee-supporter-cancel"
-                        onClick={() => setShowSupporterForm(false)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="coffee-supporter-submit"
-                        disabled={isSubmittingSupporter}
-                      >
-                        {isSubmittingSupporter ? 'Sending...' : 'Send & Show Note ☕'}
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                <span className="coffee-gesture-hint" style={{ marginTop: '10px' }}>Your little gesture means a lot. ❤️</span>
+                <span className="coffee-gesture-hint">Your little gesture means a lot. ❤️</span>
               </div>
             </div>
           ) : (
