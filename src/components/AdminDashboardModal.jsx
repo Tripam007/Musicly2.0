@@ -634,23 +634,28 @@ export default function AdminDashboardModal({
     }
   };
 
-  const averageRating = feedbacks.length > 0 
-    ? (feedbacks.reduce((acc, f) => acc + (Number(f.rating) || 0), 0) / feedbacks.length).toFixed(1)
-    : '5.0';
+  const getFeedbackCommentText = (item) =>
+    String(item?.comments || item?.comment || item?.message || '').trim();
 
-  const feedbacksWithCommentsCount = feedbacks.filter(f => f.comments && f.comments.trim().length > 0).length;
+  const ratedFeedbacks = feedbacks.filter((f) => Number(f.rating) > 0);
+  const averageRating = ratedFeedbacks.length > 0
+    ? (ratedFeedbacks.reduce((acc, f) => acc + Number(f.rating), 0) / ratedFeedbacks.length).toFixed(1)
+    : '0.0';
+
+  const feedbacksWithCommentsCount = feedbacks.filter((f) => getFeedbackCommentText(f).length > 0).length;
 
   const filteredFeedbacks = feedbacks.filter(item => {
+    const commentText = getFeedbackCommentText(item);
     if (feedbackRatingFilter === '5' && Number(item.rating) !== 5) return false;
     if (feedbackRatingFilter === '4' && Number(item.rating) !== 4) return false;
     if (feedbackRatingFilter === '1-3' && Number(item.rating) > 3) return false;
-    if (feedbackRatingFilter === 'has_comments' && (!item.comments || !item.comments.trim())) return false;
+    if (feedbackRatingFilter === 'has_comments' && !commentText) return false;
 
     if (feedbackSearch) {
       const q = feedbackSearch.toLowerCase();
       const matchUser = (item.userName || '').toLowerCase().includes(q);
       const matchEmail = (item.userEmail || '').toLowerCase().includes(q);
-      const matchComment = (item.comments || '').toLowerCase().includes(q);
+      const matchComment = commentText.toLowerCase().includes(q);
       return matchUser || matchEmail || matchComment;
     }
     return true;
@@ -2971,11 +2976,11 @@ export default function AdminDashboardModal({
               </div>
 
               <div className="admin-feedback-stat-pills">
-                <div className="admin-stat-badge">
+                <div className="admin-stat-badge" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '4px' }}>
                   <span className="stat-num">{feedbacks.filter(f => Number(f.rating) === 5).length}</span>
                   <span className="stat-lbl">★ 5 Stars</span>
                 </div>
-                <div className="admin-stat-badge">
+                <div className="admin-stat-badge" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '4px' }}>
                   <span className="stat-num">{feedbacks.filter(f => Number(f.rating) === 4).length}</span>
                   <span className="stat-lbl">★ 4 Stars</span>
                 </div>
