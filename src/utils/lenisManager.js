@@ -1,6 +1,13 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
+const nestedInstances = new WeakMap();
+
+export function getLenisInstance(el) {
+  if (!el) return null;
+  return nestedInstances.get(el) || null;
+}
+
 function isScrollableY(el) {
   if (!el || el === document.documentElement || el === document.body) return false;
   if (el.hasAttribute('data-lenis-native')) return false;
@@ -32,7 +39,6 @@ export function initMusiclyLenis() {
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   if (prefersReducedMotion) return () => {};
 
-  const nestedInstances = new WeakMap();
   const activeNestedContainers = new Set();
 
   const cleanupDisconnected = () => {
@@ -85,12 +91,12 @@ export function initMusiclyLenis() {
         content: scrollContainer,
         eventsTarget: scrollContainer,
         autoRaf: true,
-        lerp: 0.095,
+        lerp: 0.16,
         smoothWheel: true,
-        wheelMultiplier: 0.95,
+        wheelMultiplier: 1.05,
         touchMultiplier: 1.0,
         syncTouch: false,
-        overscroll: true
+        overscroll: false
       });
       nestedInstances.set(scrollContainer, nestedLenis);
       activeNestedContainers.add(scrollContainer);

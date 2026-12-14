@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
+import { getLenisInstance } from '../utils/lenisManager';
 
 /**
  * AppleGlassScrollbar
@@ -113,7 +114,13 @@ export default function AppleGlassScrollbar({
       if (maxTop <= 0) return;
 
       const scrollDelta = (deltaY / maxTop) * availableScroll;
-      el.scrollTop = dragStartScrollTop.current + scrollDelta;
+      const nextTop = Math.max(0, Math.min(availableScroll, dragStartScrollTop.current + scrollDelta));
+      const lenis = getLenisInstance(el);
+      if (lenis) {
+        lenis.scrollTo(nextTop, { immediate: true, force: true });
+      } else {
+        el.scrollTop = nextTop;
+      }
     };
 
     const handlePointerUp = () => {
@@ -142,21 +149,34 @@ export default function AppleGlassScrollbar({
     const ratio = Math.max(0, Math.min(1, targetTop / maxTop));
     const targetScroll = ratio * availableScroll;
 
-    el.scrollTo({
-      top: targetScroll,
-      behavior: 'smooth'
-    });
+    const lenis = getLenisInstance(el);
+    if (lenis) {
+      lenis.scrollTo(targetScroll);
+    } else {
+      el.scrollTo({
+        top: targetScroll,
+        behavior: 'smooth'
+      });
+    }
   };
 
   // Chevron step scroll
   const handleStep = (direction) => {
     const el = targetRef?.current;
     if (!el) return;
-    const step = 150;
-    el.scrollBy({
-      top: direction === 'up' ? -step : step,
-      behavior: 'smooth'
-    });
+    const step = 180;
+    const delta = direction === 'up' ? -step : step;
+    const lenis = getLenisInstance(el);
+    if (lenis) {
+      const currentTarget = typeof lenis.targetScroll === 'number' ? lenis.targetScroll : el.scrollTop;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      lenis.scrollTo(Math.max(0, Math.min(maxScroll, currentTarget + delta)));
+    } else {
+      el.scrollBy({
+        top: delta,
+        behavior: 'smooth'
+      });
+    }
   };
 
   if (!isVisible && autoHide) {
