@@ -162,6 +162,34 @@ const SCENE_ASSETS = {
     image: SCENES.find(s => s.id === 'cozy_bedroom')?.image || '/assets/images/cozy_bedroom.jpg',
     tag: 'BEDROOM VIBES',
     desc: SCENES.find(s => s.id === 'cozy_bedroom')?.desc || 'Warm glow, neon sign, guitar, candle & coding monitors'
+  },
+  afterglow: {
+    id: 'afterglow',
+    name: 'AFTERGLOW',
+    image: '/assets/images/afterglow_bg.jpg',
+    tag: 'ANALOGUE WARMTH',
+    desc: 'Warm candlelit acoustic atmosphere with gentle ambient depth'
+  },
+  rainy: {
+    id: 'rainy',
+    name: 'RAINY WINDOW',
+    image: '/assets/images/rainy_window.jpg',
+    tag: 'LO-FI RAIN',
+    desc: 'Soft rain droplets on glass paired with mellow late-night chords'
+  },
+  peace: {
+    id: 'peace',
+    name: 'PEACE',
+    image: '/assets/images/peace_scene.jpg',
+    tag: 'TRANQUIL',
+    desc: 'Quiet horizon tones designed for deep focus and calm breathing'
+  },
+  chill: {
+    id: 'chill',
+    name: 'CHILL & SLEEP',
+    image: '/assets/images/chill_sleep_scene.jpg',
+    tag: 'NIGHT DRIFT',
+    desc: 'Low-lit midnight sanctuary for unwinding and effortless rest'
   }
 };
 
@@ -330,6 +358,9 @@ export default function AboutUsExperience({
   const ch1Ref = useRef(null);
   const ch2Ref = useRef(null);
   const ch3Ref = useRef(null);
+  const ch3TrackRef = useRef(null);
+  const ch3Floater1Ref = useRef(null);
+  const ch3Floater2Ref = useRef(null);
   const ch4Ref = useRef(null);
   const ch5Ref = useRef(null);
   const ch2PlayerCardRef = useRef(null);
@@ -677,34 +708,33 @@ export default function AboutUsExperience({
 
           ch3Ref.current.style.opacity = Math.max(0, opacity).toFixed(3);
 
-          // Scene Depth Layer Choreography
-          const rel3 = (progress - 0.50) / 0.10;
-
-          // AFTER HOURS — Background depth
-          if (sceneLayersRef.current.afterglow) {
-            const x = mx * 10;
-            const s = 0.94 + Math.max(0, rel3) * 0.04;
-            sceneLayersRef.current.afterglow.style.transform = `translate3d(${x}px, 0, 0) scale(${s.toFixed(3)})`;
+          // Horizontal Scroll-Driven Editorial Track (matches reference video choreography)
+          const t3 = Math.max(0, Math.min(1, (progress - 0.40) / 0.20));
+          if (ch3TrackRef.current) {
+            const trackWidth = ch3TrackRef.current.scrollWidth || window.innerWidth * 3.2;
+            const maxPan = Math.max(0, trackWidth - window.innerWidth);
+            const panX = -t3 * maxPan;
+            ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // MINIMAL — Mid-ground floating forward
-          if (sceneLayersRef.current.indie) {
-            const x = mx * -14;
-            const s = 0.98 + Math.max(0, rel3) * 0.04;
-            sceneLayersRef.current.indie.style.transform = `translate3d(${x}px, 0, 0) scale(${s.toFixed(3)})`;
+          // Floating rotating square badge #1 (pops out of headline into Scenes grid)
+          if (ch3Floater1Ref.current) {
+            const f1 = Math.max(0, Math.min(1, (t3 - 0.04) / 0.32));
+            const fx = f1 * (window.innerWidth * 0.28);
+            const fy = Math.sin(f1 * Math.PI) * -42 + f1 * 28;
+            const frot = f1 * 225;
+            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.28;
+            ch3Floater1Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
 
-          // VINYL — Sweeping across horizontally
-          if (sceneLayersRef.current.drive) {
-            const sweepX = (rel3 * 240) + (mx * -22);
-            sceneLayersRef.current.drive.style.transform = `translate3d(${sweepX}px, 0, 0)`;
-          }
-
-          // COZY BEDROOM — Foreground focus
-          if (sceneLayersRef.current.studio) {
-            const x = mx * -18;
-            const y = my * -14;
-            sceneLayersRef.current.studio.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          // Floating rotating square badge #2 (pops out of Atmosphere headline into Vibe grid)
+          if (ch3Floater2Ref.current) {
+            const f2 = Math.max(0, Math.min(1, (t3 - 0.56) / 0.32));
+            const fx = f2 * (window.innerWidth * 0.26);
+            const fy = Math.sin(f2 * Math.PI) * -38 + f2 * 24;
+            const frot = -12 + f2 * 195;
+            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.25;
+            ch3Floater2Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
           }
         } else {
           ch3Ref.current.style.display = 'none';
@@ -1094,87 +1124,176 @@ export default function AboutUsExperience({
           </div>
         </section>
 
-        {/* ================= CHAPTER 03: "NOT JUST A PLAYER. A PLACE TO LISTEN." ================= */}
+        {/* ================= CHAPTER 03: HORIZONTAL EDITORIAL PAN + STAGGERED SCENE GRIDS ================= */}
         <section className="about-ch3-container" ref={ch3Ref} style={{ display: 'none' }}>
-          <div className="about-ch3-text-hero">
-            <span className="about-meta-label">THE WORLD</span>
-            <h2 className="about-ch3-title about-editorial-serif">
-              NOT JUST<br />
-              A PLAYER.<br />
-              <span className="italic-place">A PLACE TO LISTEN.</span>
-            </h2>
-          </div>
+          <div className="about-ch3-horizontal-track" ref={ch3TrackRef}>
+            {/* BEAT 1: Editorial Statement */}
+            <div className="about-ch3-statement-panel">
+              <span className="about-ch3-bracket-tag">[ THE WORLD ]</span>
+              <h2 className="about-ch3-editorial-headline">
+                Not just a{' '}
+                <span className="about-ch3-inline-floater-slot">
+                  <span className="about-ch3-floater-badge" ref={ch3Floater1Ref}>
+                    <Sparkles size={20} />
+                  </span>
+                </span>{' '}
+                <em>player</em>
+                <br />
+                a <em>place</em> to listen.
+              </h2>
+            </div>
 
-          {/* Multilayered Interactive Parallax Tilt + Flip Scene Cards */}
-          <div className="about-scenes-deep-canvas">
-            {[
-              { key: 'after_hours', layerClass: 'layer-afterglow', refKey: 'afterglow', asset: SCENE_ASSETS.after_hours },
-              { key: 'minimal', layerClass: 'layer-indie', refKey: 'indie', asset: SCENE_ASSETS.minimal },
-              { key: 'vinyl', layerClass: 'layer-drive', refKey: 'drive', asset: SCENE_ASSETS.vinyl },
-              { key: 'studio', layerClass: 'layer-studio', refKey: 'studio', asset: SCENE_ASSETS.studio }
-            ].map((item) => {
-              const isFlipped = Boolean(flippedScenes[item.key]);
-              return (
-                <div
-                  key={item.key}
-                  className={`about-scene-layer ${item.layerClass} ${isFlipped ? 'is-flipped' : ''}`}
-                  ref={(el) => { sceneLayersRef.current[item.refKey] = el; }}
-                  onClick={() => toggleSceneFlip(item.key)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleSceneFlip(item.key);
-                    }
-                  }}
-                  aria-label={`${item.asset.name} scene card — click to flip`}
-                >
-                  <Tilt
-                    className="about-scene-tilt-wrap"
-                    tiltMaxAngleX={10}
-                    tiltMaxAngleY={10}
-                    perspective={1100}
-                    transitionSpeed={900}
-                    scale={1.03}
-                    glareEnable={false}
-                    style={{ width: '100%', height: '100%' }}
-                  >
-                    <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                      {/* Front Face: Actual Scene Image */}
-                      <div className="about-scene-face about-scene-face-front">
-                        <img src={item.asset.image} alt={item.asset.name} />
-                        <div className="about-scene-flip-hint">Click to flip</div>
-                        <div className="about-scene-tag-glass">
-                          <span className="tag-dot" />
-                          <span>{item.asset.name}</span>
+            {/* BEAT 2: Staggered 3x5 Grid around "Scenes" */}
+            <div className="about-ch3-grid-panel">
+              <div className="about-ch3-staggered-grid">
+                <div className="about-ch3-grid-center-word">Scenes</div>
+                {[
+                  { key: 'after_hours', col: 2, row: 1, asset: SCENE_ASSETS.after_hours },
+                  { key: 'vinyl', col: 4, row: 1, asset: SCENE_ASSETS.vinyl },
+                  { key: 'minimal', col: 1, row: 2, asset: SCENE_ASSETS.minimal },
+                  { key: 'studio', col: 4, row: 2, asset: SCENE_ASSETS.studio },
+                  { key: 'afterglow', col: 2, row: 3, asset: SCENE_ASSETS.afterglow },
+                  { key: 'peace', col: 5, row: 3, asset: SCENE_ASSETS.peace }
+                ].map((item) => {
+                  const isFlipped = Boolean(flippedScenes[item.key]);
+                  return (
+                    <div
+                      key={item.key}
+                      className={`about-ch3-grid-card ${isFlipped ? 'is-flipped' : ''}`}
+                      style={{ gridColumn: item.col, gridRow: item.row }}
+                      onClick={() => toggleSceneFlip(item.key)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleSceneFlip(item.key);
+                        }
+                      }}
+                      aria-label={`${item.asset.name} scene card — click to flip`}
+                    >
+                      <Tilt
+                        className="about-scene-tilt-wrap"
+                        tiltMaxAngleX={10}
+                        tiltMaxAngleY={10}
+                        perspective={1000}
+                        transitionSpeed={900}
+                        scale={1.04}
+                        glareEnable={false}
+                        style={{ width: '100%', height: '100%' }}
+                      >
+                        <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                          <div className="about-scene-face about-scene-face-front">
+                            <img src={item.asset.image} alt={item.asset.name} />
+                            <div className="about-scene-flip-hint">Flip</div>
+                            <div className="about-scene-tag-glass">
+                              <span className="tag-dot" />
+                              <span>{item.asset.name}</span>
+                            </div>
+                          </div>
+                          <div className="about-scene-face about-scene-face-back">
+                            <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
+                            <div className="about-scene-back-overlay" />
+                            <div className="about-scene-back-content">
+                              <span className="about-scene-back-tag">
+                                <span className="tag-dot" />
+                                {item.asset.tag}
+                              </span>
+                              <h3 className="about-scene-back-title">{item.asset.name}</h3>
+                              <p className="about-scene-back-desc">{item.asset.desc}</p>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-
-                      {/* Back Face: Scene Details */}
-                      <div className="about-scene-face about-scene-face-back">
-                        <img
-                          src={item.asset.image}
-                          alt=""
-                          aria-hidden="true"
-                          className="about-scene-back-bg"
-                        />
-                        <div className="about-scene-back-overlay" />
-                        <div className="about-scene-back-content">
-                          <span className="about-scene-back-tag">
-                            <span className="tag-dot" />
-                            {item.asset.tag}
-                          </span>
-                          <h3 className="about-scene-back-title">{item.asset.name}</h3>
-                          <p className="about-scene-back-desc">{item.asset.desc}</p>
-                          <span className="about-scene-back-return">Click card to flip back</span>
-                        </div>
-                      </div>
+                      </Tilt>
                     </div>
-                  </Tilt>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* BEAT 3: Second Editorial Statement */}
+            <div className="about-ch3-statement-panel theme-warm">
+              <span className="about-ch3-bracket-tag">[ ATMOSPHERE ]</span>
+              <h2 className="about-ch3-editorial-headline">
+                Crafted with{' '}
+                <span className="about-ch3-inline-floater-slot">
+                  <span className="about-ch3-floater-badge warm" ref={ch3Floater2Ref}>
+                    <Disc3 size={20} />
+                  </span>
+                </span>{' '}
+                <em>depth</em>
+                <br />
+                and <em>ambient</em> soul.
+              </h2>
+            </div>
+
+            {/* BEAT 4: Second Staggered 3x5 Grid around "Atmosphere" */}
+            <div className="about-ch3-grid-panel">
+              <div className="about-ch3-staggered-grid">
+                <div className="about-ch3-grid-center-word warm">Atmosphere</div>
+                {[
+                  { key: 'rainy', col: 1, row: 1, asset: SCENE_ASSETS.rainy },
+                  { key: 'chill', col: 3, row: 1, asset: SCENE_ASSETS.chill },
+                  { key: 'studio_2', col: 2, row: 2, asset: SCENE_ASSETS.studio },
+                  { key: 'vinyl_2', col: 5, row: 2, asset: SCENE_ASSETS.vinyl },
+                  { key: 'minimal_2', col: 1, row: 3, asset: SCENE_ASSETS.minimal },
+                  { key: 'after_hours_2', col: 4, row: 3, asset: SCENE_ASSETS.after_hours }
+                ].map((item) => {
+                  const isFlipped = Boolean(flippedScenes[item.key]);
+                  return (
+                    <div
+                      key={item.key}
+                      className={`about-ch3-grid-card ${isFlipped ? 'is-flipped' : ''}`}
+                      style={{ gridColumn: item.col, gridRow: item.row }}
+                      onClick={() => toggleSceneFlip(item.key)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleSceneFlip(item.key);
+                        }
+                      }}
+                      aria-label={`${item.asset.name} scene card — click to flip`}
+                    >
+                      <Tilt
+                        className="about-scene-tilt-wrap"
+                        tiltMaxAngleX={10}
+                        tiltMaxAngleY={10}
+                        perspective={1000}
+                        transitionSpeed={900}
+                        scale={1.04}
+                        glareEnable={false}
+                        style={{ width: '100%', height: '100%' }}
+                      >
+                        <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                          <div className="about-scene-face about-scene-face-front">
+                            <img src={item.asset.image} alt={item.asset.name} />
+                            <div className="about-scene-flip-hint">Flip</div>
+                            <div className="about-scene-tag-glass">
+                              <span className="tag-dot" />
+                              <span>{item.asset.name}</span>
+                            </div>
+                          </div>
+                          <div className="about-scene-face about-scene-face-back">
+                            <img src={item.asset.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
+                            <div className="about-scene-back-overlay" />
+                            <div className="about-scene-back-content">
+                              <span className="about-scene-back-tag">
+                                <span className="tag-dot" />
+                                {item.asset.tag}
+                              </span>
+                              <h3 className="about-scene-back-title">{item.asset.name}</h3>
+                              <p className="about-scene-back-desc">{item.asset.desc}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </Tilt>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
