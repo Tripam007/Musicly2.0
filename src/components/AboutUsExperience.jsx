@@ -367,8 +367,7 @@ export default function AboutUsExperience({
   const ch2Ref = useRef(null);
   const ch3Ref = useRef(null);
   const ch3TrackRef = useRef(null);
-  const ch3Floater1Ref = useRef(null);
-  const ch3Floater2Ref = useRef(null);
+  const ch3CenterDieRef = useRef(null);
   const ch4Ref = useRef(null);
   const ch5Ref = useRef(null);
   const ch2PlayerCardRef = useRef(null);
@@ -719,26 +718,26 @@ export default function AboutUsExperience({
           }
 
           let opacity = 1;
-          if (progress < 0.43) {
-            opacity = (progress - 0.40) / 0.03;
-          } else if (progress > 0.57) {
-            opacity = 1 - (progress - 0.57) / 0.03;
+          if (progress < 0.415) {
+            opacity = (progress - 0.40) / 0.015;
+          } else if (progress > 0.585) {
+            opacity = 1 - (progress - 0.585) / 0.015;
           }
 
           ch3Ref.current.style.opacity = Math.max(0, opacity).toFixed(3);
 
           // Horizontal Scroll-Driven Editorial Track with initial reading dwell
           const t3 = Math.max(0, Math.min(1, (progress - 0.40) / 0.20));
-          const panProgress = t3 <= 0.08
+          const panProgress = t3 <= 0.12
             ? 0
-            : Math.min(1, (t3 - 0.08) / 0.88);
+            : Math.min(1, (t3 - 0.12) / 0.84);
 
           // Progressive 4-color shift (Blue -> Red -> Green -> Yellow) as the die reaches each section
           const colorStops = [
             { at: 0.0, main: [56, 189, 248], soft: [186, 230, 253] },   // Blue
-            { at: 0.28, main: [248, 113, 113], soft: [254, 202, 202] }, // Red
-            { at: 0.58, main: [74, 222, 128], soft: [187, 247, 208] },  // Green
-            { at: 0.84, main: [250, 204, 21], soft: [254, 240, 138] }   // Yellow
+            { at: 0.30, main: [248, 113, 113], soft: [254, 202, 202] }, // Red
+            { at: 0.60, main: [74, 222, 128], soft: [187, 247, 208] },  // Green
+            { at: 0.86, main: [250, 204, 21], soft: [254, 240, 138] }   // Yellow
           ];
           let c0 = colorStops[0];
           let c1 = colorStops[colorStops.length - 1];
@@ -764,24 +763,14 @@ export default function AboutUsExperience({
             ch3TrackRef.current.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0)`;
           }
 
-          // Floating die #1: stays cleanly in its slot during dwell, then rolls slowly across Scenes grid
-          if (ch3Floater1Ref.current) {
-            const f1 = t3 <= 0.08 ? 0 : Math.max(0, Math.min(1, (t3 - 0.08) / 0.44));
-            const fx = f1 * (window.innerWidth * 0.78);
-            const fy = Math.sin(f1 * Math.PI) * -28 + Math.sin(f1 * Math.PI * 2) * 14;
-            const frot = f1 * 360;
-            const fscale = 1 + Math.sin(f1 * Math.PI) * 0.14;
-            ch3Floater1Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
-          }
-
-          // Floating die #2: rolls slowly from Beat 3 headline across Atmosphere grid
-          if (ch3Floater2Ref.current) {
-            const f2 = t3 <= 0.54 ? 0 : Math.max(0, Math.min(1, (t3 - 0.54) / 0.44));
-            const fx = f2 * (window.innerWidth * 0.78);
-            const fy = Math.sin(f2 * Math.PI) * -28 + Math.sin(f2 * Math.PI * 2) * 14;
-            const frot = f2 * 360;
-            const fscale = 1 + Math.sin(f2 * Math.PI) * 0.14;
-            ch3Floater2Ref.current.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) rotate(${frot.toFixed(1)}deg) scale(${fscale.toFixed(3)})`;
+          // Single centered rolling die: starts cleanly below/after the sentence, then stays in
+          // the viewport center while rolling continuously throughout the entire scroll animation
+          if (ch3CenterDieRef.current) {
+            const settle = Math.min(1, panProgress / 0.12);
+            const yOffset = (1 - settle) * 120;
+            const rollDeg = panProgress * 1080;
+            const pulse = 1 + Math.sin(panProgress * Math.PI * 4) * 0.08;
+            ch3CenterDieRef.current.style.transform = `translate3d(-50%, calc(-50% + ${yOffset.toFixed(1)}px), 0) rotate(${rollDeg.toFixed(1)}deg) scale(${pulse.toFixed(3)})`;
           }
         } else {
           inCh3Ref.current = false;
@@ -1177,18 +1166,17 @@ export default function AboutUsExperience({
 
         {/* ================= CHAPTER 03: HORIZONTAL EDITORIAL PAN + STAGGERED SCENE GRIDS ================= */}
         <section className="about-ch3-container" ref={ch3Ref} style={{ display: 'none' }}>
+          {/* Centered rolling die that starts after the sentence and stays centered during scroll */}
+          <div className="about-ch3-center-die" ref={ch3CenterDieRef} aria-hidden="true">
+            <Sparkles size={22} />
+          </div>
+
           <div className="about-ch3-horizontal-track" ref={ch3TrackRef}>
-            {/* BEAT 1: Editorial Statement */}
+            {/* BEAT 1: Editorial Statement (clean full sentence, die sits after it) */}
             <div className="about-ch3-statement-panel">
               <span className="about-ch3-bracket-tag">[ THE WORLD ]</span>
               <h2 className="about-ch3-editorial-headline">
-                Not just a{' '}
-                <span className="about-ch3-inline-floater-slot">
-                  <span className="about-ch3-floater-badge" ref={ch3Floater1Ref}>
-                    <Sparkles size={20} />
-                  </span>
-                </span>{' '}
-                <em>player</em>
+                Not just a <em>player</em>,
                 <br />
                 a <em>place</em> to listen.
               </h2>
@@ -1262,17 +1250,11 @@ export default function AboutUsExperience({
               </div>
             </div>
 
-            {/* BEAT 3: Second Editorial Statement */}
+            {/* BEAT 3: Second Editorial Statement (clean full sentence above centered die) */}
             <div className="about-ch3-statement-panel theme-warm">
               <span className="about-ch3-bracket-tag">[ ATMOSPHERE ]</span>
               <h2 className="about-ch3-editorial-headline">
-                Crafted with{' '}
-                <span className="about-ch3-inline-floater-slot">
-                  <span className="about-ch3-floater-badge warm" ref={ch3Floater2Ref}>
-                    <Disc3 size={20} />
-                  </span>
-                </span>{' '}
-                <em>depth</em>
+                Crafted with <em>depth</em>
                 <br />
                 and <em>ambient</em> soul.
               </h2>

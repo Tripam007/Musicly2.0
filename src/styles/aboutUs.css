@@ -1328,9 +1328,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 6vw;
+  padding: 0 6vw 110px;
   box-sizing: border-box;
   text-align: center;
+}
+
+.about-ch3-center-die {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 55;
+  width: clamp(46px, 4.8vw, 60px);
+  height: clamp(46px, 4.8vw, 60px);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ch3-accent, #38bdf8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55), 0 0 28px var(--ch3-accent, rgba(56, 189, 248, 0.45));
+  pointer-events: none;
+  will-change: transform;
 }
 
 .about-ch3-bracket-tag {
