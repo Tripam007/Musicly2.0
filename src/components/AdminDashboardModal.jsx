@@ -65,7 +65,7 @@ import { parseAudioFilename, parseYouTubeTitle, fetchYouTubeMetadata } from '../
 import { playTingSound, playClickSound } from '../utils/audioSynth';
 import { extractPaletteFromImage } from '../utils/aiThemeGenerator';
 import { loadSongRequests, updateSongRequestStatus, deleteSongRequest, updateSongRequestAdminNote, updateSongRequestAudio, updateSongRequestDetails } from '../utils/songRequestsDB';
-import { loadSavedFeedback, deleteFeedback } from '../utils/feedbackDB';
+import { loadSavedFeedback, subscribeFeedback, deleteFeedback } from '../utils/feedbackDB';
 import { fetchLiveStreamRecommendations, LIVE_STREAM_PRESETS } from '../utils/youtubeLiveAgent';
 import { filterAndRankTracks, scoreSearchMatch } from '../utils/fuzzySearch';
 import { 
@@ -571,10 +571,16 @@ export default function AdminDashboardModal({
   };
 
   React.useEffect(() => {
-    if (isOpen) {
-      fetchRequests();
-      fetchFeedbacks();
-    }
+    if (!isOpen) return;
+    fetchRequests();
+    fetchFeedbacks();
+    const unsubFeedback = subscribeFeedback((liveFeedbacks) => {
+      setFeedbacks(liveFeedbacks || []);
+      setLoadingFeedbacks(false);
+    });
+    return () => {
+      if (unsubFeedback) unsubFeedback();
+    };
   }, [isOpen, activeTab]);
 
   // Clear initial selections when opening or when form is untouched
@@ -2973,7 +2979,7 @@ export default function AdminDashboardModal({
                   <span className="stat-num">{feedbacks.filter(f => Number(f.rating) === 4).length}</span>
                   <span className="stat-lbl">★ 4 Stars</span>
                 </div>
-                <div className="admin-stat-badge">
+                <div className="admin-stat-badge" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '4px' }}>
                   <span className="stat-num">{feedbacksWithCommentsCount}</span>
                   <span className="stat-lbl">With Comments</span>
                 </div>
@@ -3143,13 +3149,13 @@ export default function AdminDashboardModal({
                       </div>
 
                       {/* Written Suggestions / Feedback Text (if written) */}
-                      {item.comments && item.comments.trim().length > 0 ? (
+                      {(item.comments || item.comment || item.message) && String(item.comments || item.comment || item.message).trim().length > 0 ? (
                         <div className="admin-fb-comment-bubble">
                           <div className="admin-fb-comment-header">
                             <MessageSquare size={13} className="admin-fb-quote-icon" />
                             <span>Listener Feedback & Feature Suggestions:</span>
                           </div>
-                          <p className="admin-fb-comment-text">{item.comments}</p>
+                          <p className="admin-fb-comment-text">{item.comments || item.comment || item.message}</p>
                         </div>
                       ) : (
                         <div className="admin-fb-no-comment-pill">

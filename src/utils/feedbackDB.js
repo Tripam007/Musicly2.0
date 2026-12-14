@@ -1,6 +1,6 @@
 // Musicly Feedback & Review DB (LocalStorage + Cloud Firestore Sync)
 import { firestore } from '../firebase';
-import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc, onSnapshot } from 'firebase/firestore';
 
 const STORAGE_KEY = 'musicly_user_feedback';
 
@@ -31,6 +31,9 @@ export async function submitFeedback({ rating, comments, user, guestName, guestE
     const existing = raw ? JSON.parse(raw) : [];
     const updated = [record, ...existing.filter(item => item.id !== record.id)];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('musicly_feedback_changed', { detail: { feedbacks: updated } }));
+    }
   } catch (err) {
     console.warn('Notice saving feedback to localStorage:', err);
   }
@@ -67,29 +70,73 @@ export async function loadSavedFeedback() {
   if (firestore) {
     try {
       const colRef = collection(firestore, 'feedback');
-      const q = query(colRef, orderBy('createdAt', 'desc'), limit(50));
-      const firestorePromise = getDocs(q);
+      const firestorePromise = getDocs(colRef);
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Firestore timeout')), 2200)
+        setTimeout(() => reject(new Error('Firestore timeout')), 2500)
       );
       const snapshot = await Promise.race([firestorePromise, timeoutPromise]);
-      if (snapshot && !snapshot.empty) {
+      if (snapshot) {
         const cloudData = [];
         snapshot.forEach(docSnap => cloudData.push({ id: docSnap.id, ...docSnap.data() }));
-        const mergedMap = new Map();
-        [...localData, ...cloudData].forEach(item => mergedMap.set(item.id, item));
-        const merged = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const sorted = cloudData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
         } catch (e) {}
-        return merged;
+        return sorted;
       }
     } catch (e) {
       // Graceful fallback to localData
     }
   }
 
-  return localData;
+  return localData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+}
+
+/**
+ * Real-time listener for listener feedback & ratings
+ */
+export function subscribeFeedback(callback) {
+  if (typeof callback !== 'function') return () => {};
+  let unsubFirestore = null;
+
+  if (firestore) {
+    try {
+      const colRef = collection(firestore, 'feedback');
+      unsubFirestore = onSnapshot(colRef, (snapshot) => {
+        const cloudData = [];
+        snapshot.forEach(docSnap => cloudData.push({ id: docSnap.id, ...docSnap.data() }));
+        const sorted = cloudData.sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+        } catch (e) {}
+        callback(sorted);
+      }, (err) => {
+        console.warn('Firestore feedback real-time subscription notice:', err?.message || err);
+      });
+    } catch (err) {
+      console.warn('Failed to attach feedback listener:', err);
+    }
+  }
+
+  const handleLocal = (e) => {
+    const list = e?.detail?.feedbacks;
+    if (Array.isArray(list)) {
+      callback([...list].sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0)));
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('musicly_feedback_changed', handleLocal);
+  }
+
+  return () => {
+    if (unsubFirestore) {
+      try { unsubFirestore(); } catch {}
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('musicly_feedback_changed', handleLocal);
+    }
+  };
 }
 
 /**
@@ -103,6 +150,9 @@ export async function deleteFeedback(feedbackId) {
       const existing = JSON.parse(raw);
       const updated = existing.filter(item => item.id !== feedbackId);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('musicly_feedback_changed', { detail: { feedbacks: updated } }));
+      }
     }
   } catch (err) {
     console.warn('Notice deleting feedback locally:', err);
