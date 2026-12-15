@@ -1335,7 +1335,7 @@ export default function AboutUsExperience({
           {/* Fixed center die stage below the cards (never moves horizontally) */}
           <div className="about-ch3-die-stage" aria-hidden="true">
             <div className="about-ch3-center-die" ref={ch3CenterDieRef}>
-              <Sparkles size={22} />
+              <Music size={23} strokeWidth={1.9} />
             </div>
           </div>
 
