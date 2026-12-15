@@ -2183,11 +2183,19 @@ export default function MinimalStudioScene({
                             <video
                               key={`vid-${bg.id || idx}-${bgUrl}`}
                               src={bgUrl}
-                              autoPlay
+                              autoPlay={isSelected}
                               loop
                               muted
                               playsInline
-                              preload="auto"
+                              preload="metadata"
+                              onLoadedData={(e) => {
+                                if (!isSelected) {
+                                  try {
+                                    e.currentTarget.currentTime = Math.min(1.0, (e.currentTarget.duration || 2) * 0.25);
+                                    e.currentTarget.pause();
+                                  } catch {}
+                                }
+                              }}
                               className="ref-glass-bg-thumb-media"
                             />
                           ) : (

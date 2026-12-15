@@ -1,5 +1,3 @@
-import { Mp3Encoder } from '@breezystack/lamejs';
-
 /**
  * Ultra-Fast Audio Downloader & Offline Storage Engine for Musicly
  * Converts audio blobs to genuine .mp3 files in-browser and triggers direct PC downloads.
@@ -121,6 +119,7 @@ export async function convertBlobToMp3(blob) {
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
       const numChannels = Math.min(2, audioBuffer.numberOfChannels || 1);
       const sampleRate = audioBuffer.sampleRate || 44100;
+      const { Mp3Encoder } = await import('@breezystack/lamejs');
       const encoder = new Mp3Encoder(numChannels, sampleRate, 128);
 
       const floatToInt16 = (float32) => {

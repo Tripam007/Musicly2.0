@@ -341,7 +341,11 @@ class AudioEngine {
 
     if (isRealLocalFile || isUserUploadedBlob || (isDirectAudio && !resolved.isYouTube)) {
       if (resolved.blob instanceof Blob && (!resolvedUrl || !resolvedUrl.startsWith('blob:'))) {
+        if (this._activeBlobUrl && this._activeBlobUrl !== resolvedUrl) {
+          try { URL.revokeObjectURL(this._activeBlobUrl); } catch {}
+        }
         resolvedUrl = URL.createObjectURL(resolved.blob);
+        this._activeBlobUrl = resolvedUrl;
         resolved.audioUrl = resolvedUrl;
       }
       return {

@@ -48,14 +48,7 @@ export function preloadImage(url) {
       resolve(true);
     };
 
-    img.onload = () => {
-      // Decode image off main thread into bitmap/texture memory if supported
-      if (typeof img.decode === 'function') {
-        img.decode().then(onFinish).catch(onFinish);
-      } else {
-        onFinish();
-      }
-    };
+    img.onload = onFinish;
 
     img.onerror = () => {
       // Mark resolved to not block pipeline on unreachable external URLs
@@ -127,19 +120,10 @@ export function preloadMusiclyAssets(onProgress) {
     preloadStatus.phase = 'gathering';
     emitProgress();
 
-    // 1. Gather all high-priority genre backdrops
-    const genreBackdropUrls = Object.values(GENRE_BACKDROPS).filter(Boolean);
-
-    // 2. Gather scene preview & theme backgrounds
-    const sceneUrls = (SCENES || []).map(s => s.image).filter(Boolean);
-
-    // 3. Gather curated studio wallpapers (Gojo, Astronaut, Zenitsu, etc.)
-    const visualUrls = (DEFAULT_STUDIO_VISUALS || [])
-      .filter(v => v.type === 'image' && v.url)
-      .map(v => v.url);
-
-    // 4. Gather train intro scenery chapters
-    const introUrls = [
+    // Keep startup RAM & traffic minimal: preload only immediate core backdrop + intro frames.
+    // Heavy studio wallpapers, other scenes, and track covers load on-demand when opened.
+    const coreUrls = [
+      GENRE_BACKDROPS['All'],
       '/assets/images/train_meadow.jpg',
       '/assets/images/train_city.jpg',
       '/assets/images/train_mountains.jpg',
@@ -148,50 +132,9 @@ export function preloadMusiclyAssets(onProgress) {
       '/assets/images/train_window_frame.png'
     ];
 
-    // 5. Gather top track covers (capped to keep initial load jitter-free)
-    const trackCoverUrls = [];
-    const addedCoverUrls = new Set();
-
-    // Add first 8 default tracks
-    (TRACKS || []).slice(0, 8).forEach(t => {
-      if (t.cover && !addedCoverUrls.has(t.cover)) {
-        addedCoverUrls.add(t.cover);
-        trackCoverUrls.push(t.cover);
-      }
-    });
-
-    // Add top 2 tracks per genre
-    (GENRES || []).forEach(genre => {
-      if (genre === 'All') return;
-      const target = genre.toLowerCase();
-      const genreMatches = (TRACKS || []).filter(t => {
-        const matchGenre = t.genre?.toLowerCase() === target;
-        const matchArray = Array.isArray(t.genres) && t.genres.some(g => g && g.toLowerCase() === target);
-        const matchSplit = typeof t.genre === 'string' && t.genre.split(',').map(s => s.trim().toLowerCase()).includes(target);
-        return matchGenre || matchArray || matchSplit;
-      });
-
-      genreMatches.slice(0, 2).forEach(t => {
-        if (t.cover && !addedCoverUrls.has(t.cover)) {
-          addedCoverUrls.add(t.cover);
-          trackCoverUrls.push(t.cover);
-        }
-      });
-    });
-
-    // Combine and deduplicate all URLs in prioritized order:
-    // P1: Genre Backdrops + Intro Landscapes
-    // P2: Scene backdrops & Studio Visuals
-    // P3: Top Genre Track Covers
-    const prioritizedUrls = [
-      ...new Set([
-        ...introUrls,
-        ...genreBackdropUrls,
-        ...sceneUrls,
-        ...visualUrls,
-        ...trackCoverUrls
-      ])
-    ].filter(url => url && typeof url === 'string' && !url.endsWith('.mp4'));
+    const prioritizedUrls = [...new Set(coreUrls)].filter(
+      url => url && typeof url === 'string' && !url.endsWith('.mp4')
+    );
 
     preloadStatus.total = prioritizedUrls.length;
     preloadStatus.loaded = 0;

@@ -5,12 +5,14 @@ import {
   setDoc, 
   deleteDoc, 
   onSnapshot, 
+  query,
+  where,
   serverTimestamp 
 } from 'firebase/firestore';
 
 const COLLECTION_NAME = 'active_listeners';
-const HEARTBEAT_INTERVAL_MS = 25000;
-const STALE_THRESHOLD_MS = 60000;
+const HEARTBEAT_INTERVAL_MS = 60000;
+const STALE_THRESHOLD_MS = 150000;
 
 let currentSessionId = null;
 
@@ -62,6 +64,7 @@ export function subscribeRealtimeListeners(initialIsPlaying, onCountChange) {
 
   const sendHeartbeat = () => {
     if (!firestore) return;
+    if (typeof document !== 'undefined' && document.hidden && !isLocalPlaying) return;
     try {
       const docRef = doc(firestore, COLLECTION_NAME, sessionId);
       setDoc(docRef, {
@@ -83,7 +86,8 @@ export function subscribeRealtimeListeners(initialIsPlaying, onCountChange) {
   if (firestore) {
     try {
       const colRef = collection(firestore, COLLECTION_NAME);
-      unsubscribeSnapshot = onSnapshot(colRef, (snapshot) => {
+      const activeQuery = query(colRef, where('updatedAt', '>', Date.now() - STALE_THRESHOLD_MS));
+      unsubscribeSnapshot = onSnapshot(activeQuery, (snapshot) => {
         const now = Date.now();
         let realCount = 0;
 
