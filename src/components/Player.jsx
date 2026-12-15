@@ -329,12 +329,21 @@ export default function Player({
             <button
               id="btn-player-quick-download"
               className="ctrl-icon-btn player-download-btn"
-              onClick={() => {
+              onClick={async (e) => {
+                e.stopPropagation();
                 if (!user || user.isAnonymous) {
                   if (onOpenAuthModal) onOpenAuthModal();
                   return;
                 }
-                onDownloadTrack(currentTrack);
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                btn.style.opacity = '0.55';
+                try {
+                  await onDownloadTrack(currentTrack);
+                } finally {
+                  btn.disabled = false;
+                  btn.style.opacity = '';
+                }
               }}
               title={(!user || user.isAnonymous) ? "Sign in to download songs (.mp3)" : "Download this song (.mp3)"}
               aria-label="Download this song (.mp3)"

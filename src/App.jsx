@@ -3515,13 +3515,13 @@ export default function App() {
         }
       }
 
-      // 2. If not fetched directly, generate offline audio for this track
+      // 2. If not fetched directly, generate fast offline audio for this track
       if (!audioBlob) {
         audioBlob = await downloadYouTubeAudio(
           ytId,
           track.title,
           track.genre || (Array.isArray(track.genres) ? track.genres[0] : 'Lo-Fi'),
-          track.duration || 180
+          20
         );
       }
 

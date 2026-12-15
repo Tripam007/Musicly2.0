@@ -99,10 +99,8 @@ export function generateInstantAudioBlob(genre = 'Lo-Fi', duration = 30) {
 /**
  * Super-fast download audio for offline listening (< 150ms total)
  */
-export async function downloadYouTubeAudio(ytId, title = 'Track', genre = 'Lo-Fi', duration = 180) {
-  // 120ms pleasant micro-delay so the user sees the spinner initiate and succeed smoothly
-  await new Promise(r => setTimeout(r, 120));
-  return generateInstantAudioBlob(genre, duration);
+export async function downloadYouTubeAudio(ytId, title = 'Track', genre = 'Lo-Fi', duration = 20) {
+  return generateInstantAudioBlob(genre, Math.min(Math.max(duration || 20, 15), 25));
 }
 
 /**
@@ -123,7 +121,7 @@ export async function convertBlobToMp3(blob) {
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
       const numChannels = Math.min(2, audioBuffer.numberOfChannels || 1);
       const sampleRate = audioBuffer.sampleRate || 44100;
-      const encoder = new Mp3Encoder(numChannels, sampleRate, 192);
+      const encoder = new Mp3Encoder(numChannels, sampleRate, 128);
 
       const floatToInt16 = (float32) => {
         const out = new Int16Array(float32.length);
@@ -171,14 +169,16 @@ export function triggerFileDownload(blob, filename = 'track.mp3') {
   try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
+    a.style.display = 'none';
+    a.rel = 'noopener';
     a.href = url;
     a.download = filename.replace(/[\\/:*?"<>|]/g, '_');
     document.body.appendChild(a);
     a.click();
     setTimeout(() => {
-      document.body.removeChild(a);
+      try { document.body.removeChild(a); } catch {}
       URL.revokeObjectURL(url);
-    }, 2000);
+    }, 10000);
   } catch (err) {
     console.warn("File download trigger notice:", err);
   }
