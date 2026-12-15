@@ -249,7 +249,7 @@ export default function AdminBackgroundGalleryModal({
                   {bg.type === 'video' || isLiveVisual(bg.url) ? (
                     <video 
                       src={bg.url} 
-                      autoPlay
+                      autoPlay={isActive}
                       loop
                       muted
                       playsInline
@@ -261,14 +261,12 @@ export default function AdminBackgroundGalleryModal({
                       src={bg.thumbUrl || getStudioWallpaperThumbUrl(bg.url)} 
                       alt={bg.title || `Background ${idx + 1}`}
                       className="admin-bg-thumb-img"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                       onError={(e) => {
                         if (e.currentTarget.dataset.fallbackTried !== '1' && bg.url && e.currentTarget.src !== bg.url) {
                           e.currentTarget.dataset.fallbackTried = '1';
                           e.currentTarget.src = bg.url;
-                        } else {
-                          e.currentTarget.style.opacity = '0';
                         }
                       }}
                     />

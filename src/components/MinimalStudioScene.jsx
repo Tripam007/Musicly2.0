@@ -72,7 +72,8 @@ import {
   getVisualCanonicalKey,
   removeStudioBackground,
   markStudioVisualDeleted,
-  getStudioWallpaperThumbUrl
+  getStudioWallpaperThumbUrl,
+  getStudioWallpaperOptimizedUrl
 } from '../utils/studioBackgroundsDB';
 import { isLiveVisual } from '../utils/publicScenesDB';
 import { getUnreadStudioNotificationCount, addStudioNotification } from '../utils/studioNotificationsDB';
@@ -2168,7 +2169,7 @@ export default function MinimalStudioScene({
                           onMouseEnter={() => {
                             if (!isVideo && bgUrl && !bgUrl.startsWith('data:')) {
                               const pre = new Image();
-                              pre.src = bgUrl;
+                              pre.src = getStudioWallpaperOptimizedUrl(bgUrl);
                             }
                           }}
                           onClick={(e) => {
@@ -2181,7 +2182,7 @@ export default function MinimalStudioScene({
                           {isVideo ? (
                             <video
                               src={bgUrl}
-                              autoPlay
+                              autoPlay={isSelected}
                               loop
                               muted
                               playsInline
@@ -2193,14 +2194,12 @@ export default function MinimalStudioScene({
                               src={thumbUrl}
                               alt=""
                               className="ref-glass-bg-thumb-media"
-                              loading="lazy"
+                              loading="eager"
                               decoding="async"
                               onError={(e) => {
                                 if (e.currentTarget.dataset.fallbackTried !== '1' && bgUrl && thumbUrl !== bgUrl) {
                                   e.currentTarget.dataset.fallbackTried = '1';
                                   e.currentTarget.src = bgUrl;
-                                } else {
-                                  e.currentTarget.style.opacity = '0';
                                 }
                               }}
                             />
@@ -2367,14 +2366,34 @@ export default function MinimalStudioScene({
                 className="ref-main-photo-img"
               />
             ) : (
-              <img
-                key={currentStudioBgUrl}
-                ref={bgVisualRef}
-                src={currentStudioBgUrl}
-                alt={activeTrack.title || "Studio Visual"}
-                onLoad={(e) => evaluateForestVisual(e.currentTarget)}
-                className="ref-main-photo-img"
-              />
+              <>
+                {getStudioWallpaperThumbUrl(currentStudioBgUrl) !== currentStudioBgUrl && (
+                  <img
+                    src={getStudioWallpaperThumbUrl(currentStudioBgUrl)}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    className="ref-main-photo-img"
+                    style={{ filter: 'blur(8px)', transform: 'scale(1.03)' }}
+                  />
+                )}
+                <img
+                  key={currentStudioBgUrl}
+                  ref={bgVisualRef}
+                  src={getStudioWallpaperOptimizedUrl(currentStudioBgUrl)}
+                  alt={activeTrack.title || "Studio Visual"}
+                  fetchPriority="high"
+                  decoding="async"
+                  onLoad={(e) => evaluateForestVisual(e.currentTarget)}
+                  onError={(e) => {
+                    if (e.currentTarget.dataset.fallbackTried !== '1' && currentStudioBgUrl && e.currentTarget.src !== currentStudioBgUrl) {
+                      e.currentTarget.dataset.fallbackTried = '1';
+                      e.currentTarget.src = currentStudioBgUrl;
+                    }
+                  }}
+                  className="ref-main-photo-img"
+                />
+              </>
             )}
 
             {/* 🍂 Falling Autumn Leaves (active only for the misty forest background, full screen) */}

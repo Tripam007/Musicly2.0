@@ -16,13 +16,13 @@ function getVisualCacheKey(dataUrl) {
   return `${dataUrl.length}:${dataUrl.slice(0, 64)}:${dataUrl.slice(-32)}`;
 }
 
-/**
- * Returns a lightweight ~17KB JPEG thumbnail URL for built-in wallpapers
- * in /assets/wallpapers/ so thumbnail grids load near-instantly.
- */
-export function getStudioWallpaperThumbUrl(url) {
+function mapBuiltInWallpaperVariant(url, subDir) {
   if (!url || typeof url !== 'string') return url;
-  if (!url.startsWith('/assets/wallpapers/') || url.startsWith('/assets/wallpapers/thumbs/')) {
+  if (
+    !url.startsWith('/assets/wallpapers/') ||
+    url.startsWith('/assets/wallpapers/thumbs/') ||
+    url.startsWith('/assets/wallpapers/opt/')
+  ) {
     return url;
   }
   const cleanPath = url.split('?')[0];
@@ -32,7 +32,23 @@ export function getStudioWallpaperThumbUrl(url) {
   if (dotIdx <= 0) return url;
   const ext = fileName.slice(dotIdx).toLowerCase();
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) return url;
-  return `/assets/wallpapers/thumbs/${fileName.slice(0, dotIdx)}.jpg?v=2`;
+  return `/assets/wallpapers/${subDir}/${fileName.slice(0, dotIdx)}.jpg?v=2`;
+}
+
+/**
+ * Returns a lightweight ~17KB JPEG thumbnail URL for built-in wallpapers
+ * in /assets/wallpapers/ so thumbnail grids load near-instantly.
+ */
+export function getStudioWallpaperThumbUrl(url) {
+  return mapBuiltInWallpaperVariant(url, 'thumbs');
+}
+
+/**
+ * Returns a fast ~185KB 1080p HD JPEG URL for built-in wallpapers
+ * in /assets/wallpapers/ instead of 3-8MB raw PNGs.
+ */
+export function getStudioWallpaperOptimizedUrl(url) {
+  return mapBuiltInWallpaperVariant(url, 'opt');
 }
 
 async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {

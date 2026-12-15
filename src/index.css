@@ -19831,12 +19831,19 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.14);
-  background: #0e1017;
+  background: linear-gradient(110deg, #0e1017 25%, #1a2030 50%, #0e1017 75%);
+  background-size: 200% 100%;
+  animation: musiclyThumbShimmer 1.6s ease-in-out infinite;
   cursor: pointer;
   padding: 0;
   margin: 0;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes musiclyThumbShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .ref-glass-bg-thumb-btn:hover {
