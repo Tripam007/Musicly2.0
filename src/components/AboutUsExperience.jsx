@@ -845,13 +845,6 @@ export default function AboutUsExperience({
               }
               isAutoScrollingRef.current = false;
               scheduleAutoResume(1000);
-              if (ch3DieStageRef.current) {
-                gsap.fromTo(
-                  ch3DieStageRef.current,
-                  { scale: 1.18 },
-                  { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' }
-                );
-              }
             }
           });
 
@@ -875,8 +868,9 @@ export default function AboutUsExperience({
 
             const isCenteredStill = moveT === 0 || moveT === 1;
             const rollDeg = (segIdx + easedMove) * 360;
-            const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 52;
-            ch3CenterDieRef.current.style.transform = `translate3d(0px, ${archY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg)`;
+            const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 62;
+            const dieScale = isCenteredStill ? 1 : 1 + Math.sin(easedMove * Math.PI) * 0.1;
+            ch3CenterDieRef.current.style.transform = `translateY(${archY.toFixed(1)}px) rotate(${rollDeg.toFixed(1)}deg) scale(${dieScale.toFixed(3)})`;
           }
         } else {
           inCh3Ref.current = false;
@@ -1274,8 +1268,8 @@ export default function AboutUsExperience({
 
         {/* ================= CHAPTER 03: HORIZONTAL EDITORIAL PAN + STAGGERED SCENE GRIDS ================= */}
         <section className="about-ch3-container" ref={ch3Ref} style={{ display: 'none' }}>
-          {/* Symmetrically centered rolling die stage below the cards */}
-          <div className="about-ch3-die-stage" ref={ch3DieStageRef} aria-hidden="true">
+          {/* Fixed center die stage below the cards (never moves horizontally) */}
+          <div className="about-ch3-die-stage" aria-hidden="true">
             <div className="about-ch3-center-die" ref={ch3CenterDieRef}>
               <Sparkles size={22} />
             </div>

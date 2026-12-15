@@ -1334,12 +1334,10 @@
 }
 
 .about-ch3-die-stage {
-  position: absolute;
-  left: 0;
-  right: 0;
-  width: 100vw;
-  margin: 0;
+  position: fixed;
+  left: 50%;
   bottom: max(108px, 16vh);
+  transform: translateX(-50%);
   display: flex;
   justify-content: center;
   align-items: center;
