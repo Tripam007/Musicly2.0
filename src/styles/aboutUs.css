@@ -1360,6 +1360,39 @@
   will-change: transform;
 }
 
+.about-ch3-saitama-track {
+  position: fixed;
+  left: 18px;
+  bottom: max(14px, 2vh);
+  z-index: 56;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.pixel-saitama-svg {
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+
+.about-ch3-saitama-track[data-stride="0"] .saitama-legs-a {
+  display: block;
+}
+.about-ch3-saitama-track[data-stride="0"] .saitama-legs-b {
+  display: none;
+}
+
+.about-ch3-saitama-track[data-stride="1"] .saitama-legs-a {
+  display: none;
+}
+.about-ch3-saitama-track[data-stride="1"] .saitama-legs-b {
+  display: block;
+}
+
+.about-ch3-saitama-track[data-stride="1"] .saitama-cape {
+  transform: translateY(1px);
+}
+
 .about-ch3-bracket-tag {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;

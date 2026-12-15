@@ -21,6 +21,7 @@ import { TRACKS, SCENES } from '../data/tracks';
 import { playCatSound } from '../utils/audioSynth';
 import { FallingLeaves } from 'falling-leaves/react';
 import SkullRevealOverlay from './SkullRevealOverlay';
+import PixelSaitamaRunner from './PixelSaitamaRunner';
 import '../styles/aboutUs.css';
 
 // SVG Icons for Social Links
@@ -396,6 +397,7 @@ export default function AboutUsExperience({
   const ch3TrackRef = useRef(null);
   const ch3DieStageRef = useRef(null);
   const ch3CenterDieRef = useRef(null);
+  const ch3SaitamaRef = useRef(null);
   const ch3SceneCardRefs = useRef([]);
   const ch4Ref = useRef(null);
   const ch5Ref = useRef(null);
@@ -936,6 +938,17 @@ export default function AboutUsExperience({
             const dieScale = isCenteredStill ? 1 : 1 + Math.sin(easedMove * Math.PI) * 0.14;
             ch3CenterDieRef.current.style.transform = `translateY(${archY.toFixed(1)}px) rotate(${rollDeg.toFixed(1)}deg) scale(${dieScale.toFixed(3)})`;
           }
+
+          // Pixel Saitama runner: runs from bottom-left corner to bottom-right corner across panProgress (0 -> 1)
+          if (ch3SaitamaRef.current) {
+            const maxRunX = Math.max(0, window.innerWidth - 104);
+            const runX = panProgress * maxRunX;
+            const isRunning = panProgress > 0.005 && panProgress < 0.995;
+            const strideBob = isRunning ? Math.abs(Math.sin(panProgress * Math.PI * 26)) * -6 : 0;
+            const strideFrame = Math.floor(panProgress * 44) % 2;
+            ch3SaitamaRef.current.style.transform = `translate3d(${runX.toFixed(1)}px, ${strideBob.toFixed(1)}px, 0)`;
+            ch3SaitamaRef.current.setAttribute('data-stride', String(strideFrame));
+          }
         } else {
           inCh3Ref.current = false;
           if (progress < 0.38 || progress >= 0.62) {
@@ -1337,6 +1350,11 @@ export default function AboutUsExperience({
             <div className="about-ch3-center-die" ref={ch3CenterDieRef}>
               <Music size={23} strokeWidth={1.9} />
             </div>
+          </div>
+
+          {/* Pixel Saitama runner moving from left corner to right corner along horizontal scroll */}
+          <div className="about-ch3-saitama-track" ref={ch3SaitamaRef} data-stride="0" aria-hidden="true">
+            <PixelSaitamaRunner />
           </div>
 
           <div className="about-ch3-horizontal-track" ref={ch3TrackRef}>
