@@ -471,10 +471,10 @@ export default function AboutUsExperience({
       const inCh3 = currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
       if (!inCh3) return;
 
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (Math.abs(e.deltaX) > 0) {
+      // Support horizontal trackpad/mouse swipe (deltaX) without blocking vertical mouse wheel (deltaY)
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0) {
+        e.preventDefault();
+        e.stopPropagation();
         const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
         container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + e.deltaX * 1.15));
       }
@@ -502,8 +502,8 @@ export default function AboutUsExperience({
       const inCh3 = currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
       if (!inCh3) return;
 
-      e.preventDefault();
       if (Math.abs(dx) > Math.abs(dy)) {
+        e.preventDefault();
         const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
         container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + dx * 1.35));
       }
