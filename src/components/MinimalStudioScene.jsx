@@ -2181,16 +2181,18 @@ export default function MinimalStudioScene({
                         >
                           {isVideo ? (
                             <video
+                              key={`vid-${bg.id || idx}-${bgUrl}`}
                               src={bgUrl}
-                              autoPlay={isSelected}
+                              autoPlay
                               loop
                               muted
                               playsInline
-                              preload="metadata"
+                              preload="auto"
                               className="ref-glass-bg-thumb-media"
                             />
                           ) : (
                             <img
+                              key={`img-${bg.id || idx}-${thumbUrl}`}
                               src={thumbUrl}
                               alt=""
                               className="ref-glass-bg-thumb-media"

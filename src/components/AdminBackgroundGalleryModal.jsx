@@ -248,16 +248,18 @@ export default function AdminBackgroundGalleryModal({
                 >
                   {bg.type === 'video' || isLiveVisual(bg.url) ? (
                     <video 
+                      key={`admin-vid-${bg.id || idx}-${bg.url}`}
                       src={bg.url} 
-                      autoPlay={isActive}
+                      autoPlay
                       loop
                       muted
                       playsInline
-                      preload="metadata"
+                      preload="auto"
                       className="admin-bg-thumb-img"
                     />
                   ) : (
                     <img 
+                      key={`admin-img-${bg.id || idx}-${bg.thumbUrl || bg.url}`}
                       src={bg.thumbUrl || getStudioWallpaperThumbUrl(bg.url)} 
                       alt={bg.title || `Background ${idx + 1}`}
                       className="admin-bg-thumb-img"
