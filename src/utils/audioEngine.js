@@ -494,6 +494,14 @@ class AudioEngine {
   // Load and play a specific track
   async playTrack(track, startTime = 0) {
     if (!track) return;
+    const playKey = `${track.id || track.youtubeId || track.title}:${Math.round(startTime || 0)}`;
+    const now = Date.now();
+    if (this._lastPlayTrackKey === playKey && this.isPlaying && now - (this._lastPlayTrackAt || 0) < 600) {
+      return;
+    }
+    this._lastPlayTrackKey = playKey;
+    this._lastPlayTrackAt = now;
+
     const reqId = ++this.playRequestSeq;
     const isHidden = typeof document !== 'undefined' && document.hidden;
     const shouldCrossfade = Boolean(this.pendingCrossfadeIn && this.crossfadeEnabled && !isHidden);

@@ -194,6 +194,12 @@ class YouTubeAudioEngine {
                 if (event.data === window.YT.PlayerState.PLAYING) {
                   this.clearBufferingWatchdog();
                   this.startProgressTracking();
+                  if (this.player && this.lastVolume !== undefined) {
+                    try {
+                      if (this.player.unMute) this.player.unMute();
+                      this.setVolume(this.lastVolume);
+                    } catch {}
+                  }
                   if (this.player && this.player.getDuration) {
                     try {
                       const dur = this.player.getDuration();
@@ -314,12 +320,11 @@ class YouTubeAudioEngine {
             startSeconds: startSec,
             suggestedQuality: targetQuality
           });
+        } else if (this.player.playVideo) {
+          this.player.playVideo();
         }
         if (this.player.setPlaybackQuality) {
           try { this.player.setPlaybackQuality(targetQuality); } catch (e) {}
-        }
-        if (this.player.playVideo) {
-          this.player.playVideo();
         }
       } else {
         // Only seek if difference is large (> 3.5s), preventing unnecessary buffer flushing during minor drifts!
@@ -444,6 +449,7 @@ class YouTubeAudioEngine {
   }
 
   setVolume(vol) {
+    this.lastVolume = vol;
     if (this.player && this.player.setVolume) {
       try {
         const ytVol = Math.max(0, Math.min(100, Math.round(vol * 100)));
