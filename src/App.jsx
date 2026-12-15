@@ -5,6 +5,8 @@ import Player from './components/Player';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
+import SynthwaveFogOverlay from './components/SynthwaveFogOverlay';
+import Snowfall from 'react-snowfall';
 import RetroTVMonitor from './components/RetroTVMonitor';
 import LofiTurntableHotspot from './components/LofiTurntableHotspot';
 import HeavensDoorHotspot from './components/HeavensDoorHotspot';
@@ -3660,6 +3662,30 @@ export default function App() {
 
       {/* 🌠 Interactive Shooting Star Sky (Flyout on hover & click) */}
       {!showCinematicIntro && <ShootingStarSky activeBackdrop={backdropImage} />}
+
+      {/* ❄️ Indie Genre Snowfall (works across all devices regardless of reduced-motion settings) */}
+      {!showCinematicIntro && !currentScene?.isFullscreen && (selectedGenre === 'Indie' || backdropImage === GENRE_BACKDROPS['Indie']) && (
+        <Snowfall
+          snowflakeCount={typeof window !== 'undefined' && window.innerWidth < 768 ? 55 : 95}
+          color="rgba(255, 250, 245, 0.85)"
+          radius={[0.8, 3.2]}
+          speed={[0.5, 1.6]}
+          wind={[-0.3, 0.7]}
+          style={{
+            position: 'fixed',
+            width: '100vw',
+            height: '100vh',
+            inset: 0,
+            zIndex: 6,
+            pointerEvents: 'none'
+          }}
+        />
+      )}
+
+      {/* 🌫️ Synthwave Genre Fog & Smoke Effect */}
+      {!showCinematicIntro && !currentScene?.isFullscreen && (selectedGenre === 'Synthwave' || backdropImage === GENRE_BACKDROPS['Synthwave']) && (
+        <SynthwaveFogOverlay />
+      )}
 
       {/* Defer room hotspots & widgets while fullscreen intro is active so first seconds stay lag-free */}
       {!showCinematicIntro && (
