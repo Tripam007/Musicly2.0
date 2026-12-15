@@ -32,7 +32,7 @@ export function getStudioWallpaperThumbUrl(url) {
   if (dotIdx <= 0) return url;
   const ext = fileName.slice(dotIdx).toLowerCase();
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) return url;
-  return `/assets/wallpapers/thumbs/${fileName.slice(0, dotIdx)}.jpg`;
+  return `/assets/wallpapers/thumbs/${fileName.slice(0, dotIdx)}.jpg?v=2`;
 }
 
 async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
