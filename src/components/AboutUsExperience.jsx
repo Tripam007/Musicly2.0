@@ -472,12 +472,17 @@ export default function AboutUsExperience({
       const inCh3 = currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
       if (!inCh3) return;
 
-      // Support horizontal trackpad/mouse swipe (deltaX) without blocking vertical mouse wheel (deltaY)
+      // Slow, deliberate manual scroll inside Chapter 03 (both horizontal trackpad/swipe and vertical wheel)
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0) {
         e.preventDefault();
         e.stopPropagation();
         const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
-        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + e.deltaX * 1.15));
+        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + e.deltaX * 0.35));
+      } else if (Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + e.deltaY * 0.35));
       }
     };
 
@@ -506,7 +511,7 @@ export default function AboutUsExperience({
       if (Math.abs(dx) > Math.abs(dy)) {
         e.preventDefault();
         const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
-        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + dx * 1.35));
+        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + dx * 0.45));
       }
     };
 
