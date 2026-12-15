@@ -433,12 +433,12 @@ export default function AboutUsExperience({
     const container = containerRef.current;
     if (!container) return;
 
-    const navKeys = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+    const navKeys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
     if (navKeys.includes(e.key)) {
       pauseAutoScroll();
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         container.scrollTop += 140;
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         container.scrollTop -= 140;
       } else if (e.key === 'PageDown' || (e.key === ' ' && !e.target.closest('button'))) {
         container.scrollTop += window.innerHeight * 0.85;
@@ -457,21 +457,73 @@ export default function AboutUsExperience({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  // Listen for user manual scroll interaction to pause, then auto-resume when idle
+  // Listen for user manual scroll interaction:
+  // Inside Chapter 03, ONLY horizontal manual scroll (deltaX / horizontal touch swipe) drives it;
+  // vertical wheel/touch is blocked inside Chapter 03 so only horizontal scrolling moves the cards.
   useEffect(() => {
-    const handleUserScrollInput = () => {
+    let lastTouchX = null;
+    let lastTouchY = null;
+
+    const handleWheelInput = (e) => {
       pauseAutoScroll();
+      const container = containerRef.current;
+      if (!container) return;
+      const inCh3 = currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
+      if (!inCh3) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (Math.abs(e.deltaX) > 0) {
+        const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + e.deltaX * 1.15));
+      }
     };
 
-    const scrollInteractionEvents = ['wheel', 'touchmove'];
-    scrollInteractionEvents.forEach((evt) => {
-      window.addEventListener(evt, handleUserScrollInput, { passive: true, capture: true });
-    });
+    const handleTouchStartInput = (e) => {
+      const t = e.touches?.[0];
+      if (t) {
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+      }
+    };
+
+    const handleTouchMoveInput = (e) => {
+      pauseAutoScroll();
+      const container = containerRef.current;
+      const t = e.touches?.[0];
+      if (!container || !t || lastTouchX === null || lastTouchY === null) return;
+
+      const dx = lastTouchX - t.clientX;
+      const dy = lastTouchY - t.clientY;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+
+      const inCh3 = currentScrollRef.current >= 0.40 && currentScrollRef.current < 0.60;
+      if (!inCh3) return;
+
+      e.preventDefault();
+      if (Math.abs(dx) > Math.abs(dy)) {
+        const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+        container.scrollTop = Math.max(0, Math.min(maxScroll, container.scrollTop + dx * 1.35));
+      }
+    };
+
+    const handleTouchEndInput = () => {
+      lastTouchX = null;
+      lastTouchY = null;
+    };
+
+    window.addEventListener('wheel', handleWheelInput, { passive: false, capture: true });
+    window.addEventListener('touchstart', handleTouchStartInput, { passive: true, capture: true });
+    window.addEventListener('touchmove', handleTouchMoveInput, { passive: false, capture: true });
+    window.addEventListener('touchend', handleTouchEndInput, { passive: true, capture: true });
 
     return () => {
-      scrollInteractionEvents.forEach((evt) => {
-        window.removeEventListener(evt, handleUserScrollInput, { capture: true });
-      });
+      window.removeEventListener('wheel', handleWheelInput, { capture: true });
+      window.removeEventListener('touchstart', handleTouchStartInput, { capture: true });
+      window.removeEventListener('touchmove', handleTouchMoveInput, { capture: true });
+      window.removeEventListener('touchend', handleTouchEndInput, { capture: true });
       if (autoResumeTimeoutRef.current) {
         clearTimeout(autoResumeTimeoutRef.current);
       }
