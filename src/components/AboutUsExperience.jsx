@@ -821,8 +821,18 @@ export default function AboutUsExperience({
             cardEl.style.transform = `scale(${sc.toFixed(3)})`;
             cardEl.style.pointerEvents = focus > 0.25 ? 'auto' : 'none';
 
-            if (dist < 0.015 && !ch3CardStopDoneRef.current.has(idx) && isAutoScrollingRef.current) {
+            if (panProgress >= center - 0.002 && panProgress <= center + 0.015 && !ch3CardStopDoneRef.current.has(idx) && isAutoScrollingRef.current) {
               ch3CardStopDoneRef.current.add(idx);
+              const exactProgress = 0.40 + (0.14 + center * 0.80) * 0.20;
+              autoProgressRef.current = exactProgress;
+              targetScrollRef.current = exactProgress;
+              currentScrollRef.current = exactProgress;
+              if (containerRef.current) {
+                const maxScroll = containerRef.current.scrollHeight - containerRef.current.clientHeight;
+                if (maxScroll > 0) {
+                  containerRef.current.scrollTop = Math.round(exactProgress * maxScroll);
+                }
+              }
               isAutoScrollingRef.current = false;
               scheduleAutoResume(1000);
               if (ch3DieStageRef.current) {
