@@ -394,6 +394,7 @@ export default function AboutUsExperience({
   const ch2Ref = useRef(null);
   const ch3Ref = useRef(null);
   const ch3TrackRef = useRef(null);
+  const ch3DieStageRef = useRef(null);
   const ch3CenterDieRef = useRef(null);
   const ch3SceneCardRefs = useRef([]);
   const ch4Ref = useRef(null);
@@ -824,9 +825,9 @@ export default function AboutUsExperience({
               ch3CardStopDoneRef.current.add(idx);
               isAutoScrollingRef.current = false;
               scheduleAutoResume(1000);
-              if (ch3CenterDieRef.current) {
+              if (ch3DieStageRef.current) {
                 gsap.fromTo(
-                  ch3CenterDieRef.current,
+                  ch3DieStageRef.current,
                   { scale: 1.18 },
                   { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' }
                 );
@@ -855,11 +856,7 @@ export default function AboutUsExperience({
             const isCenteredStill = moveT === 0 || moveT === 1;
             const rollDeg = (segIdx + easedMove) * 360;
             const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 52;
-            gsap.set(ch3CenterDieRef.current, {
-              x: 0,
-              y: archY,
-              rotation: rollDeg
-            });
+            ch3CenterDieRef.current.style.transform = `translate3d(0px, ${archY.toFixed(1)}px, 0) rotate(${rollDeg.toFixed(1)}deg)`;
           }
         } else {
           inCh3Ref.current = false;
@@ -1258,7 +1255,7 @@ export default function AboutUsExperience({
         {/* ================= CHAPTER 03: HORIZONTAL EDITORIAL PAN + STAGGERED SCENE GRIDS ================= */}
         <section className="about-ch3-container" ref={ch3Ref} style={{ display: 'none' }}>
           {/* Symmetrically centered rolling die stage below the cards */}
-          <div className="about-ch3-die-stage" aria-hidden="true">
+          <div className="about-ch3-die-stage" ref={ch3DieStageRef} aria-hidden="true">
             <div className="about-ch3-center-die" ref={ch3CenterDieRef}>
               <Sparkles size={22} />
             </div>
