@@ -1337,6 +1337,8 @@
   position: absolute;
   left: 0;
   right: 0;
+  width: 100vw;
+  margin: 0;
   bottom: max(108px, 16vh);
   display: flex;
   justify-content: center;

@@ -767,12 +767,22 @@ export default function AboutUsExperience({
             ? 0
             : Math.min(1, (t3 - 0.14) / 0.80);
 
-          // Wait 0.8s when reaching "More scenes are on the line." before continuing to Chapter 04
-          if (panProgress >= 0.96 && !ch3EndPauseDoneRef.current && isAutoScrollingRef.current) {
+          // Wait 0.8s when reaching exact center of "More scenes are on the line." before continuing to Chapter 04
+          if (panProgress >= 0.992 && !ch3EndPauseDoneRef.current && isAutoScrollingRef.current) {
             ch3EndPauseDoneRef.current = true;
+            const exactEndProgress = 0.40 + (0.14 + 1.0 * 0.80) * 0.20;
+            autoProgressRef.current = exactEndProgress;
+            targetScrollRef.current = exactEndProgress;
+            currentScrollRef.current = exactEndProgress;
+            if (containerRef.current) {
+              const maxScroll = containerRef.current.scrollHeight - containerRef.current.clientHeight;
+              if (maxScroll > 0) {
+                containerRef.current.scrollTop = Math.round(exactEndProgress * maxScroll);
+              }
+            }
             isAutoScrollingRef.current = false;
             scheduleAutoResume(800);
-          } else if (panProgress < 0.85) {
+          } else if (panProgress < 0.88) {
             ch3EndPauseDoneRef.current = false;
           }
 
