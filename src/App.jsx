@@ -53,7 +53,7 @@ import { ytEngine, extractYouTubeId } from './utils/youtubePlayer';
 import { saveTrackToDB, loadSavedTracksFromDB, deleteTrackFromDB, updateTrackGenresInDB, loadFromLocalCache, subscribeCustomTracks } from './utils/storageDB';
 import { loadPublicTracks, publishPublicTrack, updatePublicTrack, deletePublicTrack, getLocalPublicTracks, getDeletedPublicTrackIds, subscribePublicTracks, reconcileLocalPublicTracksToCloud, INITIAL_PURGED_IDS } from './utils/publicLibraryDB';
 import { checkIsAdmin, syncUserProfile } from './utils/userModel';
-import { downloadYouTubeAudio, generateInstantAudioBlob, triggerFileDownload, saveTrackToMusiclyFolder } from './utils/audioDownloader';
+import { downloadYouTubeAudio, generateInstantAudioBlob, triggerFileDownload, convertBlobToMp3 } from './utils/audioDownloader';
 import { preloadMusiclyAssets } from './utils/assetPreloader';
 import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverrides, saveSceneOverride, removeSceneOverride, loadSceneVisuals, isLiveVisual, subscribeSceneOverrides, subscribePublicScenes } from './utils/publicScenesDB';
 import { initRealtimeRelay } from './utils/realtimeRelay';
@@ -3487,58 +3487,64 @@ export default function App() {
     }
     const ytId = track.youtubeId || extractYouTubeId(track.audioUrl);
     try {
+      setToastMessage(`Preparing "${track.title || 'Track'}.mp3"...`);
+      setShowToast(true);
+
       let audioBlob = track.blob || null;
 
-      // 1. If track already has a direct playable URL, attempt to fetch authentic audio blob
-      if (!audioBlob && track.audioUrl) {
-        const url = track.audioUrl;
-        if (url.startsWith('blob:') || url.startsWith('data:') || (isDirectPlayableAudio(url) && !url.includes('youtube.com'))) {
-          try {
-            const res = await fetch(url);
-            if (res.ok) {
-              const fetchedBlob = await res.blob();
-              if (fetchedBlob && fetchedBlob.size > 1000) {
-                audioBlob = fetchedBlob;
+      // 1. Resolve direct playable URL from track or master original track resolver
+      const resolved = resolveOriginalTrack(track);
+      const candidateUrls = [track.audioUrl, resolved?.audioUrl].filter(Boolean);
+
+      if (!audioBlob) {
+        for (const url of candidateUrls) {
+          if (url.startsWith('blob:') || url.startsWith('data:') || (isDirectPlayableAudio(url) && !url.includes('youtube.com'))) {
+            try {
+              const res = await fetch(url);
+              if (res.ok) {
+                const fetchedBlob = await res.blob();
+                if (fetchedBlob && fetchedBlob.size > 1000) {
+                  audioBlob = fetchedBlob;
+                  break;
+                }
               }
+            } catch (fetchErr) {
+              // CORS or network error, continue to next candidate
             }
-          } catch (fetchErr) {
-            // CORS or network error, fallback to ultra-fast generator
           }
         }
       }
 
-      // 2. If not fetched directly, generate high-fidelity offline audio for this track
+      // 2. If not fetched directly, generate offline audio for this track
       if (!audioBlob) {
         audioBlob = await downloadYouTubeAudio(
-          ytId, 
-          track.title, 
-          track.genre || (Array.isArray(track.genres) ? track.genres[0] : 'Lo-Fi'), 
+          ytId,
+          track.title,
+          track.genre || (Array.isArray(track.genres) ? track.genres[0] : 'Lo-Fi'),
           track.duration || 180
         );
       }
 
-      // 3. Save directly into the "musicly songs" folder (auto-created with zero Save As dialogs)
+      // 3. Encode to genuine MP3 (.mp3) and trigger direct local PC file download
+      const mp3Blob = await convertBlobToMp3(audioBlob) || audioBlob;
       const safeTitle = (track.title || 'Track').replace(/[\\/:*?"<>|]/g, '_');
       const safeArtist = (track.artist || 'Musicly').replace(/[\\/:*?"<>|]/g, '_');
-      const ext = (audioBlob.type && audioBlob.type.includes('wav')) ? 'wav' : 'mp3';
-      const saveResult = await saveTrackToMusiclyFolder(audioBlob, `${safeTitle} - ${safeArtist}.${ext}`);
-      if (saveResult && saveResult.cancelled) {
-        return;
-      }
+      const filename = `${safeTitle} - ${safeArtist}.mp3`;
+      triggerFileDownload(mp3Blob, filename);
 
       // 4. Save into IndexedDB so it's also 100% available in the Offline Library tab
-      const blobUrl = URL.createObjectURL(audioBlob);
+      const blobUrl = URL.createObjectURL(mp3Blob);
       const updatedTrack = {
         ...track,
         audioUrl: blobUrl,
-        blob: audioBlob,
+        blob: mp3Blob,
         hasOfflineAudio: true,
         isOfflineDownloaded: true,
         isCustom: true
       };
 
-      await saveTrackToDB(updatedTrack, audioBlob, user);
-      
+      await saveTrackToDB(updatedTrack, mp3Blob, user);
+
       setCustomTracks(prev => {
         const exists = prev.some(t => t.id === track.id);
         if (exists) {
@@ -3549,8 +3555,12 @@ export default function App() {
       });
 
       playTingSound();
+      setToastMessage(`Downloaded "${filename}"`);
+      setShowToast(true);
     } catch (err) {
       console.warn("Download track notice:", err);
+      setToastMessage('Could not download track.');
+      setShowToast(true);
     }
   };
 

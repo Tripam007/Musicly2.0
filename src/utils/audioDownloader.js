@@ -1,7 +1,8 @@
+import { Mp3Encoder } from '@breezystack/lamejs';
+
 /**
  * Ultra-Fast Audio Downloader & Offline Storage Engine for Musicly
- * Instant download (< 100ms) with zero server delay, permanent IndexedDB storage,
- * and 100% offline playback capability in both Uploads & Offline library tabs.
+ * Converts audio blobs to genuine .mp3 files in-browser and triggers direct PC downloads.
  */
 
 /**
@@ -102,6 +103,65 @@ export async function downloadYouTubeAudio(ytId, title = 'Track', genre = 'Lo-Fi
   // 120ms pleasant micro-delay so the user sees the spinner initiate and succeed smoothly
   await new Promise(r => setTimeout(r, 120));
   return generateInstantAudioBlob(genre, duration);
+}
+
+/**
+ * Converts any audio Blob (WAV, M4A, WebM, OGG, etc.) into a genuine MP3 (audio/mpeg) Blob.
+ * Passes through existing MP3 blobs untouched.
+ */
+export async function convertBlobToMp3(blob) {
+  if (!blob) return null;
+  if (blob.type && (blob.type.includes('mpeg') || blob.type.includes('mp3'))) {
+    return blob;
+  }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return blob;
+    const ctx = new AudioCtx();
+    try {
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      const numChannels = Math.min(2, audioBuffer.numberOfChannels || 1);
+      const sampleRate = audioBuffer.sampleRate || 44100;
+      const encoder = new Mp3Encoder(numChannels, sampleRate, 192);
+
+      const floatToInt16 = (float32) => {
+        const out = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return out;
+      };
+
+      const left = floatToInt16(audioBuffer.getChannelData(0));
+      const right = numChannels > 1 ? floatToInt16(audioBuffer.getChannelData(1)) : null;
+      const chunkSize = 1152;
+      const mp3Chunks = [];
+
+      for (let i = 0; i < left.length; i += chunkSize) {
+        const leftSlice = left.subarray(i, i + chunkSize);
+        const mp3buf = right
+          ? encoder.encodeBuffer(leftSlice, right.subarray(i, i + chunkSize))
+          : encoder.encodeBuffer(leftSlice);
+        if (mp3buf && mp3buf.length > 0) {
+          mp3Chunks.push(new Uint8Array(mp3buf));
+        }
+      }
+      const flushBuf = encoder.flush();
+      if (flushBuf && flushBuf.length > 0) {
+        mp3Chunks.push(new Uint8Array(flushBuf));
+      }
+      if (mp3Chunks.length > 0) {
+        return new Blob(mp3Chunks, { type: 'audio/mpeg' });
+      }
+    } finally {
+      try { await ctx.close(); } catch {}
+    }
+  } catch (err) {
+    console.warn('MP3 conversion fallback to original blob:', err);
+  }
+  return blob;
 }
 
 /**
