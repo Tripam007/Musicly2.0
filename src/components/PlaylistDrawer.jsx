@@ -1633,7 +1633,10 @@ export default function PlaylistDrawer({
         )}
 
         {/* Apple VisionOS Capsule Glass Scrollbar */}
-        <AppleGlassScrollbar targetRef={trackListRef} />
+        <AppleGlassScrollbar
+          key={`${viewMode}-${activeDrilldownPlaylist?.id || 'root'}`}
+          targetRef={trackListRef}
+        />
       </div>
     </div>
   );

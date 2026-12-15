@@ -79,8 +79,9 @@ export function initMusiclyLenis() {
 
     if (!nestedInstances.has(scrollContainer)) {
       cleanupDisconnected();
-      // Ensure CSS scroll-behavior: smooth doesn't fight Lenis RAF interpolation
-      if (scrollContainer.style.scrollBehavior === 'smooth') {
+      // Ensure CSS scroll-behavior: smooth (inline or stylesheet) doesn't fight Lenis RAF interpolation
+      const computedBehavior = window.getComputedStyle(scrollContainer).scrollBehavior;
+      if (scrollContainer.style.scrollBehavior === 'smooth' || computedBehavior === 'smooth') {
         scrollContainer.style.scrollBehavior = 'auto';
       }
       const nestedLenis = new Lenis({
@@ -95,8 +96,23 @@ export function initMusiclyLenis() {
         syncTouch: false,
         overscroll: false
       });
+      nestedLenis.__lastScrollHeight = scrollContainer.scrollHeight;
+      nestedLenis.__lastClientHeight = scrollContainer.clientHeight;
       nestedInstances.set(scrollContainer, nestedLenis);
       activeNestedContainers.add(scrollContainer);
+    } else {
+      const existingLenis = nestedInstances.get(scrollContainer);
+      if (
+        existingLenis &&
+        (existingLenis.__lastScrollHeight !== scrollContainer.scrollHeight ||
+          existingLenis.__lastClientHeight !== scrollContainer.clientHeight)
+      ) {
+        existingLenis.__lastScrollHeight = scrollContainer.scrollHeight;
+        existingLenis.__lastClientHeight = scrollContainer.clientHeight;
+        try {
+          existingLenis.resize();
+        } catch {}
+      }
     }
   };
 

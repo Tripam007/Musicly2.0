@@ -2746,12 +2746,13 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 
 .drawer-track-list {
   flex: 1;
-  overflow-y: scroll;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-right: 6px;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   will-change: scroll-position;
