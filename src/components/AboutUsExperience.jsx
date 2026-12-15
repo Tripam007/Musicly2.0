@@ -1374,7 +1374,6 @@ export default function AboutUsExperience({
                         <div className={`about-scene-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
                           <div className="about-scene-face about-scene-face-front">
                             <img src={item.image} alt={item.name} />
-                            <div className="about-scene-flip-hint">Click to flip</div>
                           </div>
                           <div className="about-scene-face about-scene-face-back">
                             <img src={item.image} alt="" aria-hidden="true" className="about-scene-back-bg" />
