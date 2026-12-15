@@ -857,7 +857,7 @@ export default function AboutUsExperience({
             const segFloat = panProgress * totalSegments;
             const segIdx = Math.min(totalSegments - 1, Math.floor(segFloat));
             const rawLocal = segFloat - segIdx;
-            const dwell = 0.26;
+            const dwell = 0.03;
             const activeSpan = 1 - dwell * 2;
             const moveT = rawLocal <= dwell
               ? 0
