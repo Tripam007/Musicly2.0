@@ -529,7 +529,7 @@ class AudioEngine {
       this.notifyState();
       const startVol = shouldCrossfade ? 0.05 : this.volume;
       await ytEngine.playVideo(route.ytId, startTime, startVol);
-      if (reqId !== this.playRequestSeq || !this.isPlaying) {
+      if (reqId !== this.playRequestSeq) {
         ytEngine.pause();
         return;
       }
@@ -540,7 +540,7 @@ class AudioEngine {
       // Stop YouTube cleanly
       ytEngine.stop();
       await this.playNativeUrl(route.url, startTime, shouldCrossfade);
-      if (reqId !== this.playRequestSeq || !this.isPlaying) {
+      if (reqId !== this.playRequestSeq) {
         if (this.audio) this.audio.pause();
         return;
       }
@@ -561,7 +561,7 @@ class AudioEngine {
           this.isPlaying = true;
           this.notifyState();
           await ytEngine.playVideo(fallbackYtId, startTime, this.volume);
-          if (reqId !== this.playRequestSeq || !this.isPlaying) {
+          if (reqId !== this.playRequestSeq) {
             ytEngine.pause();
           }
         } else {
