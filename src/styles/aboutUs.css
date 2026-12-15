@@ -1454,27 +1454,21 @@
 }
 
 .about-ch3-card-name-below {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  border-radius: 9999px;
-  background: rgba(10, 14, 22, 0.72);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  display: inline-block;
+  margin-top: 4px;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(18px, 1.85vw, 24px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ch3-accent-soft, #f8fafc);
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+  transition: color 0.38s ease, text-shadow 0.38s ease;
 }
 
-.about-ch3-card-name-below .tag-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ch3-accent, #38bdf8);
+.about-ch3-card-name-below.is-die-active {
+  color: var(--ch3-accent, #38bdf8);
+  text-shadow: 0 0 22px var(--ch3-accent, rgba(56, 189, 248, 0.55));
 }
 
 .about-ch3-hero-card:hover,

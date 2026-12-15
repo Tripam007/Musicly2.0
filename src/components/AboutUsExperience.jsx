@@ -883,6 +883,17 @@ export default function AboutUsExperience({
             cardEl.style.transform = `scale(${sc.toFixed(3)})`;
             cardEl.style.pointerEvents = focus > 0.25 ? 'auto' : 'none';
 
+            // Scene title is white by default, shifts to the die's color when the die reaches it,
+            // and returns to white as the die leaves.
+            const labelEl = cardEl.querySelector('.about-ch3-card-name-below');
+            if (labelEl) {
+              if (dist < 0.055) {
+                labelEl.classList.add('is-die-active');
+              } else {
+                labelEl.classList.remove('is-die-active');
+              }
+            }
+
             if (panProgress >= center - 0.002 && panProgress <= center + 0.015 && !ch3CardStopDoneRef.current.has(idx) && isAutoScrollingRef.current) {
               ch3CardStopDoneRef.current.add(idx);
               const exactProgress = 0.40 + (0.14 + center * 0.80) * 0.20;
@@ -1392,7 +1403,6 @@ export default function AboutUsExperience({
                       </Tilt>
                     </div>
                     <div className="about-ch3-card-name-below">
-                      <span className="tag-dot" />
                       <span>{item.name}</span>
                     </div>
                   </div>
