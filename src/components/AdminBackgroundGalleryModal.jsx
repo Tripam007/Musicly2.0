@@ -12,7 +12,7 @@ import {
   Shuffle,
   MonitorPlay
 } from 'lucide-react';
-import { process4KImageFile, isGeminiShareLink, deduplicateBackgrounds } from '../utils/studioBackgroundsDB';
+import { process4KImageFile, isGeminiShareLink, deduplicateBackgrounds, getStudioWallpaperThumbUrl } from '../utils/studioBackgroundsDB';
 import { isLiveVisual } from '../utils/publicScenesDB';
 
 export default function AdminBackgroundGalleryModal({
@@ -253,14 +253,24 @@ export default function AdminBackgroundGalleryModal({
                       loop
                       muted
                       playsInline
+                      preload="metadata"
                       className="admin-bg-thumb-img"
                     />
                   ) : (
                     <img 
-                      src={bg.url} 
+                      src={bg.thumbUrl || getStudioWallpaperThumbUrl(bg.url)} 
                       alt={bg.title || `Background ${idx + 1}`}
                       className="admin-bg-thumb-img"
                       loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        if (e.currentTarget.dataset.fallbackTried !== '1' && bg.url && e.currentTarget.src !== bg.url) {
+                          e.currentTarget.dataset.fallbackTried = '1';
+                          e.currentTarget.src = bg.url;
+                        } else {
+                          e.currentTarget.style.opacity = '0';
+                        }
+                      }}
                     />
                   )}
                   

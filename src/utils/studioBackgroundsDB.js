@@ -16,6 +16,25 @@ function getVisualCacheKey(dataUrl) {
   return `${dataUrl.length}:${dataUrl.slice(0, 64)}:${dataUrl.slice(-32)}`;
 }
 
+/**
+ * Returns a lightweight ~17KB JPEG thumbnail URL for built-in wallpapers
+ * in /assets/wallpapers/ so thumbnail grids load near-instantly.
+ */
+export function getStudioWallpaperThumbUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (!url.startsWith('/assets/wallpapers/') || url.startsWith('/assets/wallpapers/thumbs/')) {
+    return url;
+  }
+  const cleanPath = url.split('?')[0];
+  const fileName = cleanPath.slice('/assets/wallpapers/'.length);
+  if (!fileName || fileName.includes('/')) return url;
+  const dotIdx = fileName.lastIndexOf('.');
+  if (dotIdx <= 0) return url;
+  const ext = fileName.slice(dotIdx).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) return url;
+  return `/assets/wallpapers/thumbs/${fileName.slice(0, dotIdx)}.jpg`;
+}
+
 async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
   if (!dataUrl || typeof dataUrl !== 'string') return '';
   if (!dataUrl.startsWith('data:')) return dataUrl;

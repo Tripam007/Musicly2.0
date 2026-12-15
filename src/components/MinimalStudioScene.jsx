@@ -71,7 +71,8 @@ import {
   deduplicateBackgrounds,
   getVisualCanonicalKey,
   removeStudioBackground,
-  markStudioVisualDeleted
+  markStudioVisualDeleted,
+  getStudioWallpaperThumbUrl
 } from '../utils/studioBackgroundsDB';
 import { isLiveVisual } from '../utils/publicScenesDB';
 import { getUnreadStudioNotificationCount, addStudioNotification } from '../utils/studioNotificationsDB';
@@ -2157,12 +2158,19 @@ export default function MinimalStudioScene({
                       const bgUrl = typeof bg === 'string' ? bg : bg.url;
                       const isSelected = activeVisualUrl ? (bgUrl === activeVisualUrl) : ((mediaPhotoIndex % (studioBackgrounds.length || 1)) === idx);
                       const isVideo = (typeof bg === 'object' && bg.type === 'video') || isLiveVisual(bgUrl);
+                      const thumbUrl = (typeof bg === 'object' && bg?.thumbUrl) ? bg.thumbUrl : getStudioWallpaperThumbUrl(bgUrl);
 
                       return (
                         <button
                           key={bg.id || `quick-bg-${idx}`}
                           type="button"
                           className={`ref-glass-bg-thumb-btn ${isSelected ? 'selected' : ''}`}
+                          onMouseEnter={() => {
+                            if (!isVideo && bgUrl && !bgUrl.startsWith('data:')) {
+                              const pre = new Image();
+                              pre.src = bgUrl;
+                            }
+                          }}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleSelectStudioBg(idx, bg);
@@ -2177,14 +2185,24 @@ export default function MinimalStudioScene({
                               loop
                               muted
                               playsInline
+                              preload="metadata"
                               className="ref-glass-bg-thumb-media"
                             />
                           ) : (
                             <img
-                              src={bgUrl}
+                              src={thumbUrl}
                               alt=""
                               className="ref-glass-bg-thumb-media"
                               loading="lazy"
+                              decoding="async"
+                              onError={(e) => {
+                                if (e.currentTarget.dataset.fallbackTried !== '1' && bgUrl && thumbUrl !== bgUrl) {
+                                  e.currentTarget.dataset.fallbackTried = '1';
+                                  e.currentTarget.src = bgUrl;
+                                } else {
+                                  e.currentTarget.style.opacity = '0';
+                                }
+                              }}
                             />
                           )}
                           {isSelected && (
