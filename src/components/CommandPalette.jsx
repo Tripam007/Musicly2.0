@@ -23,7 +23,9 @@ import {
   Rewind,
   Hand,
   Activity,
-  Database
+  Database,
+  Compass,
+  Music
 } from 'lucide-react';
 import { modKeyName } from '../utils/platform';
 

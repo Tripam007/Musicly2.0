@@ -7,7 +7,6 @@ import {
   Heart, 
   Music, 
   Plus, 
-  Sparkles, 
   Trash2,
   ListMusic,
   Download,
