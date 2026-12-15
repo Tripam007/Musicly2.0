@@ -2374,7 +2374,14 @@ export default function MinimalStudioScene({
                     aria-hidden="true"
                     decoding="async"
                     className="ref-main-photo-img"
-                    style={{ filter: 'blur(8px)', transform: 'scale(1.03)' }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 1,
+                      filter: 'blur(8px)',
+                      transform: 'scale(1.03)',
+                      pointerEvents: 'none'
+                    }}
                   />
                 )}
                 <img
