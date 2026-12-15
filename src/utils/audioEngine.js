@@ -261,8 +261,8 @@ class AudioEngine {
       onStateChange: (state) => {
         if (this.playbackMode === 'youtube') {
           if (window.YT && state === window.YT.PlayerState.PLAYING) {
-            if (!this.isPlaying) {
-              // Guard against YouTube starting late after user paused
+            if (ytEngine.isPaused) {
+              // Guard against YouTube starting late after an explicit user/app pause
               ytEngine.pause();
               return;
             }
