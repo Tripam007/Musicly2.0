@@ -868,8 +868,9 @@ export default function AboutUsExperience({
 
             const isCenteredStill = moveT === 0 || moveT === 1;
             const rollDeg = (segIdx + easedMove) * 360;
-            const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * 62;
-            const dieScale = isCenteredStill ? 1 : 1 + Math.sin(easedMove * Math.PI) * 0.1;
+            const maxArch = Math.min(130, Math.round(window.innerHeight * 0.17));
+            const archY = isCenteredStill ? 0 : -Math.sin(easedMove * Math.PI) * maxArch;
+            const dieScale = isCenteredStill ? 1 : 1 + Math.sin(easedMove * Math.PI) * 0.14;
             ch3CenterDieRef.current.style.transform = `translateY(${archY.toFixed(1)}px) rotate(${rollDeg.toFixed(1)}deg) scale(${dieScale.toFixed(3)})`;
           }
         } else {
