@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, 
   Check, 
-  Sparkles, 
   Copy, 
   CheckCheck, 
   ChevronRight,
@@ -256,7 +255,6 @@ export default function StudioThemePaletteModal({
                 <div className="palette-item-header">
                   <div className="palette-item-title-wrap">
                     <div className="palette-auto-badge">
-                      <Sparkles size={11} />
                       <span>BACKGROUND ADAPTIVE</span>
                     </div>
                     <h4 className="palette-item-name">{autoTheme.name}</h4>

@@ -16,7 +16,6 @@ import {
   Globe, 
   FileAudio, 
   Palette,
-  Sparkles,
   Image as ImageIcon,
   Wand2,
   RefreshCw,
@@ -1429,7 +1428,7 @@ export default function AdminDashboardModal({
             className={`admin-nav-btn ${activeTab === 'scenes' ? 'active' : ''}`}
             onClick={() => setActiveTab('scenes')}
           >
-            <Sparkles size={15} /> Room Themes ({customScenes.length})
+            Room Themes ({customScenes.length})
           </button>
           <button 
             className={`admin-nav-btn ${activeTab === 'playlists' ? 'active' : ''}`}
@@ -2144,7 +2143,7 @@ export default function AdminDashboardModal({
                   className="admin-publish-action-btn"
                   disabled={sceneSubmitting}
                 >
-                  <Sparkles size={16} /> {sceneSubmitting ? 'Publishing Theme...' : 'Publish Room Theme'}
+                  {sceneSubmitting ? 'Publishing Theme...' : 'Publish Room Theme'}
                 </button>
               </form>
 
@@ -2160,7 +2159,7 @@ export default function AdminDashboardModal({
                       onError={(e) => { e.target.src = '/assets/images/cozy_bedroom.jpg'; }}
                     />
                     <div className="scene-preview-live-tag">
-                      <Sparkles size={11} /> Preview
+                      Preview
                     </div>
                   </div>
                   <div className="scene-card-info">
@@ -3310,7 +3309,6 @@ export default function AdminDashboardModal({
 
             {/* Helper Notice for Admin */}
             <div className="admin-playlist-lang-notice">
-              <Sparkles size={14} className="text-amber-400" />
               <span>
                 <strong>Language-Curated Visibility:</strong> When listeners select a language (English, Hindi, Bengali, Other, or All), only playlists curated for that specific language will appear across all scenes.
               </span>

@@ -462,7 +462,6 @@ export default function AudioSettingsModal({
                       </div>
 
                       <div className="streaming-card-footer">
-                        <Sparkles size={14} className="streaming-benefit-icon" />
                         <span>{opt.benefit}</span>
                       </div>
                     </button>
@@ -565,7 +564,6 @@ export default function AudioSettingsModal({
                     disabled={!tactileState.enabled}
                     title="Click to audition current feedback sound"
                   >
-                    <Sparkles size={16} />
                     <span>Test Feedback Sound</span>
                   </button>
                   <span className="tactile-test-hint">Click to preview volume & tone</span>

@@ -653,7 +653,6 @@ export default function SceneSelector({
 
             {/* Coming Soon Vibes Banner at the end of scene box */}
             <div className="scenes-coming-soon-banner">
-              <Sparkles size={14} className="scenes-coming-soon-icon" />
               <span className="scenes-coming-soon-text">More vibes coming soon. Stay tuned....</span>
             </div>
           </div>

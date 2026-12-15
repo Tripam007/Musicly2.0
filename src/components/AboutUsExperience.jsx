@@ -7,7 +7,6 @@ import {
   Heart, 
   ListMusic, 
   Upload, 
-  Sparkles, 
   Disc3, 
   Radio,
   SkipForward,
@@ -1187,7 +1186,6 @@ export default function AboutUsExperience({
             className="about-floating-object about-badge-tag" 
             style={{ top: '24%', right: '14%', transform: 'rotate(5deg)' }}
           >
-            <Sparkles size={11} className="badge-accent" />
             <span>432Hz • ANALOG TAPE</span>
           </div>
 

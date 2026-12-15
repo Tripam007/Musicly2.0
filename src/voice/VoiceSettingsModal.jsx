@@ -380,7 +380,6 @@ export const VoiceSettingsModal = ({
         <div className="voice-settings-section-divider">
           <div className="voice-section-header">
             <div className="voice-section-title">
-              <Sparkles size={16} className="voice-section-icon" />
               <span>Voice Personalities</span>
             </div>
             <span className="voice-section-hint">Select a signature AI personality for your session</span>
@@ -475,7 +474,6 @@ export const VoiceSettingsModal = ({
         <div className="voice-settings-section-divider">
           <div className="voice-section-header">
             <div className="voice-section-title">
-              <Sparkles size={16} className="voice-section-icon" />
               <span>Voice Library & Custom Models</span>
             </div>
             <span className="voice-section-hint">Individual voice models and preview synthesis</span>
@@ -586,7 +584,6 @@ export const VoiceSettingsModal = ({
               className="voice-apikey-toggle"
               onClick={() => setShowGeminiKeyInput(!showGeminiKeyInput)}
             >
-              <Sparkles size={13} />
               <span>{geminiApiKey ? 'Google Gemini AI Connected (Click to edit)' : '✨ Connect Google Gemini AI Key for Universal Commands'}</span>
             </button>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Shield, Clock } from 'lucide-react';
+import { X, Shield, Clock } from 'lucide-react';
 
 export default function AirInstructionsGlassBox({ isOpen, onClose, secondsRemaining = 8 }) {
   if (!isOpen) return null;
@@ -57,7 +57,7 @@ export default function AirInstructionsGlassBox({ isOpen, onClose, secondsRemain
             <div>
               <div className="air-glass-badge-row">
                 <span className="air-glass-badge">
-                  <Sparkles size={11} className="text-cyan-400" /> CAMERA ACTIVE
+                  CAMERA ACTIVE
                 </span>
                 <span className="air-glass-timer-pill">
                   <Clock size={11} /> {secondsRemaining}s

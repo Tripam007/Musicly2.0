@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Disc, Radio, Music, Music2, Play, ExternalLink, X, Coffee, Lightbulb, CloudRain, Sparkles, Heart, Zap, Eye, EyeOff } from 'lucide-react';
+import { Disc, Radio, Music, Music2, Play, ExternalLink, X, Coffee, Lightbulb, CloudRain, Heart, Zap, Eye, EyeOff } from 'lucide-react';
 import { 
   playGuitarSound, 
   playLampSwitchSound, 
@@ -943,7 +943,7 @@ export default function InteractiveBackdropHotspots({
                 {spot.type === 'window' && <CloudRain size={15} />}
                 {spot.type === 'companion' && <Heart size={15} />}
                 {spot.type === 'neon' && <Zap size={15} />}
-                {!['lamp', 'coffee', 'music', 'guitar', 'window', 'companion', 'neon'].includes(spot.type) && <Sparkles size={15} />}
+                {!['lamp', 'coffee', 'music', 'guitar', 'window', 'companion', 'neon'].includes(spot.type) && <Disc size={15} />}
               </div>
               <span className="dynamic-hotspot-tooltip">{spot.name}</span>
             </button>
@@ -984,7 +984,6 @@ export default function InteractiveBackdropHotspots({
           }}
           onClick={(e) => { e.stopPropagation(); setActiveSpotBubble(null); }}
         >
-          <Sparkles size={13} className="bubble-sparkle-icon" />
           <span>{activeSpotBubble.text}</span>
           <div className="dynamic-bubble-tail" />
         </div>

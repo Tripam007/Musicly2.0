@@ -16,7 +16,6 @@ import {
   Upload, 
   Sliders, 
   ImageIcon, 
-  Sparkles, 
   Keyboard, 
   ArrowRight,
   X,
@@ -257,7 +256,7 @@ export default function CommandPalette({
         category: 'Scenes',
         title: 'Next Available Scene',
         subtitle: 'Cycle to next visual atmosphere',
-        icon: Sparkles,
+        icon: Compass,
         shortcut: 'N',
         action: () => onNextScene?.()
       }
@@ -341,7 +340,7 @@ export default function CommandPalette({
         category: 'General',
         title: 'Cinematic Opening Screen ("Thanks for listening.")',
         subtitle: 'Atmospheric opening with smooth scroll and sayings',
-        icon: Sparkles,
+        icon: Music,
         shortcut: '⇧O',
         action: () => onOpenCinematicIntro?.()
       });

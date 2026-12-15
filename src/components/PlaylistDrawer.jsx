@@ -1336,7 +1336,7 @@ export default function PlaylistDrawer({
 
             {sortedFilteredTracks.length === 0 ? (
               <div className="drawer-empty-state">
-                <Sparkles size={30} className="empty-icon" />
+                <Music size={30} className="empty-icon" />
                 <p>
                   {mainSource === 'favorites'
                     ? 'No liked songs yet. Click the heart icon on any song to add it to your favorites!'

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Play, Pause, Disc3, Sparkles, Sliders, RotateCw, Compass, Music, Volume2 } from 'lucide-react';
+import { Play, Pause, Disc3, Sliders, RotateCw, Compass, Music, Volume2 } from 'lucide-react';
 import { CircularGallery } from './ui/circular-gallery';
 
 export default function CircularGalleryScene({
@@ -91,7 +91,7 @@ export default function CircularGalleryScene({
           <div className="hud-header-row">
             <div className="hud-badge-title">
               <span className="hud-sparkle-dot">
-                <Sparkles size={14} className="hud-icon-spin" />
+                <Disc3 size={14} className="hud-icon-spin" />
               </span>
               <span className="hud-title-text">3D Celestial Song Carousel</span>
             </div>

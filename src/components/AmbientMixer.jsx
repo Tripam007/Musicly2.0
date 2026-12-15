@@ -9,7 +9,6 @@ import {
   Coffee,
   Volume2,
   RotateCcw,
-  Sparkles,
   Bug
 } from 'lucide-react';
 
@@ -136,7 +135,7 @@ export default function AmbientMixer({
 
         {/* Quick Presets row */}
         <div className="ambient-presets-row">
-          <span className="presets-label"><Sparkles size={14} /> Presets:</span>
+          <span className="presets-label">Presets:</span>
           {Object.entries(PRESETS).map(([key, p]) => {
             const active = isPresetActive(key);
             return (

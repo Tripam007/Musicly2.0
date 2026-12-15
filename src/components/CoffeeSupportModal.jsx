@@ -212,7 +212,6 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
             <div className="admin-coffee-header">
               <div className="admin-coffee-tag-pill">
                 <span className="admin-live-indicator" />
-                <Sparkles size={13} className="admin-tag-icon" />
                 <span>CREATOR COFFEE LEDGER</span>
               </div>
               <h2 id="coffee-modal-title" className="admin-ledger-title">

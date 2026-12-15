@@ -23,7 +23,6 @@ import {
   Maximize2,
   Minimize2,
   X,
-  Sparkles,
   Check,
   Plus,
   Trash2,
@@ -1873,7 +1872,6 @@ export default function VinylScene({
       {/* Gentle Calm Scene Exit Notification */}
       {gymExitNotice && (
         <div className="vinyl-gym-calm-exit-toast" role="status" aria-live="polite">
-          <Sparkles size={16} className="text-amber-400 animate-spin" style={{ animationDuration: '3s' }} />
           <span>{gymExitNotice}</span>
         </div>
       )}
@@ -3405,7 +3403,7 @@ export default function VinylScene({
                     title="Browse and play official Musicly public playlists"
                   >
                     <div className="vinyl-source-icon-wrap">
-                      <Sparkles size={18} />
+                      <ListMusic size={18} />
                     </div>
                     <div className="vinyl-source-info">
                       <div className="vinyl-source-title-row">
@@ -3763,7 +3761,6 @@ export default function VinylScene({
                     <div className="vinyl-type-description">
                       {newPlaylistTarget === 'musicly' ? (
                         <span>
-                          <Sparkles size={13} style={{ verticalAlign: 'middle', marginRight: 5, color: '#ffd166' }} />
                           Published publicly to all users worldwide under official Musicly Playlists.
                         </span>
                       ) : (

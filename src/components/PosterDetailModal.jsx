@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Disc, Play, Sparkles, Music2, CheckCircle2 } from 'lucide-react';
+import { X, Disc, Play, Music2, CheckCircle2 } from 'lucide-react';
 
 export default function PosterDetailModal({
   isOpen,
@@ -46,7 +46,7 @@ export default function PosterDetailModal({
               <p className="spotlight-bio">{posterData.description}</p>
               {posterData.stats && (
                 <div className="spotlight-stats-badge">
-                  <Sparkles size={12} /> {posterData.stats}
+                  {posterData.stats}
                 </div>
               )}
             </div>
@@ -75,7 +75,6 @@ export default function PosterDetailModal({
           {/* Fun Trivia Note */}
           {posterData.trivia && (
             <div className="spotlight-trivia-pill">
-              <Sparkles size={14} className="trivia-icon" />
               <span>{posterData.trivia}</span>
             </div>
           )}

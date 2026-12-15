@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Star, MessageSquare, Send, Sparkles } from 'lucide-react';
+import { X, Star, MessageSquare, Send } from 'lucide-react';
 import { submitFeedback } from '../utils/feedbackDB';
 
 const RATING_CONFIG = {
@@ -259,7 +259,6 @@ export default function FeedbackModal({
             {/* Header */}
             <div className="feedback-header">
               <div className="feedback-pill-badge">
-                <Sparkles size={13} className="feedback-badge-icon" />
                 <span>LISTENER REVIEW</span>
               </div>
               <h3 id="feedback-modal-title" className="feedback-title">

@@ -5,7 +5,6 @@ import {
   Search, 
   Play, 
   Navigation, 
-  Sparkles, 
   Command as CommandIcon,
   Mic
 } from 'lucide-react';
@@ -64,7 +63,7 @@ export default function KeyboardShortcutsModal({
       {
         id: 'scenes',
         title: 'Atmospheric Scenes',
-        icon: Sparkles,
+        icon: Navigation,
         shortcuts: sceneShortcuts
       },
       {

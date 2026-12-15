@@ -10,7 +10,6 @@ import {
   ShieldCheck, 
   Image as ImageIcon,
   Shuffle,
-  Sparkles,
   MonitorPlay
 } from 'lucide-react';
 import { process4KImageFile, isGeminiShareLink, deduplicateBackgrounds } from '../utils/studioBackgroundsDB';
@@ -314,7 +313,6 @@ export default function AdminBackgroundGalleryModal({
             <div className="admin-bg-gemini-notice">
               <div className="admin-bg-gemini-notice-header">
                 <div className="admin-bg-gemini-title-wrap">
-                  <Sparkles size={16} color="#60a5fa" />
                   <span className="admin-bg-gemini-notice-title">Gemini Share Link Detected</span>
                 </div>
                 <button 
@@ -452,7 +450,6 @@ export default function AdminBackgroundGalleryModal({
             </div>
 
             <div className="admin-bg-quality-badge" title="Retina Ultra HD Quality Visuals">
-              <Sparkles size={11} className="admin-bg-sparkle-icon" />
               <span>4K UHD • Lossless</span>
             </div>
           </div>

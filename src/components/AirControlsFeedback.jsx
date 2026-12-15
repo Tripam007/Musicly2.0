@@ -8,7 +8,6 @@ import {
   VolumeX, 
   Volume1, 
   Heart, 
-  Sparkles,
   Hand,
   Headphones
 } from 'lucide-react';
@@ -60,7 +59,7 @@ export default function AirControlsFeedback({ feedback }) {
         return <Heart size={17} className="text-slate-400" />;
       case 'AMBIENCE_ON':
       case 'AMBIENCE_OFF':
-        return <Sparkles size={17} className="text-amber-300" />;
+        return <Hand size={17} className="text-amber-300" />;
       case 'HEADPHONES_CONNECTED':
         return <Headphones size={17} className="text-emerald-400" />;
       case 'HEADPHONES_DISCONNECTED':
