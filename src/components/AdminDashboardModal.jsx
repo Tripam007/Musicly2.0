@@ -139,6 +139,7 @@ export default function AdminDashboardModal({
 }) {
   const [activeTab, setActiveTab] = useState('list'); // 'list' | 'upload' | 'scenes' | 'playlists'
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
 
   // 🎵 Playlist Management States
   const [playlistSearchQuery, setPlaylistSearchQuery] = useState('');
@@ -1483,6 +1484,7 @@ export default function AdminDashboardModal({
               <div className="admin-search-bar">
                 <Search size={15} />
                 <input 
+                  ref={searchInputRef}
                   type="text" 
                   placeholder={
                     isLiveAgentActive 
@@ -1508,7 +1510,12 @@ export default function AdminDashboardModal({
                   <button 
                     type="button" 
                     className="admin-clear-search-btn" 
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      // Focus synchronously inside user gesture so mobile virtual keyboard opens
+                      searchInputRef.current?.focus();
+                      requestAnimationFrame(() => searchInputRef.current?.focus());
+                    }}
                     title="Clear search"
                   >
                     <X size={13} />
