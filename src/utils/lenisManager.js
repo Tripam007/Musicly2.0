@@ -55,9 +55,9 @@ export function initMusiclyLenis() {
 
   const rootLenis = new Lenis({
     autoRaf: true,
-    lerp: 0.085,
+    lerp: 0.11,
     smoothWheel: true,
-    wheelMultiplier: 0.95,
+    wheelMultiplier: 1.0,
     touchMultiplier: 1.0,
     syncTouch: false,
     prevent: (node) => {
@@ -89,9 +89,9 @@ export function initMusiclyLenis() {
         content: scrollContainer,
         eventsTarget: scrollContainer,
         autoRaf: true,
-        lerp: 0.16,
+        lerp: 0.18,
         smoothWheel: true,
-        wheelMultiplier: 1.05,
+        wheelMultiplier: 1.0,
         touchMultiplier: 1.0,
         syncTouch: false,
         overscroll: false
@@ -117,7 +117,10 @@ export function initMusiclyLenis() {
   };
 
   window.addEventListener('wheel', handleCaptureWheel, { capture: true, passive: true });
-  const cleanupInterval = window.setInterval(cleanupDisconnected, 5000);
+  const cleanupInterval = window.setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    cleanupDisconnected();
+  }, 15000);
 
   return () => {
     window.removeEventListener('wheel', handleCaptureWheel, { capture: true });
