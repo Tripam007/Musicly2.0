@@ -331,10 +331,6 @@ export default function Player({
               className="ctrl-icon-btn player-download-btn"
               onClick={async (e) => {
                 e.stopPropagation();
-                if (!user || user.isAnonymous) {
-                  if (onOpenAuthModal) onOpenAuthModal();
-                  return;
-                }
                 const btn = e.currentTarget;
                 btn.disabled = true;
                 btn.style.opacity = '0.55';
@@ -345,7 +341,7 @@ export default function Player({
                   btn.style.opacity = '';
                 }
               }}
-              title={(!user || user.isAnonymous) ? "Sign in to download songs (.mp3)" : "Download this song (.mp3)"}
+              title="Download this song (.mp3)"
               aria-label="Download this song (.mp3)"
             >
               <Download size={18} />

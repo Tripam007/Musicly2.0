@@ -3476,20 +3476,11 @@ export default function App() {
     setDeletedTrackIds([]);
   };
 
-  // Download YouTube or custom/library track to device & store in IndexedDB for 100% offline playback
+  // Download track to local PC as .mp3 & store in IndexedDB for offline playback
   const handleDownloadTrack = async (track) => {
     if (!track) return;
-    if (!user || user.isAnonymous) {
-      setToastMessage('Please sign in to your Musicly account to download songs.');
-      setShowToast(true);
-      setIsAuthOpen(true);
-      return;
-    }
     const ytId = track.youtubeId || extractYouTubeId(track.audioUrl);
     try {
-      setToastMessage(`Preparing "${track.title || 'Track'}.mp3"...`);
-      setShowToast(true);
-
       let audioBlob = track.blob || null;
 
       // 1. Resolve direct playable URL from track or master original track resolver
@@ -3515,7 +3506,7 @@ export default function App() {
         }
       }
 
-      // 2. If not fetched directly, generate fast offline audio for this track
+      // 2. If not fetched directly, generate fast offline MP3 audio for this track
       if (!audioBlob) {
         audioBlob = await downloadYouTubeAudio(
           ytId,
@@ -3532,35 +3523,33 @@ export default function App() {
       const filename = `${safeTitle} - ${safeArtist}.mp3`;
       triggerFileDownload(mp3Blob, filename);
 
-      // 4. Save into IndexedDB so it's also 100% available in the Offline Library tab
-      const blobUrl = URL.createObjectURL(mp3Blob);
-      const updatedTrack = {
-        ...track,
-        audioUrl: blobUrl,
-        blob: mp3Blob,
-        hasOfflineAudio: true,
-        isOfflineDownloaded: true,
-        isCustom: true
-      };
+      // 4. Save into IndexedDB for offline library access when signed in
+      if (user && !user.isAnonymous) {
+        const blobUrl = URL.createObjectURL(mp3Blob);
+        const updatedTrack = {
+          ...track,
+          audioUrl: blobUrl,
+          blob: mp3Blob,
+          hasOfflineAudio: true,
+          isOfflineDownloaded: true,
+          isCustom: true
+        };
 
-      await saveTrackToDB(updatedTrack, mp3Blob, user);
+        await saveTrackToDB(updatedTrack, mp3Blob, user);
 
-      setCustomTracks(prev => {
-        const exists = prev.some(t => t.id === track.id);
-        if (exists) {
-          return prev.map(t => t.id === track.id ? updatedTrack : t);
-        } else {
-          return [updatedTrack, ...prev];
-        }
-      });
+        setCustomTracks(prev => {
+          const exists = prev.some(t => t.id === track.id);
+          if (exists) {
+            return prev.map(t => t.id === track.id ? updatedTrack : t);
+          } else {
+            return [updatedTrack, ...prev];
+          }
+        });
+      }
 
       playTingSound();
-      setToastMessage(`Downloaded "${filename}"`);
-      setShowToast(true);
     } catch (err) {
       console.warn("Download track notice:", err);
-      setToastMessage('Could not download track.');
-      setShowToast(true);
     }
   };
 
