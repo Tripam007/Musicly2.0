@@ -35,6 +35,7 @@ class AudioEngine {
 
     // Track loading & retry state
     this.activeLoadPromise = null;
+    this.playRequestSeq = 0;
     this.lastSrc = '';
     this.keepaliveAudio = null;
 
@@ -260,6 +261,11 @@ class AudioEngine {
       onStateChange: (state) => {
         if (this.playbackMode === 'youtube') {
           if (window.YT && state === window.YT.PlayerState.PLAYING) {
+            if (!this.isPlaying) {
+              // Guard against YouTube starting late after user paused
+              ytEngine.pause();
+              return;
+            }
             this.isPlaying = true;
             this.startMediaSessionKeepalive();
             this.notifyState();
@@ -488,6 +494,7 @@ class AudioEngine {
   // Load and play a specific track
   async playTrack(track, startTime = 0) {
     if (!track) return;
+    const reqId = ++this.playRequestSeq;
     const isHidden = typeof document !== 'undefined' && document.hidden;
     const shouldCrossfade = Boolean(this.pendingCrossfadeIn && this.crossfadeEnabled && !isHidden);
     this.pendingCrossfadeIn = false;
@@ -522,6 +529,10 @@ class AudioEngine {
       this.notifyState();
       const startVol = shouldCrossfade ? 0.05 : this.volume;
       await ytEngine.playVideo(route.ytId, startTime, startVol);
+      if (reqId !== this.playRequestSeq || !this.isPlaying) {
+        ytEngine.pause();
+        return;
+      }
       if (shouldCrossfade) this.startIncomingFadeIn(1500, 'youtube');
     } else if (route.mode === 'native' && route.url) {
       this.playbackMode = 'native';
@@ -529,10 +540,15 @@ class AudioEngine {
       // Stop YouTube cleanly
       ytEngine.stop();
       await this.playNativeUrl(route.url, startTime, shouldCrossfade);
+      if (reqId !== this.playRequestSeq || !this.isPlaying) {
+        if (this.audio) this.audio.pause();
+        return;
+      }
       if (shouldCrossfade) this.startIncomingFadeIn(2000, 'native');
     } else {
       // Stream upgrade attempt (fallback resolution without synthetic chord fallback)
       const upgraded = await resolveTrackAudioStreamAsync(track);
+      if (reqId !== this.playRequestSeq) return;
       if (upgraded && upgraded.audioUrl && isDirectPlayableAudio(upgraded.audioUrl)) {
         this.playbackMode = 'native';
         ytEngine.stop();
@@ -545,6 +561,9 @@ class AudioEngine {
           this.isPlaying = true;
           this.notifyState();
           await ytEngine.playVideo(fallbackYtId, startTime, this.volume);
+          if (reqId !== this.playRequestSeq || !this.isPlaying) {
+            ytEngine.pause();
+          }
         } else {
           console.warn('[Musicly AudioEngine] No playable audio source found for track:', track.title);
         }
@@ -669,15 +688,17 @@ class AudioEngine {
 
   // Pause playback
   pause() {
+    this.playRequestSeq++;
     if (this.stallTimeout) clearTimeout(this.stallTimeout);
     this.isPlaying = false;
+    this.stopCrossfadeAnimations();
     this.stopMediaSessionKeepalive();
     this.notifyState();
 
-    if (this.playbackMode === 'youtube') {
-      ytEngine.pause();
-    } else if (this.playbackMode === 'native' && this.audio) {
-      this.audio.pause();
+    // Always pause both backends so nothing lingers in the background
+    ytEngine.pause();
+    if (this.audio) {
+      try { this.audio.pause(); } catch {}
     }
   }
 
@@ -689,7 +710,7 @@ class AudioEngine {
     this.crossfadeTriggeredTrackId = null;
 
     if (this.playbackMode === 'youtube') {
-      ytEngine.seek(clamped);
+      ytEngine.seek(clamped, this.isPlaying);
       setTimeout(() => { this.isSeeking = false; }, 200);
     } else if (this.playbackMode === 'native' && this.audio) {
       try {

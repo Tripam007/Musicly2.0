@@ -100,6 +100,7 @@ class YouTubeAudioEngine {
     this.pendingStartTime = 0;
     this.pendingVolume = 1;
     this.isSeeking = false;
+    this.isPaused = false;
     this.lastSeekTime = 0;
 
     // Reactively adjust active player quality when settings change
@@ -175,12 +176,14 @@ class YouTubeAudioEngine {
                   if (this.player.unMute) this.player.unMute();
                 } catch (muteErr) {}
 
-                if (this.pendingVideoId) {
+                if (this.pendingVideoId && !this.isPaused) {
                   const pVid = this.pendingVideoId;
                   const pStart = this.pendingStartTime;
                   const pVol = this.pendingVolume;
                   this.pendingVideoId = null;
                   this.playVideo(pVid, pStart, pVol);
+                } else {
+                  this.pendingVideoId = null;
                 }
                 resolve(this.player);
               },
@@ -270,12 +273,17 @@ class YouTubeAudioEngine {
 
   async playVideo(videoId, startSeconds = 0, volume = 1) {
     if (!videoId) return;
+    this.isPaused = false;
 
     if (!this.isReady || !this.player || typeof this.player.loadVideoById !== 'function') {
       this.pendingVideoId = videoId;
       this.pendingStartTime = startSeconds;
       this.pendingVolume = volume;
       await this.init();
+      if (this.isPaused) {
+        this.pendingVideoId = null;
+        return;
+      }
       // If player is now ready (handles case where initPromise was already resolved), start playback immediately!
       if (this.player && typeof this.player.loadVideoById === 'function') {
         const pVid = this.pendingVideoId || videoId;
@@ -336,6 +344,9 @@ class YouTubeAudioEngine {
   }
 
   pause() {
+    this.isPaused = true;
+    this.pendingVideoId = null;
+    this.clearBufferingWatchdog();
     this.stopProgressTracking();
     if (this.player && this.player.pauseVideo) {
       try {
@@ -345,6 +356,7 @@ class YouTubeAudioEngine {
   }
 
   resume() {
+    this.isPaused = false;
     if (this.player && this.player.playVideo) {
       try {
         if (this.player.unMute) this.player.unMute();
@@ -356,8 +368,10 @@ class YouTubeAudioEngine {
 
   startBufferingWatchdog() {
     this.clearBufferingWatchdog();
+    if (this.isPaused) return;
     // 1. Gently nudge the player if buffering takes more than 2.8s
     this.bufferingWatchdog = setTimeout(() => {
+      if (this.isPaused) return;
       try {
         if (this.player && typeof this.player.getPlayerState === 'function') {
           const state = this.player.getPlayerState();
@@ -371,6 +385,7 @@ class YouTubeAudioEngine {
 
     // 2. If buffering or stalled for more than 5.5s (silent embed block), trigger error recovery to swap stream
     this.bufferingFallbackWatchdog = setTimeout(() => {
+      if (this.isPaused) return;
       try {
         if (this.player && typeof this.player.getPlayerState === 'function') {
           const state = this.player.getPlayerState();
@@ -401,6 +416,8 @@ class YouTubeAudioEngine {
   }
 
   stop() {
+    this.isPaused = true;
+    this.pendingVideoId = null;
     this.clearBufferingWatchdog();
     this.stopProgressTracking();
     this.currentVideoId = null;
@@ -411,12 +428,12 @@ class YouTubeAudioEngine {
     }
   }
 
-  seek(seconds) {
+  seek(seconds, shouldResume = !this.isPaused) {
     if (this.player && this.player.seekTo) {
       try {
         this.isSeeking = true;
         this.player.seekTo(seconds, true);
-        if (this.player.playVideo) {
+        if (shouldResume && !this.isPaused && this.player.playVideo) {
           this.player.playVideo();
         }
         setTimeout(() => {
