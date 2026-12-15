@@ -3478,22 +3478,6 @@
   }
 }
 
-/* Accessibility: Respect Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .vinyl-record-disc.is-spinning,
-  .modern-record-disc.is-spinning {
-    animation: none !important;
-  }
-  .vinyl-tonearm-assembly,
-  .modern-tonearm-assembly {
-    transition: none !important;
-  }
-  .vinyl-waveform-track.is-playing .vinyl-waveform-bar.is-played,
-  .modern-barcode-column.is-active .modern-barcode-bar {
-    animation: none !important;
-  }
-}
-
 /* ==========================================================================
    VINYL SCENE — Liked Songs White Popover Box (Beside Rail)
    ========================================================================== */

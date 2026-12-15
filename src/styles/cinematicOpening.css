@@ -485,14 +485,3 @@
   }
 }
 
-/* Prefers-reduced-motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-train-container,
-  .train-panorama-track,
-  .train-interior-stage,
-  .train-glass-sheen,
-  .train-speed-poles-track {
-    transition: none !important;
-    animation: none !important;
-  }
-}

@@ -1147,6 +1147,7 @@ export default function AboutUsExperience({
 
         {/* 🍂 Falling Autumn Leaves Effect */}
         <FallingLeaves
+          respectReducedMotion={false}
           zIndex={12}
           count={24}
           size={[13, 24]}

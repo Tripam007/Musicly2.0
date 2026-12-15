@@ -2235,26 +2235,6 @@
   }
 }
 
-/* ==========================================================================
-   11. ACCESSIBILITY / PREFERS-REDUCED-MOTION
-   ========================================================================== */
-
-@media (prefers-reduced-motion: reduce) {
-  .about-stage {
-    perspective: none !important;
-  }
-  .about-floating-object,
-  .about-scene-layer,
-  .about-floating-artifact,
-  .about-ch2-player-card {
-    transition: opacity 0.3s ease !important;
-    transform: none !important;
-  }
-  .about-stage-ambient-glow {
-    animation: none !important;
-  }
-}
-
 /* Single-Click Switcher to Touch of Creation in Classic HUD */
 .about-view-switcher-hud-btn {
   display: inline-flex;

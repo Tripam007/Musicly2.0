@@ -174,11 +174,8 @@ export default function AfterglowCinematicFilm({
     return favorites.some(f => f.id === currentJourneyTrack?.id);
   }, [favorites, currentJourneyTrack]);
 
-  // Check prefers-reduced-motion
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }, []);
+  // Keep cinematic film animations enabled consistently across all devices
+  const prefersReducedMotion = false;
 
   // Format seconds to mm:ss
   const formatTime = (seconds) => {

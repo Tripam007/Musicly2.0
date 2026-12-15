@@ -634,8 +634,13 @@ export default function MinimalStudioScene({
       !/black[\s_-]*hole|interstellar|galaxy|nebula|cosmos|space/i.test(labelText)
     ) {
       setIsForestVisualMatched(true);
+      return;
     }
-  }, [currentStudioBgUrl]);
+    const el = bgVisualRef.current;
+    if (el && ((el.tagName === 'IMG' && el.complete && el.naturalWidth > 0) || (el.tagName === 'VIDEO' && el.readyState >= 2))) {
+      evaluateForestVisual(el);
+    }
+  }, [currentStudioBgUrl, evaluateForestVisual]);
 
   const showFallingLeaves = isForestVisualMatched;
 
@@ -2358,6 +2363,7 @@ export default function MinimalStudioScene({
             {showFallingLeaves && (
               <FallingLeaves
                 fullScreen
+                respectReducedMotion={false}
                 zIndex={9999}
                 count={28}
                 size={[12, 22]}

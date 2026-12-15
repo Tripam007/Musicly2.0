@@ -157,12 +157,6 @@ export default function TheMusiclyStory({
 
   // Autoplay Progression Loop (smooth 50ms tick)
   useEffect(() => {
-    // Respect user's reduced-motion preference
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setIsAutoplay(false);
-      return;
-    }
-
     if (!isAutoplay) {
       if (progressTimerRef.current) clearInterval(progressTimerRef.current);
       return;
