@@ -1627,8 +1627,10 @@ export default function App() {
         setDuration(currentTrack.duration);
       }
       if (isPlaying) {
-        const startSec = currentTrack.startTime || 0;
-        audioEngine.playTrack(currentTrack, startSec);
+        if (audioEngine.currentTrack?.id !== currentTrack.id || !audioEngine.isPlaying) {
+          const startSec = currentTrack.startTime || 0;
+          audioEngine.playTrack(currentTrack, startSec);
+        }
       }
     } else {
       if (isPlaying) {

@@ -151,6 +151,7 @@ class AudioEngine {
     this.audio.addEventListener('pause', () => {
       this.logDiag('PAUSE');
       if (this.stallTimeout) clearTimeout(this.stallTimeout);
+      if (this._isSwitchingNativeSrc) return;
       if (this.playbackMode === 'native' && !this.isSeeking) {
         this.isPlaying = false;
         this.notifyState();
@@ -273,6 +274,11 @@ class AudioEngine {
               window.dispatchEvent(new CustomEvent('musicly-mediasession-sync'));
             }
           } else if (window.YT && state === window.YT.PlayerState.PAUSED) {
+            const sincePlayStart = Date.now() - (this._lastPlayTrackAt || 0);
+            if (!ytEngine.isPaused && sincePlayStart < 3500) {
+              // Ignore transient YouTube PAUSED events emitted during initial load/buffering
+              return;
+            }
             if (!this.isSeeking) {
               this.isPlaying = false;
               this.stopMediaSessionKeepalive();
@@ -500,9 +506,10 @@ class AudioEngine {
     if (!track) return;
     const playKey = `${track.id || track.youtubeId || track.title}:${Math.round(startTime || 0)}`;
     const now = Date.now();
-    if (this._lastPlayTrackKey === playKey && this.isPlaying && now - (this._lastPlayTrackAt || 0) < 600) {
+    if (this._lastPlayTrackKey === playKey && !this._explicitlyPaused && now - (this._lastPlayTrackAt || 0) < 600) {
       return;
     }
+    this._explicitlyPaused = false;
     this._lastPlayTrackKey = playKey;
     this._lastPlayTrackAt = now;
 
@@ -542,7 +549,7 @@ class AudioEngine {
       const startVol = shouldCrossfade ? 0.05 : this.volume;
       await ytEngine.playVideo(route.ytId, startTime, startVol);
       if (reqId !== this.playRequestSeq) {
-        ytEngine.pause();
+        if (this._explicitlyPaused) ytEngine.pause();
         return;
       }
       if (shouldCrossfade) this.startIncomingFadeIn(1500, 'youtube');
@@ -551,9 +558,11 @@ class AudioEngine {
       this.stopMediaSessionKeepalive();
       // Stop YouTube cleanly
       ytEngine.stop();
-      await this.playNativeUrl(route.url, startTime, shouldCrossfade);
+      this.isPlaying = true;
+      this.notifyState();
+      await this.playNativeUrl(route.url, startTime, shouldCrossfade, reqId);
       if (reqId !== this.playRequestSeq) {
-        if (this.audio) this.audio.pause();
+        if (this.audio && this._explicitlyPaused) this.audio.pause();
         return;
       }
       if (shouldCrossfade) this.startIncomingFadeIn(2000, 'native');
@@ -564,7 +573,9 @@ class AudioEngine {
       if (upgraded && upgraded.audioUrl && isDirectPlayableAudio(upgraded.audioUrl)) {
         this.playbackMode = 'native';
         ytEngine.stop();
-        await this.playNativeUrl(upgraded.audioUrl, startTime);
+        this.isPlaying = true;
+        this.notifyState();
+        await this.playNativeUrl(upgraded.audioUrl, startTime, false, reqId);
       } else {
         const fallbackYtId = track.youtubeId || extractYouTubeId(track.audioUrl || '');
         if (fallbackYtId) {
@@ -583,16 +594,21 @@ class AudioEngine {
     }
   }
 
-  async playNativeUrl(url, startTime = 0, startMutedForCrossfade = false) {
+  async playNativeUrl(url, startTime = 0, startMutedForCrossfade = false, reqId = null) {
     if (!this.audio) this.initNativeAudio();
     const audio = this.audio;
 
     const isSameSrc = this.isSameAudioSrc(url);
     if (!isSameSrc) {
-      audio.src = url;
-      this.lastSrc = url;
-      audio.preload = 'auto';
-      audio.load();
+      this._isSwitchingNativeSrc = true;
+      try {
+        audio.src = url;
+        this.lastSrc = url;
+        audio.preload = 'auto';
+        audio.load();
+      } finally {
+        this._isSwitchingNativeSrc = false;
+      }
     }
 
     // Explicitly enforce playback rates
@@ -617,6 +633,10 @@ class AudioEngine {
       });
     }
 
+    if (reqId !== null && reqId !== this.playRequestSeq) {
+      return;
+    }
+
     if (startTime > 0) {
       try {
         if (Math.abs(audio.currentTime - startTime) > 2.5) {
@@ -638,6 +658,10 @@ class AudioEngine {
       // Wait for user gesture or retry on loadedmetadata
       if (err.name !== 'AbortError') {
         console.warn('[Musicly AudioEngine] Native play warning:', err);
+        if (reqId === null || reqId === this.playRequestSeq) {
+          this.isPlaying = false;
+          this.notifyState();
+        }
       }
     }
   }
@@ -663,6 +687,7 @@ class AudioEngine {
 
   // Resume or start playback of current track smoothly without flushing buffers
   async resume(track = null, startTime = 0) {
+    this._explicitlyPaused = false;
     if (this.isPlaying) return;
 
     if (this.playbackMode === 'youtube') {
@@ -700,6 +725,7 @@ class AudioEngine {
 
   // Pause playback
   pause() {
+    this._explicitlyPaused = true;
     this.playRequestSeq++;
     if (this.stallTimeout) clearTimeout(this.stallTimeout);
     this.isPlaying = false;
