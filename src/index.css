@@ -10865,8 +10865,11 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 /* Tab Content */
 .admin-tab-content {
   padding: 20px 24px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  max-height: calc(90vh - 160px);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Directory view */

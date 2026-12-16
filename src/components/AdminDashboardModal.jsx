@@ -1424,7 +1424,11 @@ export default function AdminDashboardModal({
 
   return (
     <div className="modal-overlay admin-modal-overlay" onClick={onClose}>
-      <div className="glass-modal-panel admin-dashboard-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="glass-modal-panel admin-dashboard-panel"
+        data-lenis-native
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="admin-modal-header">
           <div className="admin-title-badge-group">

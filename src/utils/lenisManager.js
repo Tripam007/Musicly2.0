@@ -62,7 +62,7 @@ export function initMusiclyLenis() {
     syncTouch: false,
     prevent: (node) => {
       if (!node || typeof node.closest !== 'function') return false;
-      if (node.closest('[data-lenis-prevent], .cinematic-opening-screen')) return true;
+      if (node.closest('[data-lenis-prevent], [data-lenis-native], .cinematic-opening-screen')) return true;
       return Boolean(findScrollableAncestor(node));
     }
   });
@@ -70,7 +70,7 @@ export function initMusiclyLenis() {
   const handleCaptureWheel = (e) => {
     if (!e || e.ctrlKey) return;
     const target = e.target;
-    if (target instanceof Element && target.closest('[data-lenis-prevent], .cinematic-opening-screen')) {
+    if (target instanceof Element && target.closest('[data-lenis-prevent], [data-lenis-native], .cinematic-opening-screen')) {
       return;
     }
 
