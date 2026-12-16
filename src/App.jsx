@@ -60,7 +60,7 @@ import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
 import { subscribeFeedback } from './utils/feedbackDB';
-import { subscribeSongRequests, getMySongRequestIds } from './utils/songRequestsDB';
+import { subscribeSongRequests, getMySongRequestIds, updateSongRequestStatus } from './utils/songRequestsDB';
 import { initMusiclyLenis } from './utils/lenisManager';
 import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './utils/aiThemeGenerator';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
@@ -3331,6 +3331,22 @@ export default function App() {
     try {
       const updated = await updatePublicTrack(trackId, updates, user);
       setPublicTracks(prev => prev.map(t => t.id === trackId ? updated : t));
+      if (updates && (updates.title || updates.artist)) {
+        try {
+          const rawReqs = localStorage.getItem('musicly_song_requests');
+          const reqList = rawReqs ? JSON.parse(rawReqs) : [];
+          if (Array.isArray(reqList)) {
+            reqList
+              .filter(r => r && r.publicTrackId === trackId)
+              .forEach(r => {
+                updateSongRequestStatus(r.id, r.status || 'approved', trackId, {
+                  publishedTitle: updated.title || r.title,
+                  publishedArtist: updated.artist || r.artist
+                }).catch(() => {});
+              });
+          }
+        } catch {}
+      }
       setPreviewTrack(prev => {
         if (!prev) return prev;
         if (prev.id === trackId || (updated.youtubeId && prev.youtubeId === updated.youtubeId)) {
@@ -4657,16 +4673,24 @@ export default function App() {
       )}
 
       {/* ♪ Minimal Boxless Bottom-Left Upload Notice (All Users) */}
-      {!showCinematicIntro && globalUploadedBanner && (
-        <div className="musicly-bottom-left-upload-note" role="status" aria-live="polite">
-          <span className="musicly-upload-note-song">
-            ♪ {globalUploadedBanner.title || 'New Song'}
-          </span>
-          <span className="musicly-upload-note-user">
-            requested by {globalUploadedBanner.userName || (globalUploadedBanner.userEmail ? globalUploadedBanner.userEmail.split('@')[0] : 'Listener')}
-          </span>
-        </div>
-      )}
+      {!showCinematicIntro && globalUploadedBanner && (() => {
+        const matchedTrack = (allTracksRef.current || []).find((t) =>
+          (globalUploadedBanner.publicTrackId && t.id === globalUploadedBanner.publicTrackId) ||
+          (globalUploadedBanner.youtubeId && t.youtubeId === globalUploadedBanner.youtubeId)
+        );
+        const displayTitle = matchedTrack?.title || globalUploadedBanner.publishedTitle || globalUploadedBanner.title || 'New Song';
+        const requesterName = globalUploadedBanner.userName || (globalUploadedBanner.userEmail ? globalUploadedBanner.userEmail.split('@')[0] : 'Listener');
+        return (
+          <div className="musicly-bottom-left-upload-note" role="status" aria-live="polite">
+            <span className="musicly-upload-note-song">
+              ♪ {displayTitle}
+            </span>
+            <span className="musicly-upload-note-user">
+              requested by {requesterName}
+            </span>
+          </div>
+        );
+      })()}
 
       {/* 🎵 Song Request Fulfilled In-App Notification */}
       {!showCinematicIntro && songRequestNotif && (
