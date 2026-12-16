@@ -14166,6 +14166,20 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
   margin-bottom: 3px;
 }
 
+.musicly-request-fulfilled-toast.is-rejected {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.musicly-request-fulfilled-toast.is-rejected .musicly-request-fulfilled-icon {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #fca5a5;
+}
+
+.musicly-request-fulfilled-toast.is-rejected .musicly-request-fulfilled-title {
+  color: #fca5a5;
+}
+
 .musicly-request-fulfilled-msg {
   font-size: 12.5px;
   line-height: 1.45;
