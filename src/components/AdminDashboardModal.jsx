@@ -899,11 +899,12 @@ export default function AdminDashboardModal({
         requestedBy: request.userName || request.userEmail || null
       };
 
+      const latestAdminNote = (adminNotesMap[request.id] !== undefined ? adminNotesMap[request.id] : (request.adminNote || '')).trim();
       await onPublishTrack(trackPayload, uploadedFile || null);
-      await updateSongRequestStatus(request.id, 'approved', trackPayload.id, { fulfillmentType: 'uploaded' });
+      await updateSongRequestStatus(request.id, 'approved', trackPayload.id, { fulfillmentType: 'uploaded', adminNote: latestAdminNote });
 
-      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', publicTrackId: trackPayload.id, fulfillmentType: 'uploaded' } : r));
-      const emailRes = await sendSongRequestNotificationEmail({ ...request, fulfillmentType: 'uploaded' }, user?.uid);
+      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', publicTrackId: trackPayload.id, fulfillmentType: 'uploaded', adminNote: latestAdminNote } : r));
+      const emailRes = await sendSongRequestNotificationEmail({ ...request, adminNote: latestAdminNote, fulfillmentType: 'uploaded' }, user?.uid);
       playTingSound();
       if (emailRes.status === 'sent') {
         setRequestActionMsg(`Approved "${request.title}", published to Public Library, and emailed ${request.userEmail}!`);
@@ -928,8 +929,10 @@ export default function AdminDashboardModal({
 
   const handleRejectRequest = async (requestId) => {
     try {
-      await updateSongRequestStatus(requestId, 'rejected');
-      setSongRequests(prev => prev.map(r => r.id === requestId ? { ...r, status: 'rejected' } : r));
+      const latestAdminNote = (adminNotesMap[requestId] || '').trim();
+      const extra = latestAdminNote ? { adminNote: latestAdminNote } : {};
+      await updateSongRequestStatus(requestId, 'rejected', null, extra);
+      setSongRequests(prev => prev.map(r => r.id === requestId ? { ...r, status: 'rejected', ...extra } : r));
       playClickSound();
     } catch (err) {
       console.error("Error rejecting song request:", err);
@@ -940,9 +943,10 @@ export default function AdminDashboardModal({
     if (!request || request.status === 'approved') return;
     setMarkingUploadedId(request.id);
     try {
-      await updateSongRequestStatus(request.id, 'approved', null, { fulfillmentType: 'already_uploaded' });
-      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', fulfillmentType: 'already_uploaded' } : r));
-      const emailRes = await sendSongRequestNotificationEmail({ ...request, fulfillmentType: 'already_uploaded' }, user?.uid);
+      const latestAdminNote = (adminNotesMap[request.id] !== undefined ? adminNotesMap[request.id] : (request.adminNote || '')).trim();
+      await updateSongRequestStatus(request.id, 'approved', null, { fulfillmentType: 'already_uploaded', adminNote: latestAdminNote });
+      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', fulfillmentType: 'already_uploaded', adminNote: latestAdminNote } : r));
+      const emailRes = await sendSongRequestNotificationEmail({ ...request, adminNote: latestAdminNote, fulfillmentType: 'already_uploaded' }, user?.uid);
       playTingSound();
       if (emailRes.status === 'sent') {
         setRequestActionMsg(`Marked "${request.title}" as already uploaded & emailed ${request.userEmail}!`);

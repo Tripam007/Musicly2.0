@@ -102,6 +102,7 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
   const songTitle = (req.title || 'Your requested song').trim();
   const artistName = (req.artist || 'Unknown Artist').trim();
   const listenerName = (req.userName || 'Musicly Listener').trim();
+  const adminNote = (req.adminNote || '').trim();
   const isAlreadyUploaded = req.fulfillmentType === 'already_uploaded';
 
   const subject = isAlreadyUploaded
@@ -116,7 +117,16 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
     ? `The track "${songTitle}" by ${artistName} is already uploaded in the Musicly Public Library and ready for you to stream.`
     : `The track "${songTitle}" by ${artistName} that you requested has just been uploaded to the Musicly Public Library and is ready to play.`;
 
-  const message = `Hi ${listenerName},\n\n${headline}\n\n${bodyLine}\n\nOpen Musicly to listen now.\n\n— Musicly`;
+  const adminNoteText = adminNote ? `\n\nNote from Admin: ${adminNote}` : '';
+  const message = `Hi ${listenerName},\n\n${headline}\n\n${bodyLine}${adminNoteText}\n\nOpen Musicly to listen now.\n\n— Musicly`;
+
+  const adminNoteHtml = adminNote
+    ? `
+      <div style="padding: 12px 14px; border-radius: 10px; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.28); margin-bottom: 20px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #fbbf24; margin-bottom: 4px;">Note from Admin</div>
+        <div style="font-size: 13px; line-height: 1.5; color: #fef3c7;">${escapeHtml(adminNote)}</div>
+      </div>`
+    : '';
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 540px; margin: 0 auto; padding: 28px; background: #0f1117; color: #f8fafc; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);">
@@ -129,7 +139,7 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
       <div style="padding: 14px 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(110, 231, 183, 0.3); margin-bottom: 20px;">
         <div style="font-size: 15px; font-weight: 700; color: #ffffff;">${escapeHtml(songTitle)}</div>
         <div style="font-size: 13px; color: #94a3b8; margin-top: 2px;">by ${escapeHtml(artistName)}</div>
-      </div>
+      </div>${adminNoteHtml}
       <p style="margin: 0; font-size: 12px; color: #64748b;">Open Musicly anytime to listen to your track.</p>
     </div>
   `;
@@ -146,6 +156,7 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
           title: songTitle,
           artist: artistName,
           fulfillmentType: req.fulfillmentType || 'uploaded',
+          adminNote,
           subject,
           message,
           html
