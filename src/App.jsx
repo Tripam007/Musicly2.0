@@ -494,6 +494,20 @@ export default function App() {
     setSongRequestNotif(null);
   }, [songRequestNotif]);
 
+  const [globalUploadedBanner, setGlobalUploadedBanner] = useState(null);
+  const initialApprovedInitRef = useRef(false);
+  const seenGlobalApprovedRef = useRef(new Set());
+  const globalBannerTimerRef = useRef(null);
+
+  const triggerGlobalUploadedBanner = useCallback((req) => {
+    if (!req || req.fulfillmentType === 'already_uploaded') return;
+    setGlobalUploadedBanner(req);
+    if (globalBannerTimerRef.current) clearTimeout(globalBannerTimerRef.current);
+    globalBannerTimerRef.current = setTimeout(() => {
+      setGlobalUploadedBanner(null);
+    }, 8500);
+  }, []);
+
   useEffect(() => {
     const unsub = subscribeSongRequests((reqs) => {
       if (!Array.isArray(reqs) || reqs.length === 0) return;
@@ -501,6 +515,31 @@ export default function App() {
       const approvedAll = reqs
         .filter((r) => r?.status === 'approved')
         .sort((a, b) => (b.reviewedAt || b.createdAt || 0) - (a.reviewedAt || a.createdAt || 0));
+
+      if (!initialApprovedInitRef.current) {
+        initialApprovedInitRef.current = true;
+        approvedAll.forEach((r) => {
+          seenGlobalApprovedRef.current.add(`${r.id}_${r.reviewedAt || ''}`);
+        });
+        const freshUpload = approvedAll.find((r) =>
+          r.fulfillmentType !== 'already_uploaded' &&
+          r.reviewedAt &&
+          Date.now() - r.reviewedAt < 45000
+        );
+        if (freshUpload) {
+          triggerGlobalUploadedBanner(freshUpload);
+        }
+      } else {
+        const newlyUploaded = approvedAll.filter((r) => {
+          const key = `${r.id}_${r.reviewedAt || ''}`;
+          if (seenGlobalApprovedRef.current.has(key)) return false;
+          seenGlobalApprovedRef.current.add(key);
+          return r.fulfillmentType !== 'already_uploaded';
+        });
+        if (newlyUploaded.length > 0) {
+          triggerGlobalUploadedBanner(newlyUploaded[0]);
+        }
+      }
 
       const myIds = getMySongRequestIds();
       const userEmailLower = user?.email ? user.email.toLowerCase() : '';
@@ -534,8 +573,9 @@ export default function App() {
 
     return () => {
       if (unsub) unsub();
+      if (globalBannerTimerRef.current) clearTimeout(globalBannerTimerRef.current);
     };
-  }, [user?.uid, user?.email]);
+  }, [user?.uid, user?.email, triggerGlobalUploadedBanner]);
 
   // Deleted tracks persistence (allows manual deletion of any song per user)
   const [deletedTrackIds, setDeletedTrackIds] = useState([]);
@@ -4614,6 +4654,18 @@ export default function App() {
           isPlaying={isPlaying}
           onRequestBattery={requestBluetoothBattery}
         />
+      )}
+
+      {/* ♪ Minimal Boxless Bottom-Left Upload Notice (All Users) */}
+      {!showCinematicIntro && globalUploadedBanner && (
+        <div className="musicly-bottom-left-upload-note" role="status" aria-live="polite">
+          <span className="musicly-upload-note-song">
+            ♪ {globalUploadedBanner.title || 'New Song'}
+          </span>
+          <span className="musicly-upload-note-user">
+            requested by {globalUploadedBanner.userName || (globalUploadedBanner.userEmail ? globalUploadedBanner.userEmail.split('@')[0] : 'Listener')}
+          </span>
+        </div>
       )}
 
       {/* 🎵 Song Request Fulfilled In-App Notification */}
