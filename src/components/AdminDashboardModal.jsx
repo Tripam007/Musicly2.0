@@ -802,6 +802,8 @@ export default function AdminDashboardModal({
       const updatedFields = {
         title: editReqTitle.trim(),
         artist: editReqArtist.trim() || 'Unknown',
+        publishedTitle: editReqTitle.trim(),
+        publishedArtist: editReqArtist.trim() || 'Unknown',
         sections: editReqSections,
         genre: editReqSections.join(', '),
         language: editReqLanguage || 'English'
@@ -882,10 +884,13 @@ export default function AdminDashboardModal({
         finalAudioUrl = URL.createObjectURL(uploadedFile);
       }
 
+      const finalTitle = (editingRequestId === request.id && editReqTitle.trim()) ? editReqTitle.trim() : request.title;
+      const finalArtist = (editingRequestId === request.id && editReqArtist.trim()) ? editReqArtist.trim() : (request.artist || 'Musicly Public');
+
       const trackPayload = {
         id: `public-${Date.now()}`,
-        title: request.title,
-        artist: request.artist || 'Musicly Public',
+        title: finalTitle,
+        artist: finalArtist,
         genre: chosenSections.join(', '),
         genres: chosenSections,
         language: request.language || 'English',
@@ -900,11 +905,36 @@ export default function AdminDashboardModal({
       };
 
       const latestAdminNote = (adminNotesMap[request.id] !== undefined ? adminNotesMap[request.id] : (request.adminNote || '')).trim();
-      await onPublishTrack(trackPayload, uploadedFile || null);
-      await updateSongRequestStatus(request.id, 'approved', trackPayload.id, { fulfillmentType: 'uploaded', adminNote: latestAdminNote });
+      const publishedTrack = await onPublishTrack(trackPayload, uploadedFile || null);
+      const publishedId = publishedTrack?.id || trackPayload.id;
+      await updateSongRequestStatus(request.id, 'approved', publishedId, {
+        fulfillmentType: 'uploaded',
+        adminNote: latestAdminNote,
+        title: finalTitle,
+        artist: finalArtist,
+        publishedTitle: finalTitle,
+        publishedArtist: finalArtist
+      });
+      if (editingRequestId === request.id) setEditingRequestId(null);
 
-      setSongRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved', publicTrackId: trackPayload.id, fulfillmentType: 'uploaded', adminNote: latestAdminNote } : r));
-      const emailRes = await sendSongRequestNotificationEmail({ ...request, adminNote: latestAdminNote, fulfillmentType: 'uploaded' }, user?.uid);
+      setSongRequests(prev => prev.map(r => r.id === request.id ? {
+        ...r,
+        status: 'approved',
+        publicTrackId: publishedId,
+        fulfillmentType: 'uploaded',
+        adminNote: latestAdminNote,
+        title: finalTitle,
+        artist: finalArtist,
+        publishedTitle: finalTitle,
+        publishedArtist: finalArtist
+      } : r));
+      const emailRes = await sendSongRequestNotificationEmail({
+        ...request,
+        title: finalTitle,
+        artist: finalArtist,
+        adminNote: latestAdminNote,
+        fulfillmentType: 'uploaded'
+      }, user?.uid);
       playTingSound();
       if (emailRes.status === 'sent') {
         setRequestActionMsg(`Approved "${request.title}", published to Public Library, and emailed ${request.userEmail}!`);

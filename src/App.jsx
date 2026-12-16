@@ -60,7 +60,7 @@ import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
 import { subscribeFeedback } from './utils/feedbackDB';
-import { subscribeSongRequests, getMySongRequestIds, updateSongRequestStatus } from './utils/songRequestsDB';
+import { subscribeSongRequests, getMySongRequestIds, updateSongRequestStatus, loadSongRequests } from './utils/songRequestsDB';
 import { initMusiclyLenis } from './utils/lenisManager';
 import { loadSavedWebappTheme, applyWebappTheme, resetWebappTheme } from './utils/aiThemeGenerator';
 import { resolveOriginalTrack, resolveTrackAudioStreamAsync, isDirectPlayableAudio } from './utils/originalTrackResolver';
@@ -538,6 +538,21 @@ export default function App() {
         });
         if (newlyUploaded.length > 0) {
           triggerGlobalUploadedBanner(newlyUploaded[0]);
+        } else {
+          // If the currently displayed banner's title/artist was rectified by admin, refresh it in place
+          setGlobalUploadedBanner((prev) => {
+            if (!prev) return prev;
+            const refreshed = approvedAll.find((r) => r.id === prev.id);
+            if (
+              refreshed &&
+              (refreshed.publishedTitle !== prev.publishedTitle ||
+                refreshed.title !== prev.title ||
+                refreshed.publicTrackId !== prev.publicTrackId)
+            ) {
+              return refreshed;
+            }
+            return prev;
+          });
         }
       }
 
@@ -3335,20 +3350,24 @@ export default function App() {
       const updated = await updatePublicTrack(trackId, updates, user);
       setPublicTracks(prev => prev.map(t => t.id === trackId ? updated : t));
       if (updates && (updates.title || updates.artist)) {
-        try {
-          const rawReqs = localStorage.getItem('musicly_song_requests');
-          const reqList = rawReqs ? JSON.parse(rawReqs) : [];
-          if (Array.isArray(reqList)) {
+        loadSongRequests()
+          .then((reqList) => {
+            if (!Array.isArray(reqList)) return;
             reqList
-              .filter(r => r && r.publicTrackId === trackId)
-              .forEach(r => {
+              .filter(
+                (r) =>
+                  r &&
+                  (r.publicTrackId === trackId ||
+                    (updated.youtubeId && r.youtubeId && r.youtubeId === updated.youtubeId))
+              )
+              .forEach((r) => {
                 updateSongRequestStatus(r.id, r.status || 'approved', trackId, {
                   publishedTitle: updated.title || r.title,
                   publishedArtist: updated.artist || r.artist
                 }).catch(() => {});
               });
-          }
-        } catch {}
+          })
+          .catch(() => {});
       }
       setPreviewTrack(prev => {
         if (!prev) return prev;
