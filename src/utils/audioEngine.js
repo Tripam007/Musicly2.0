@@ -120,15 +120,17 @@ class AudioEngine {
 
     this.audio = new Audio();
     this.audio.preload = 'auto';
-    this.audio.crossOrigin = 'anonymous';
+    if (audioEqualizer.hasActiveCustomEq()) {
+      this.audio.crossOrigin = 'anonymous';
+    }
     this.audio.playbackRate = 1.0;
     this.audio.defaultPlaybackRate = 1.0;
     this.audio.volume = 1.0;
     this.audio.muted = false;
 
-    // Attach real-time 5-band equalizer safely
+    // Register native audio element for EQ (only attaches WebAudio graph when non-flat EQ is active)
     try {
-      audioEqualizer.attachMediaElement(this.audio);
+      audioEqualizer.registerMediaElement(this.audio);
     } catch (e) {}
 
     // Register native lifecycle listeners ONCE
@@ -242,6 +244,9 @@ class AudioEngine {
       onDurationChange: (dur) => {
         if (this.playbackMode === 'youtube') {
           if (dur && !isNaN(dur) && dur > 0) {
+            if (this.currentTrack?.duration > 60 && dur <= 35) {
+              return;
+            }
             this.duration = dur;
             this.notifyDuration(dur);
           }
@@ -274,9 +279,15 @@ class AudioEngine {
               window.dispatchEvent(new CustomEvent('musicly-mediasession-sync'));
             }
           } else if (window.YT && state === window.YT.PlayerState.PAUSED) {
-            const sincePlayStart = Date.now() - (this._lastPlayTrackAt || 0);
-            if (!ytEngine.isPaused && sincePlayStart < 3500) {
-              // Ignore transient YouTube PAUSED events emitted during initial load/buffering
+            if (!ytEngine.isPaused) {
+              // Hidden YouTube iframe has no user pause UI — unintended PAUSED states are buffer/tab hiccups
+              const now = Date.now();
+              if (typeof document === 'undefined' || !document.hidden) {
+                if (now - (this._lastYtNudgeAt || 0) > 1500) {
+                  this._lastYtNudgeAt = now;
+                  ytEngine.resume();
+                }
+              }
               return;
             }
             if (!this.isSeeking) {
@@ -649,8 +660,10 @@ class AudioEngine {
       this.isPlaying = true;
       this.notifyState();
       try {
-        audioEqualizer.attachMediaElement(audio);
-        audioEqualizer.resume();
+        audioEqualizer.registerMediaElement(audio);
+        if (audioEqualizer.attachedElement === audio) {
+          audioEqualizer.resume();
+        }
       } catch (e) {}
       await audio.play();
     } catch (err) {
@@ -703,8 +716,10 @@ class AudioEngine {
         this.isPlaying = true;
         this.notifyState();
         try {
-          audioEqualizer.attachMediaElement(this.audio);
-          audioEqualizer.resume();
+          audioEqualizer.registerMediaElement(this.audio);
+          if (audioEqualizer.attachedElement === this.audio) {
+            audioEqualizer.resume();
+          }
         } catch (e) {}
         await this.audio.play();
       } catch (err) {

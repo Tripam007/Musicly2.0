@@ -71,6 +71,7 @@ class AudioEqualizerManager {
     this.listeners = new Set();
     this.ctx = null;
     this.attachedElement = null;
+    this.candidateElement = null;
     this.mediaSource = null;
     this.nodes = {};
   }
@@ -184,8 +185,28 @@ class AudioEqualizerManager {
     }
   }
 
+  hasActiveCustomEq() {
+    if (!this.state.enabled) return false;
+    return Object.values(this.state.bands || {}).some(v => Math.abs(Number(v) || 0) > 0.05);
+  }
+
+  registerMediaElement(audioElement) {
+    if (!audioElement) return;
+    this.candidateElement = audioElement;
+    if (this.hasActiveCustomEq()) {
+      this.attachMediaElement(audioElement);
+    }
+  }
+
   attachMediaElement(audioElement) {
     if (!audioElement) return;
+    this.candidateElement = audioElement;
+    if (!this.hasActiveCustomEq() && this.attachedElement !== audioElement) return;
+    try {
+      if (!audioElement.crossOrigin && audioElement.src && !audioElement.src.startsWith('blob:') && !audioElement.src.startsWith('/')) {
+        audioElement.crossOrigin = 'anonymous';
+      }
+    } catch (e) {}
     this.initAudioGraph();
     this.resume();
 
@@ -204,6 +225,9 @@ class AudioEqualizerManager {
   }
 
   applyGainsToGraph() {
+    if (!this.attachedElement && this.candidateElement && this.hasActiveCustomEq()) {
+      this.attachMediaElement(this.candidateElement);
+    }
     this.resume();
     if (!this.ctx || !this.nodes.bass) return;
     const isBypassed = !this.state.enabled;
