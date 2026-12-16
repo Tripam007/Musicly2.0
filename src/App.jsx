@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
+import { SkeletonTheme } from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
+import { SceneSkeletonFallback } from './components/LoadingSkeletons';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import TopBar from './components/TopBar';
 import Player from './components/Player';
@@ -3705,6 +3708,12 @@ export default function App() {
   );
 
   return (
+    <SkeletonTheme
+      baseColor="rgba(255, 255, 255, 0.07)"
+      highlightColor="rgba(255, 255, 255, 0.18)"
+      borderRadius={10}
+      duration={1.4}
+    >
     <main className={`app-viewport ${isRetroScene ? 'scene-is-retro' : ''} ${isAnyModalOpen ? 'app-modal-open' : ''} ${isDrawerOpen ? 'drawer-modal-open' : ''} ${isLightBackdrop ? 'bg-is-light' : ''}`}>
       {/* Background Wallpaper Image or Live Video Wallpaper with Smooth Crossfade & Filter */}
       {isLiveVisual(backdropImage) ? (
@@ -3806,7 +3815,7 @@ export default function App() {
 
       {/* 🪐 Choose Your Vibe 3D Glass Cylindrical Scene */}
       {currentScene?.id === 'vibe_carousel' && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+        <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
           <ChooseYourVibeScene
         currentScene={currentScene}
         onClose={handleReturnToHomeScene}
@@ -3894,7 +3903,7 @@ export default function App() {
       {/* 🌌 AFTERGLOW Immersive Editorial Cinematic Scene (9-Panel Continuous Scroll Film) */}
       <Suspense fallback={null}>
       {currentScene?.id === 'afterglow' && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+        <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         {afterglowMode === 'classic' ? (
           <AfterglowScene
             currentScene={currentScene}
@@ -3996,7 +4005,7 @@ export default function App() {
 
       {/* 🏛️ MINIMAL Modern Architectural Studio Scene */}
       {currentScene?.id === 'minimal_studio' && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+        <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         <MinimalStudioScene
           currentScene={currentScene}
           allTracks={allTracks}
@@ -4076,7 +4085,7 @@ export default function App() {
 
       {/* 💽 VINYL Retro Hi-Fi Editorial Scene */}
       {currentScene?.id === 'vinyl' && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#090b10' }} />}>
+        <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         <VinylScene
           currentScene={currentScene}
           allTracks={allTracks}
@@ -4530,7 +4539,7 @@ export default function App() {
 
       {/* 🎬 Cinematic Editorial "ABOUT US" Experience */}
       {currentRoute === '/about-us' && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: '#17120d' }} />}>
+        <Suspense fallback={<SceneSkeletonFallback bg="#17120d" />}>
           <AboutUsExperience
             onBack={() => navigateTo('/')}
             onReplayIntro={() => {
@@ -4786,5 +4795,6 @@ export default function App() {
       {/* 🧭 Minimal New-User TourBot (Main + Per-Scene First-Visit Walkthroughs) */}
       <TourBot isReady={!showCinematicIntro} sceneId={currentScene?.id || 'default'} />
     </main>
+    </SkeletonTheme>
   );
 }

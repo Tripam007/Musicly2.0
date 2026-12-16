@@ -9,6 +9,7 @@ import {
   playPeacefulLikeSound 
 } from '../utils/audioSynth';
 import { fetchLyrics } from '../utils/lyricsService';
+import { LyricsSkeleton } from './LoadingSkeletons';
 
 const LinkedInIcon = ({ size = 15, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} style={{ display: 'inline-block', verticalAlign: 'middle' }}>
@@ -744,7 +745,7 @@ export default function InteractiveBackdropHotspots({
 
           <div className="bedroom-lyrics-scroll">
             {isLoadingLyrics ? (
-              <p className="bedroom-lyrics-status">Finding lyrics...</p>
+              <LyricsSkeleton lines={6} compact />
             ) : lyricsData?.instrumental ? (
               <p className="bedroom-lyrics-status">Instrumental track — sit back and enjoy the vibe.</p>
             ) : lyricsData?.notFound || !lyricsData?.lines?.length ? (

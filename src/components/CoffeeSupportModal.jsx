@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { LedgerListSkeleton } from './LoadingSkeletons';
 import { 
   X, 
   Copy, 
@@ -404,10 +405,7 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
               </div>
 
               {loadingLedger ? (
-                <div className="admin-ledger-empty-state">
-                  <div className="ledger-spinner" />
-                  <p>Loading donations stream...</p>
-                </div>
+                <LedgerListSkeleton count={4} />
               ) : filteredDonations.length === 0 ? (
                 <div className="admin-ledger-empty-state">
                   <p>No contributions found matching your search.</p>

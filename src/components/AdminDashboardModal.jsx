@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { TrackListSkeleton } from './LoadingSkeletons';
 import { 
   X, 
   Crown, 
@@ -1622,10 +1623,7 @@ export default function AdminDashboardModal({
                 <div className="admin-tracks-scroll-area">
                   {displayedStreams.length === 0 ? (
                     isLoadingLiveStreams ? (
-                      <div className="admin-empty-state">
-                        <RefreshCw size={36} className="spin-slow" style={{ opacity: 0.6, color: '#c084fc' }} />
-                        <p>Searching YouTube audio streams for "{searchQuery}"...</p>
-                      </div>
+                      <TrackListSkeleton count={5} />
                     ) : (
                       <div className="admin-empty-state">
                         <Radio size={36} style={{ opacity: 0.4 }} />

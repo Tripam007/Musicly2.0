@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { LyricsSkeleton } from './LoadingSkeletons';
 import {
   Heart,
   Music,
@@ -2530,11 +2531,7 @@ export default function VinylScene({
                               onClick={(e) => e.stopPropagation()}
                             >
                               {isLyricsLoading ? (
-                                <div className="modern-lcd-lyrics-status">
-                                  <Mic2 size={16} className="modern-lcd-status-icon pulse-icon" />
-                                  <span className="modern-lcd-status-title">FETCHING LYRICS...</span>
-                                  <span className="modern-lcd-status-sub">{currentTrack?.title}</span>
-                                </div>
+                                <LyricsSkeleton lines={4} compact />
                               ) : lyricsData?.instrumental ? (
                                 <div className="modern-lcd-lyrics-status">
                                   <Music size={16} className="modern-lcd-status-icon" />
@@ -2884,7 +2881,7 @@ export default function VinylScene({
                         onClick={(e) => e.stopPropagation()}
                       >
                         {isLyricsLoading ? (
-                          <div className="vinyl-minimal-lyrics-status">Loading lyrics...</div>
+                          <LyricsSkeleton lines={7} />
                         ) : lyricsData?.lines && lyricsData.lines.length > 0 ? (
                           lyricsData.lines.map((line, idx) => {
                             const isActive = idx === activeLineIndex;

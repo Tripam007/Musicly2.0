@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { LyricsSkeleton } from './LoadingSkeletons';
 import {
   Home,
   Star,
@@ -2664,10 +2665,7 @@ export default function MinimalStudioScene({
                     onScroll={handleLyricsManualScroll}
                   >
                     {isLyricsLoading ? (
-                      <div className="ref-island-lyrics-empty">
-                        <span className="ref-studio-lyrics-spinner" />
-                        <span>Finding lyrics...</span>
-                      </div>
+                      <LyricsSkeleton lines={7} />
                     ) : lyricsData?.instrumental ? (
                       <div className="ref-island-lyrics-empty">
                         <Music size={16} style={{ opacity: 0.5 }} />
