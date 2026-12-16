@@ -122,7 +122,7 @@ export async function sendSongRequestNotificationEmail(req, adminUid) {
 
   const adminNoteHtml = adminNote
     ? `
-      <div style="padding: 12px 14px; border-radius: 10px; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.28); margin-bottom: 20px;">
+      <div style="padding: 12px 14px; border-radius: 10px; background-color: #231d12; border: 1px solid #b45309; margin-bottom: 20px;">
         <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #fbbf24; margin-bottom: 4px;">Note from Admin</div>
         <div style="font-size: 13px; line-height: 1.5; color: #fef3c7;">${escapeHtml(adminNote)}</div>
       </div>`

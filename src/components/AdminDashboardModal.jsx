@@ -987,7 +987,11 @@ export default function AdminDashboardModal({
 
     try {
       await updateSongRequestAdminNote(requestId, noteContent);
+      const targetReq = songRequests.find(r => r.id === requestId);
       setSongRequests(prev => prev.map(r => r.id === requestId ? { ...r, adminNote: noteContent } : r));
+      if (targetReq && targetReq.status === 'approved' && noteContent.trim()) {
+        sendSongRequestNotificationEmail({ ...targetReq, adminNote: noteContent.trim() }, user?.uid).catch(() => {});
+      }
       setSavedNoteSuccessId(requestId);
       playTingSound();
       setTimeout(() => setSavedNoteSuccessId(null), 2500);
