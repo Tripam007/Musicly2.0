@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
+import { Toaster, toast } from 'sonner';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import TopBar from './components/TopBar';
 import Player from './components/Player';
@@ -494,9 +495,100 @@ export default function App() {
     setSongRequestNotif(null);
   }, [songRequestNotif]);
 
+  const initialApprovedInitRef = useRef(false);
+  const seenGlobalApprovedRef = useRef(new Set());
+
+  const showApprovedSongSonnerToast = useCallback((req) => {
+    if (!req) return;
+    const requesterName = req.userName || (req.userEmail ? req.userEmail.split('@')[0] : '') || 'Musicly Listener';
+    const songTitle = req.title || 'Requested Song';
+    const songArtist = req.artist || 'Musicly Library';
+    const isAlready = req.fulfillmentType === 'already_uploaded';
+
+    toast.custom(
+      (t) => (
+        <div className="musicly-sonner-glass-toast" role="status" aria-live="polite">
+          <div className="musicly-sonner-glass-icon">♪</div>
+          <div className="musicly-sonner-glass-body">
+            <div className="musicly-sonner-glass-kicker">
+              <span className="musicly-sonner-glass-dot" />
+              <span>{isAlready ? 'Song Ready in Library' : 'Approved & Uploaded'}</span>
+            </div>
+            <div className="musicly-sonner-glass-song" title={songTitle}>{songTitle}</div>
+            <div className="musicly-sonner-glass-artist" title={songArtist}>{songArtist}</div>
+            <div className="musicly-sonner-glass-requester">
+              Requested by <strong>{requesterName}</strong>
+            </div>
+            {(() => {
+              const tracksList = allTracksRef.current || [];
+              const matchedTrack = tracksList.find((tr) =>
+                (req.publicTrackId && tr.id === req.publicTrackId) ||
+                (tr.title?.toLowerCase() === req.title?.toLowerCase() &&
+                  (!req.artist || tr.artist?.toLowerCase().includes(req.artist.toLowerCase())))
+              );
+              if (!matchedTrack) return null;
+              return (
+                <div className="musicly-sonner-glass-actions">
+                  <button
+                    type="button"
+                    className="musicly-sonner-glass-play"
+                    onClick={() => {
+                      handleSelectTrack(matchedTrack, true);
+                      toast.dismiss(t);
+                    }}
+                  >
+                    Play Now
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
+          <button
+            type="button"
+            className="musicly-sonner-glass-close"
+            onClick={() => toast.dismiss(t)}
+            aria-label="Close notification"
+          >
+            ×
+          </button>
+        </div>
+      ),
+      {
+        id: `approved-song-${req.id}_${req.reviewedAt || ''}`,
+        duration: 7500,
+        position: 'top-left'
+      }
+    );
+  }, []);
+
   useEffect(() => {
     const unsub = subscribeSongRequests((reqs) => {
       if (!Array.isArray(reqs) || reqs.length === 0) return;
+
+      const approvedAll = reqs
+        .filter((r) => r?.status === 'approved')
+        .sort((a, b) => (b.reviewedAt || b.createdAt || 0) - (a.reviewedAt || a.createdAt || 0));
+
+      // On first snapshot load, record already-approved IDs so we only toast real-time new approvals
+      // (plus any unseen approval specifically belonging to this user).
+      if (!initialApprovedInitRef.current) {
+        initialApprovedInitRef.current = true;
+        approvedAll.forEach((r) => {
+          seenGlobalApprovedRef.current.add(`${r.id}_${r.reviewedAt || ''}`);
+        });
+      } else {
+        const newlyApproved = approvedAll.filter((r) => {
+          const key = `${r.id}_${r.reviewedAt || ''}`;
+          return !seenGlobalApprovedRef.current.has(key);
+        });
+        newlyApproved.forEach((r) => {
+          const key = `${r.id}_${r.reviewedAt || ''}`;
+          seenGlobalApprovedRef.current.add(key);
+          showApprovedSongSonnerToast(r);
+          try { playTingSound(); } catch {}
+        });
+      }
+
       const myIds = getMySongRequestIds();
       const userEmailLower = user?.email ? user.email.toLowerCase() : '';
       let seen = [];
@@ -506,18 +598,15 @@ export default function App() {
         if (Array.isArray(parsed)) seen = parsed;
       } catch {}
 
-      const myApproved = reqs
-        .filter((r) => {
-          if (r?.status !== 'approved') return false;
-          const matchesUser =
-            (user?.uid && r.userId === user.uid) ||
-            (userEmailLower && r.userEmail && r.userEmail.toLowerCase() === userEmailLower) ||
-            myIds.includes(r.id);
-          if (!matchesUser) return false;
-          const seenKey = `${r.id}_${r.reviewedAt || ''}`;
-          return !seen.includes(r.id) && !seen.includes(seenKey);
-        })
-        .sort((a, b) => (b.reviewedAt || b.createdAt || 0) - (a.reviewedAt || a.createdAt || 0));
+      const myApproved = approvedAll.filter((r) => {
+        const matchesUser =
+          (user?.uid && r.userId === user.uid) ||
+          (userEmailLower && r.userEmail && r.userEmail.toLowerCase() === userEmailLower) ||
+          myIds.includes(r.id);
+        if (!matchesUser) return false;
+        const seenKey = `${r.id}_${r.reviewedAt || ''}`;
+        return !seen.includes(r.id) && !seen.includes(seenKey);
+      });
 
       if (myApproved.length > 0) {
         const latest = myApproved[0];
@@ -525,6 +614,7 @@ export default function App() {
         setSongRequestNotif(latest);
         if (lastNotifiedReqKeyRef.current !== notifKey) {
           lastNotifiedReqKeyRef.current = notifKey;
+          showApprovedSongSonnerToast(latest);
           try { playTingSound(); } catch {}
         }
       }
@@ -533,7 +623,7 @@ export default function App() {
     return () => {
       if (unsub) unsub();
     };
-  }, [user?.uid, user?.email]);
+  }, [user?.uid, user?.email, showApprovedSongSonnerToast]);
 
   // Deleted tracks persistence (allows manual deletion of any song per user)
   const [deletedTrackIds, setDeletedTrackIds] = useState([]);
@@ -4613,6 +4703,17 @@ export default function App() {
           onRequestBattery={requestBluetoothBattery}
         />
       )}
+
+      {/* 💎 Sonner Glass Notifications (Top-Left Corner) */}
+      <Toaster
+        position="top-left"
+        expand
+        visibleToasts={3}
+        offset={{ top: 72, left: 18 }}
+        toastOptions={{
+          unstyled: true
+        }}
+      />
 
       {/* 🎵 Song Request Fulfilled In-App Notification */}
       {!showCinematicIntro && songRequestNotif && (
