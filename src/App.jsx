@@ -499,11 +499,10 @@ export default function App() {
   const seenGlobalApprovedRef = useRef(new Set());
 
   const showApprovedSongSonnerToast = useCallback((req) => {
-    if (!req) return;
+    if (!req || req.fulfillmentType === 'already_uploaded') return;
     const requesterName = req.userName || (req.userEmail ? req.userEmail.split('@')[0] : '') || 'Musicly Listener';
     const songTitle = req.title || 'Requested Song';
     const songArtist = req.artist || 'Musicly Library';
-    const isAlready = req.fulfillmentType === 'already_uploaded';
 
     toast.custom(
       (t) => (
@@ -512,7 +511,7 @@ export default function App() {
           <div className="musicly-sonner-glass-body">
             <div className="musicly-sonner-glass-kicker">
               <span className="musicly-sonner-glass-dot" />
-              <span>{isAlready ? 'Song Ready in Library' : 'Approved & Uploaded'}</span>
+              <span>Approved &amp; Uploaded</span>
             </div>
             <div className="musicly-sonner-glass-song" title={songTitle}>{songTitle}</div>
             <div className="musicly-sonner-glass-artist" title={songArtist}>{songArtist}</div>
@@ -584,7 +583,9 @@ export default function App() {
         newlyApproved.forEach((r) => {
           const key = `${r.id}_${r.reviewedAt || ''}`;
           seenGlobalApprovedRef.current.add(key);
-          showApprovedSongSonnerToast(r);
+          if (r.fulfillmentType !== 'already_uploaded') {
+            showApprovedSongSonnerToast(r);
+          }
           try { playTingSound(); } catch {}
         });
       }
