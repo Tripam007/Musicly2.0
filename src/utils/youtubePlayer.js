@@ -166,7 +166,8 @@ class YouTubeAudioEngine {
               rel: 0,
               modestbranding: 1,
               iv_load_policy: 3,
-              enablejsapi: 1
+              enablejsapi: 1,
+              origin: typeof window !== 'undefined' ? window.location.origin : undefined
             },
             events: {
               onReady: (e) => {
@@ -194,10 +195,13 @@ class YouTubeAudioEngine {
                 if (event.data === window.YT.PlayerState.PLAYING) {
                   this.clearBufferingWatchdog();
                   this.startProgressTracking();
-                  if (this.player && this.lastVolume !== undefined) {
+                  if (this.player) {
                     try {
                       if (this.player.unMute) this.player.unMute();
-                      this.setVolume(this.lastVolume);
+                      this._tempMutedForAutoplay = false;
+                      if (this.lastVolume !== undefined) {
+                        this.setVolume(this.lastVolume);
+                      }
                     } catch {}
                   }
                   if (this.player && this.player.getDuration) {
@@ -213,8 +217,10 @@ class YouTubeAudioEngine {
                     this.callbacks.onBuffering(true);
                   }
                   this.startBufferingWatchdog();
-                } else {
+                } else if (event.data === window.YT.PlayerState.ENDED) {
                   this.clearBufferingWatchdog();
+                  this.stopProgressTracking();
+                } else {
                   this.stopProgressTracking();
                 }
 
@@ -379,7 +385,7 @@ class YouTubeAudioEngine {
   startBufferingWatchdog() {
     this.clearBufferingWatchdog();
     if (this.isPaused) return;
-    // 1. Gently nudge the player if buffering takes more than 2.8s
+    // 1. Gently nudge the player if it stays unstarted/cued/paused/buffering
     this.bufferingWatchdog = setTimeout(() => {
       if (this.isPaused) return;
       try {
@@ -391,9 +397,26 @@ class YouTubeAudioEngine {
           }
         }
       } catch (e) {}
+    }, 1500);
+
+    // 2. If browser autoplay policy blocked unmuted async playback, unlock with muted start then unmute on PLAYING
+    this.autoplayUnlockWatchdog = setTimeout(() => {
+      if (this.isPaused) return;
+      try {
+        if (this.player && typeof this.player.getPlayerState === 'function') {
+          const state = this.player.getPlayerState();
+          if (state === window.YT.PlayerState.PAUSED || state === -1 || state === window.YT.PlayerState.CUED) {
+            if (typeof this.player.mute === 'function') {
+              this._tempMutedForAutoplay = true;
+              this.player.mute();
+            }
+            this.player.playVideo();
+          }
+        }
+      } catch (e) {}
     }, 2800);
 
-    // 2. If buffering or stalled for more than 5.5s (silent embed block), trigger error recovery to swap stream
+    // 3. If buffering or stalled for more than 5.5s (silent embed block), trigger error recovery to swap stream
     this.bufferingFallbackWatchdog = setTimeout(() => {
       if (this.isPaused) return;
       try {
@@ -420,6 +443,10 @@ class YouTubeAudioEngine {
     if (this.bufferingWatchdog) {
       clearTimeout(this.bufferingWatchdog);
       this.bufferingWatchdog = null;
+    }
+    if (this.autoplayUnlockWatchdog) {
+      clearTimeout(this.autoplayUnlockWatchdog);
+      this.autoplayUnlockWatchdog = null;
     }
     if (this.bufferingFallbackWatchdog) {
       clearTimeout(this.bufferingFallbackWatchdog);
