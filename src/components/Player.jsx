@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import { 
   Play, 
   Pause, 
@@ -255,9 +256,12 @@ export default function Player({
         <div className="player-track-info">
           <div className="album-art-wrapper">
             <img 
-              src={currentTrack?.cover || 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=200'} 
+              key={currentTrack?.id || currentTrack?.cover || 'default-cover'}
+              src={getSafeTrackCover(currentTrack?.cover)} 
               alt={currentTrack?.title} 
               className={`album-art-img ${isPlaying ? 'pulse-art' : ''}`}
+              onLoad={handleTrackCoverLoad}
+              onError={handleTrackCoverError}
             />
             {isPlaying && <div className="art-glow-halo"></div>}
           </div>

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { LyricsSkeleton } from './LoadingSkeletons';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import {
   Heart,
   Music,
@@ -3861,7 +3862,7 @@ export default function VinylScene({
                         <span className="vinyl-song-check-btn">
                           {isSelected ? <CheckSquare size={18} /> : <Square size={18} />}
                         </span>
-                        <img src={track.cover} alt={track.title} className="vinyl-song-thumb" />
+                        <img src={getSafeTrackCover(track.cover)} alt={track.title} className="vinyl-song-thumb" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                         <div className="vinyl-song-meta">
                           <span className="vinyl-song-title">{track.title}</span>
                           <span className="vinyl-song-artist">{track.artist}</span>
@@ -4155,7 +4156,7 @@ export default function VinylScene({
                               <span className="vinyl-playlist-track-num">{idx + 1}</span>
                             )}
                           </div>
-                          <img src={track.cover} alt={track.title} className="vinyl-song-thumb" draggable={false} />
+                          <img src={getSafeTrackCover(track.cover)} alt={track.title} className="vinyl-song-thumb" draggable={false} onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                           <div className="vinyl-song-meta">
                             <span className="vinyl-song-title">{track.title}</span>
                             <span className="vinyl-song-artist">{track.artist}</span>
@@ -4269,7 +4270,7 @@ export default function VinylScene({
                         <span className="vinyl-song-check-btn">
                           {isAlreadyIn ? <CheckSquare size={18} /> : <Square size={18} />}
                         </span>
-                        <img src={track.cover} alt={track.title} className="vinyl-song-thumb" />
+                        <img src={getSafeTrackCover(track.cover)} alt={track.title} className="vinyl-song-thumb" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                         <div className="vinyl-song-meta">
                           <span className="vinyl-song-title">{track.title}</span>
                           <span className="vinyl-song-artist">{track.artist}</span>

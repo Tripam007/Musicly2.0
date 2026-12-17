@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { TrackListSkeleton } from './LoadingSkeletons';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import { 
   X, 
   Crown, 
@@ -1646,7 +1647,7 @@ export default function AdminDashboardModal({
                             title={isTrackPlaying ? `Pause audio stream "${item.title}"` : `Play pure audio stream "${item.title}"`}
                           >
                             <div className="admin-stream-cover-wrap">
-                              <img src={item.cover} alt={item.title} className="admin-stream-cover" loading="lazy" />
+                              <img src={getSafeTrackCover(item.cover)} alt={item.title} className="admin-stream-cover" loading="lazy" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                               <div className="admin-stream-live-pill">
                                 {item.isLive ? 'LIVE' : (item.durationText || 'AUDIO')}
                               </div>
@@ -1820,7 +1821,7 @@ export default function AdminDashboardModal({
                           title={isTrackPlaying ? `Click anywhere to pause "${track.title}"` : `Click anywhere to play "${track.title}"`}
                         >
                           <div className="admin-track-cover-wrap">
-                            <img src={track.cover} alt={track.title} className="admin-track-cover" />
+                            <img src={getSafeTrackCover(track.cover)} alt={track.title} className="admin-track-cover" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                             <button 
                               type="button"
                               className="admin-track-play-btn"
@@ -3549,7 +3550,7 @@ export default function AdminDashboardModal({
                               }}
                             >
                               <input type="checkbox" checked={isChosen} readOnly style={{ pointerEvents: 'none' }} />
-                              <img src={track.cover} alt={track.title} style={{ width: '28px', height: '28px', borderRadius: '4px', objectFit: 'cover' }} />
+                              <img src={getSafeTrackCover(track.cover)} alt={track.title} style={{ width: '28px', height: '28px', borderRadius: '4px', objectFit: 'cover' }} onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                               <div style={{ flex: 1, overflow: 'hidden' }}>
                                 <div style={{ fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{track.title}</div>
                                 <div style={{ fontSize: '11px', color: '#a1a1aa' }}>{track.artist} • {track.language || 'Global'}</div>
@@ -3644,7 +3645,7 @@ export default function AdminDashboardModal({
                             }}
                           >
                             <input type="checkbox" checked={isIncluded} readOnly style={{ pointerEvents: 'none' }} />
-                            <img src={track.cover} alt={track.title} style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover' }} />
+                            <img src={getSafeTrackCover(track.cover)} alt={track.title} style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover' }} onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                             <div style={{ flex: 1, overflow: 'hidden' }}>
                               <div style={{ fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{track.title}</div>
                               <div style={{ fontSize: '11px', color: '#a1a1aa' }}>{track.artist} • {track.language || 'Global'}</div>

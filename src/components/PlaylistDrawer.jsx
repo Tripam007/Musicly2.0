@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import { 
   X, 
   Search, 
@@ -1420,7 +1421,13 @@ export default function PlaylistDrawer({
                     )}
                   </div>
 
-                  <img src={track.cover} alt={track.title} className="track-mini-thumb" />
+                  <img
+                    src={getSafeTrackCover(track.cover)}
+                    alt={track.title}
+                    className="track-mini-thumb"
+                    onLoad={handleTrackCoverLoad}
+                    onError={handleTrackCoverError}
+                  />
 
                   <div className="track-text-details">
                     <h4 className="track-row-title">{track.title}</h4>

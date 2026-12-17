@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { LyricsSkeleton } from './LoadingSkeletons';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import {
   Home,
   Star,
@@ -2863,9 +2864,11 @@ export default function MinimalStudioScene({
                         onClick={() => handleSelectStudioSearchTrack(track)}
                       >
                         <img
-                          src={track.cover || '/assets/images/cozy_bedroom.jpg'}
+                          src={getSafeTrackCover(track.cover)}
                           alt=""
                           className="ref-neo-search-thumb"
+                          onLoad={handleTrackCoverLoad}
+                          onError={handleTrackCoverError}
                         />
                         <div className="ref-neo-search-meta">
                           <span className="ref-neo-search-title">{track.title || track.name}</span>
