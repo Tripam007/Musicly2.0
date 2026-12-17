@@ -159,7 +159,7 @@ class YouTubeAudioEngine {
             width: '320',
             videoId: initialVid,
             playerVars: {
-              autoplay: 0,
+              autoplay: this.pendingVideoId ? 1 : 0,
               controls: 0,
               disablekb: 1,
               fs: 0,
@@ -405,7 +405,13 @@ class YouTubeAudioEngine {
       try {
         if (this.player && typeof this.player.getPlayerState === 'function') {
           const state = this.player.getPlayerState();
-          if (state === window.YT.PlayerState.PAUSED || state === -1 || state === window.YT.PlayerState.CUED) {
+          const curTime = (typeof this.player.getCurrentTime === 'function' ? this.player.getCurrentTime() : 0) || 0;
+          if (
+            state === window.YT.PlayerState.PAUSED ||
+            state === -1 ||
+            state === window.YT.PlayerState.CUED ||
+            (state === window.YT.PlayerState.BUFFERING && curTime < 0.05)
+          ) {
             if (typeof this.player.mute === 'function') {
               this._tempMutedForAutoplay = true;
               this.player.mute();
@@ -414,7 +420,7 @@ class YouTubeAudioEngine {
           }
         }
       } catch (e) {}
-    }, 2800);
+    }, 2000);
 
     // 3. If buffering or stalled for more than 5.5s (silent embed block), trigger error recovery to swap stream
     this.bufferingFallbackWatchdog = setTimeout(() => {
