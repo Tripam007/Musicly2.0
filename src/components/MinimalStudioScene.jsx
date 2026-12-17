@@ -2164,13 +2164,10 @@ export default function MinimalStudioScene({
                   <div className="ref-glass-bg-picker-grid">
                     {studioBackgrounds.map((bg, idx) => {
                       const bgUrl = typeof bg === 'string' ? bg : bg.url;
-                      if (!bgUrl || bgUrl.startsWith('data_ref:') || bgUrl.startsWith('firestore_chunk://')) return null;
+                      if (!bgUrl || bgUrl.startsWith('data_ref:')) return null;
                       const isSelected = activeVisualUrl ? (bgUrl === activeVisualUrl) : ((mediaPhotoIndex % (studioBackgrounds.length || 1)) === idx);
                       const isVideo = (typeof bg === 'object' && bg.type === 'video') || isLiveVisual(bgUrl);
                       const thumbUrl = (typeof bg === 'object' && bg?.thumbUrl) ? bg.thumbUrl : getStudioWallpaperThumbUrl(bgUrl);
-                      const videoPreviewSrc = (!bgUrl.startsWith('data:') && !bgUrl.startsWith('blob:') && !bgUrl.includes('#'))
-                        ? `${bgUrl}#t=0.1`
-                        : bgUrl;
 
                       return (
                         <button
@@ -2193,31 +2190,13 @@ export default function MinimalStudioScene({
                           {isVideo ? (
                             <>
                               <video
-                                key={`vid-${bg.id || idx}-${bgUrl.slice(-24)}`}
-                                src={videoPreviewSrc}
+                                key={`vid-${bg.id || idx}-${bgUrl}`}
+                                src={bgUrl}
                                 autoPlay
                                 loop
                                 muted
                                 playsInline
                                 preload="auto"
-                                onError={(e) => {
-                                  if (e.currentTarget.dataset.rawTried !== '1' && videoPreviewSrc !== bgUrl) {
-                                    e.currentTarget.dataset.rawTried = '1';
-                                    e.currentTarget.src = bgUrl;
-                                  }
-                                }}
-                                onLoadedData={(e) => {
-                                  if (!isSelected) {
-                                    const vid = e.currentTarget;
-                                    requestAnimationFrame(() => {
-                                      try {
-                                        if (vid.readyState >= 2) {
-                                          vid.pause();
-                                        }
-                                      } catch {}
-                                    });
-                                  }
-                                }}
                                 className="ref-glass-bg-thumb-media"
                               />
                               <span
