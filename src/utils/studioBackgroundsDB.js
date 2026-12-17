@@ -570,7 +570,25 @@ export async function getStudioBackgrounds() {
 
         // Combine baseList and customPool, preserving user deletions
         const combined = deduplicateBackgrounds([...baseList, ...customPool]).filter(filterDeleted);
-        resolve(combined.length > 0 ? combined : DEFAULT_STUDIO_PHOTOS.filter(filterDeleted));
+        const finalRaw = combined.length > 0 ? combined : DEFAULT_STUDIO_PHOTOS.filter(filterDeleted);
+        const hasChunks = finalRaw.some(item => {
+          const u = typeof item === 'string' ? item : (item?.url || '');
+          return typeof u === 'string' && u.startsWith(CHUNK_PREFIX);
+        });
+        if (!hasChunks) {
+          resolve(finalRaw);
+        } else {
+          Promise.all(
+            finalRaw.map(async (item) => {
+              const u = typeof item === 'string' ? item : (item?.url || '');
+              if (typeof u === 'string' && u.startsWith(CHUNK_PREFIX)) {
+                const resolvedUrl = await resolveCloudVisualUrl(u);
+                return typeof item === 'string' ? resolvedUrl : { ...item, url: resolvedUrl };
+              }
+              return item;
+            })
+          ).then(resolve).catch(() => resolve(finalRaw));
+        }
       };
 
       req.onerror = () => {

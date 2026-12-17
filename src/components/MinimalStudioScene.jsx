@@ -2164,7 +2164,7 @@ export default function MinimalStudioScene({
                   <div className="ref-glass-bg-picker-grid">
                     {studioBackgrounds.map((bg, idx) => {
                       const bgUrl = typeof bg === 'string' ? bg : bg.url;
-                      if (!bgUrl || bgUrl.startsWith('data_ref:')) return null;
+                      if (!bgUrl || bgUrl.startsWith('data_ref:') || bgUrl.startsWith('firestore_chunk://')) return null;
                       const isSelected = activeVisualUrl ? (bgUrl === activeVisualUrl) : ((mediaPhotoIndex % (studioBackgrounds.length || 1)) === idx);
                       const isVideo = (typeof bg === 'object' && bg.type === 'video') || isLiveVisual(bgUrl);
                       const thumbUrl = (typeof bg === 'object' && bg?.thumbUrl) ? bg.thumbUrl : getStudioWallpaperThumbUrl(bgUrl);
@@ -2174,7 +2174,7 @@ export default function MinimalStudioScene({
 
                       return (
                         <button
-                          key={bg.id || `quick-bg-${idx}`}
+                          key={`${bg.id || 'quick-bg'}-${idx}-${bgUrl.slice(-24)}`}
                           type="button"
                           className={`ref-glass-bg-thumb-btn ${isSelected ? 'selected' : ''}`}
                           onMouseEnter={() => {
@@ -2193,13 +2193,19 @@ export default function MinimalStudioScene({
                           {isVideo ? (
                             <>
                               <video
-                                key={`vid-${bg.id || idx}-${bgUrl}`}
+                                key={`vid-${bg.id || idx}-${bgUrl.slice(-24)}`}
                                 src={videoPreviewSrc}
                                 autoPlay
                                 loop
                                 muted
                                 playsInline
                                 preload="auto"
+                                onError={(e) => {
+                                  if (e.currentTarget.dataset.rawTried !== '1' && videoPreviewSrc !== bgUrl) {
+                                    e.currentTarget.dataset.rawTried = '1';
+                                    e.currentTarget.src = bgUrl;
+                                  }
+                                }}
                                 onLoadedData={(e) => {
                                   if (!isSelected) {
                                     const vid = e.currentTarget;
