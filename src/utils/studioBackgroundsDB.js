@@ -8,6 +8,7 @@ import { broadcastStudioVisual } from './realtimeRelay';
 
 const cloudVisualUrlCache = new Map();
 const pendingCloudUploads = new Map();
+const pendingChunkResolutions = new Map();
 const CHUNK_PREFIX = 'firestore_chunk://';
 const CHUNK_SIZE = 450000;
 
@@ -127,35 +128,53 @@ async function uploadLargeVisualToCloud(dataUrl, preferredId = '') {
   }
 }
 
-async function resolveCloudVisualUrl(url) {
+export async function resolveCloudVisualUrl(url) {
   if (!url || typeof url !== 'string') return url;
   if (!url.startsWith(CHUNK_PREFIX)) return url;
   if (cloudVisualUrlCache.has(url)) return cloudVisualUrlCache.get(url);
+  if (pendingChunkResolutions.has(url)) return pendingChunkResolutions.get(url);
 
   const safeId = url.slice(CHUNK_PREFIX.length);
   if (!firestore || !safeId) return url;
 
-  try {
-    const metaSnap = await getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`));
-    if (!metaSnap.exists()) return url;
-    const { chunkCount } = metaSnap.data() || {};
-    if (!chunkCount || chunkCount <= 0) return url;
+  const promise = (async () => {
+    try {
+      const metaSnap = await getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_meta`));
+      if (!metaSnap.exists()) return url;
+      const { chunkCount } = metaSnap.data() || {};
+      if (!chunkCount || chunkCount <= 0) return url;
 
-    const parts = [];
-    for (let i = 0; i < chunkCount; i++) {
-      const partSnap = await getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${i}`));
-      if (!partSnap.exists()) return url;
-      parts.push(partSnap.data()?.data || '');
+      const parts = new Array(chunkCount);
+      const BATCH = 8;
+      for (let start = 0; start < chunkCount; start += BATCH) {
+        const end = Math.min(chunkCount, start + BATCH);
+        const batchIndices = [];
+        for (let i = start; i < end; i++) batchIndices.push(i);
+        const snaps = await Promise.all(
+          batchIndices.map((idx) => getDoc(doc(firestore, 'public_settings', `chunk_${safeId}_${idx}`)))
+        );
+        for (let j = 0; j < snaps.length; j++) {
+          if (!snaps[j].exists()) return url;
+          parts[batchIndices[j]] = snaps[j].data()?.data || '';
+        }
+      }
+      const fullDataUrl = parts.join('');
+      if (fullDataUrl.startsWith('data:')) {
+        cloudVisualUrlCache.set(url, fullDataUrl);
+        return fullDataUrl;
+      }
+    } catch (err) {
+      console.warn('Failed to reassemble chunked visual:', err);
     }
-    const fullDataUrl = parts.join('');
-    if (fullDataUrl.startsWith('data:')) {
-      cloudVisualUrlCache.set(url, fullDataUrl);
-      return fullDataUrl;
-    }
-  } catch (err) {
-    console.warn('Failed to reassemble chunked visual:', err);
+    return url;
+  })();
+
+  pendingChunkResolutions.set(url, promise);
+  try {
+    return await promise;
+  } finally {
+    pendingChunkResolutions.delete(url);
   }
-  return url;
 }
 
 const DB_NAME = 'MusiclyStudioDB';
@@ -570,25 +589,15 @@ export async function getStudioBackgrounds() {
 
         // Combine baseList and customPool, preserving user deletions
         const combined = deduplicateBackgrounds([...baseList, ...customPool]).filter(filterDeleted);
-        const finalRaw = combined.length > 0 ? combined : DEFAULT_STUDIO_PHOTOS.filter(filterDeleted);
-        const hasChunks = finalRaw.some(item => {
+        const finalRaw = (combined.length > 0 ? combined : DEFAULT_STUDIO_PHOTOS.filter(filterDeleted)).map((item) => {
           const u = typeof item === 'string' ? item : (item?.url || '');
-          return typeof u === 'string' && u.startsWith(CHUNK_PREFIX);
+          if (typeof u === 'string' && u.startsWith(CHUNK_PREFIX) && cloudVisualUrlCache.has(u)) {
+            const cached = cloudVisualUrlCache.get(u);
+            return typeof item === 'string' ? cached : { ...item, url: cached };
+          }
+          return item;
         });
-        if (!hasChunks) {
-          resolve(finalRaw);
-        } else {
-          Promise.all(
-            finalRaw.map(async (item) => {
-              const u = typeof item === 'string' ? item : (item?.url || '');
-              if (typeof u === 'string' && u.startsWith(CHUNK_PREFIX)) {
-                const resolvedUrl = await resolveCloudVisualUrl(u);
-                return typeof item === 'string' ? resolvedUrl : { ...item, url: resolvedUrl };
-              }
-              return item;
-            })
-          ).then(resolve).catch(() => resolve(finalRaw));
-        }
+        resolve(finalRaw);
       };
 
       req.onerror = () => {
@@ -898,24 +907,74 @@ export function subscribeStudioBackgrounds(callback) {
             return true;
           };
 
-          const resolvedCloudGallery = await Promise.all(
-            data.gallery.map(async (cg) => {
-              const rawUrl = typeof cg === 'string' ? cg : (cg?.url || '');
-              if (rawUrl && rawUrl.startsWith(CHUNK_PREFIX)) {
-                const resolved = await resolveCloudVisualUrl(rawUrl);
-                return typeof cg === 'string' ? resolved : { ...cg, url: resolved };
-              }
-              return cg;
-            })
-          );
+          // Immediately map any already-cached chunk URLs without blocking on uncached 50MB videos
+          const initialCloudGallery = data.gallery.map((cg) => {
+            const rawUrl = typeof cg === 'string' ? cg : (cg?.url || '');
+            if (rawUrl && rawUrl.startsWith(CHUNK_PREFIX) && cloudVisualUrlCache.has(rawUrl)) {
+              const cached = cloudVisualUrlCache.get(rawUrl);
+              return typeof cg === 'string' ? cached : { ...cg, url: cached };
+            }
+            return cg;
+          });
 
           const localCustoms = (await getCustomStudioPool()).filter(filterDeleted);
           const customKeys = new Set(localCustoms.map(c => getVisualCanonicalKey(c) || c?.id || c?.url));
-          const nonCustomFromCloud = resolvedCloudGallery.filter(cg => {
-            const k = getVisualCanonicalKey(cg) || cg?.id || cg?.url;
-            return !customKeys.has(k) && filterDeleted(cg);
-          });
-          const mergedGallery = deduplicateBackgrounds([...localCustoms, ...nonCustomFromCloud]);
+          const buildMerged = (cloudList) => {
+            const nonCustomFromCloud = cloudList.filter(cg => {
+              const k = getVisualCanonicalKey(cg) || cg?.id || cg?.url;
+              return !customKeys.has(k) && filterDeleted(cg);
+            });
+            return deduplicateBackgrounds([...localCustoms, ...nonCustomFromCloud]);
+          };
+
+          const initialMerged = buildMerged(initialCloudGallery);
+          if (typeof callback === 'function') {
+            callback({ backgrounds: initialMerged });
+          }
+
+          // Progressively resolve any remaining firestore_chunk:// items in background
+          const chunkItems = initialCloudGallery
+            .map((cg, idx) => ({ cg, idx, rawUrl: typeof cg === 'string' ? cg : (cg?.url || '') }))
+            .filter(({ rawUrl }) => rawUrl && rawUrl.startsWith(CHUNK_PREFIX));
+
+          if (chunkItems.length > 0) {
+            const workingCloud = [...initialCloudGallery];
+            (async () => {
+              let changed = false;
+              for (const { cg, idx, rawUrl } of chunkItems) {
+                const resolved = await resolveCloudVisualUrl(rawUrl);
+                if (resolved && resolved !== rawUrl) {
+                  workingCloud[idx] = typeof cg === 'string' ? resolved : { ...cg, url: resolved };
+                  changed = true;
+                  if (typeof callback === 'function') {
+                    callback({ backgrounds: buildMerged(workingCloud) });
+                  }
+                }
+              }
+              if (changed) {
+                const mergedGallery = buildMerged(workingCloud);
+                const defaultUrlsSet = new Set(DEFAULT_STUDIO_PHOTOS.map(d => d.url));
+                const allCustomItems = mergedGallery.filter(item => {
+                  if (!item) return false;
+                  const u = typeof item === 'string' ? item : (item?.url || '');
+                  const id = typeof item === 'string' ? '' : (item?.id || '');
+                  return item.isCustom === true || id.startsWith('custom-') || item.type === 'video' || isLiveVisual(u) || !defaultUrlsSet.has(u);
+                });
+                if (allCustomItems.length > 0) {
+                  saveCustomStudioPool(allCustomItems).catch(() => {});
+                }
+                openDB().then((db) => {
+                  if (db) {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).put(mergedGallery, KEY);
+                  }
+                }).catch(() => {});
+              }
+            })();
+            return;
+          }
+
+          const mergedGallery = initialMerged;
 
           // Persist any synced cloud custom/live wallpapers into KEY_CUSTOM_POOL on this device too
           const defaultUrlsSet = new Set(DEFAULT_STUDIO_PHOTOS.map(d => d.url));
