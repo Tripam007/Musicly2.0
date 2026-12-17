@@ -130,23 +130,24 @@ class YouTubeAudioEngine {
       if (!container) {
         container = document.createElement('div');
         container.id = containerId;
-        // Invisible 2x2px viewport anchor with pointer-events none to prevent Chromium background throttling while having 0 visual presence
+        // Minimum 320x180 viewport-anchored container (0.5% opacity, pointer-events none)
+        // Prevents YouTube & Chromium from throttling tiny/occluded iframes while staying visually invisible
         container.style.position = 'fixed';
         container.style.bottom = '0px';
         container.style.right = '0px';
-        container.style.width = '2px';
-        container.style.height = '2px';
-        container.style.opacity = '0.001';
+        container.style.width = '320px';
+        container.style.height = '180px';
+        container.style.opacity = '0.005';
         container.style.pointerEvents = 'none';
-        container.style.zIndex = '-1';
+        container.style.zIndex = '1';
         container.style.overflow = 'hidden';
         document.body.appendChild(container);
       }
 
       const playerDiv = document.createElement('div');
       playerDiv.id = 'yt-inner-player-frame';
-      playerDiv.style.width = '2px';
-      playerDiv.style.height = '2px';
+      playerDiv.style.width = '320px';
+      playerDiv.style.height = '180px';
       container.innerHTML = '';
       container.appendChild(playerDiv);
 
@@ -154,8 +155,8 @@ class YouTubeAudioEngine {
         try {
           const initialVid = this.pendingVideoId || 'rm9coqlk8fY';
           this.player = new window.YT.Player('yt-inner-player-frame', {
-            height: '2',
-            width: '2',
+            height: '180',
+            width: '320',
             videoId: initialVid,
             playerVars: {
               autoplay: 0,
@@ -323,18 +324,17 @@ class YouTubeAudioEngine {
 
       if (this.currentVideoId !== videoId) {
         this.currentVideoId = videoId;
-        // Use suggestedQuality to reduce video bitrate by 90%+ on 'low', streaming audio without video lag
         if (typeof this.player.loadVideoById === 'function') {
-          this.player.loadVideoById({
+          const loadOpts = {
             videoId: videoId,
             startSeconds: startSec,
-            suggestedQuality: targetQuality
-          });
+          };
+          if (streamSettings.dataUsage === 'low') {
+            loadOpts.suggestedQuality = targetQuality;
+          }
+          this.player.loadVideoById(loadOpts);
         } else if (this.player.playVideo) {
           this.player.playVideo();
-        }
-        if (this.player.setPlaybackQuality) {
-          try { this.player.setPlaybackQuality(targetQuality); } catch (e) {}
         }
       } else {
         // Only seek if difference is large (> 3.5s), preventing unnecessary buffer flushing during minor drifts!
