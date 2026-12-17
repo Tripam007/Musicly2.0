@@ -840,18 +840,29 @@ class AudioEngine {
       } catch (e) {}
 
       // 2. Second attempt: auto-recover alternate playable embeddable YouTube stream
-      await this.autoRecoverBrokenTrack(this.currentTrack, this.currentTime);
+      const recovered = await this.autoRecoverBrokenTrack(this.currentTrack, this.currentTime, errInfo?.videoId);
+      if (!recovered) {
+        this.isPlaying = false;
+        this.stopMediaSessionKeepalive();
+        this.notifyState();
+      }
     }
   }
 
-  async autoRecoverBrokenTrack(track, startTime = 0) {
+  async autoRecoverBrokenTrack(track, startTime = 0, explicitFailedId = null) {
     if (!track || this._isAutoRecovering) return false;
     this._isAutoRecovering = true;
     try {
-      const failedYtId = track.youtubeId;
+      if (!track._failedYtIds) track._failedYtIds = new Set();
+      if (track.youtubeId) track._failedYtIds.add(track.youtubeId);
+      if (explicitFailedId) track._failedYtIds.add(explicitFailedId);
+      if (track._failedYtIds.size > 6) {
+        return false;
+      }
+
       const cleanTitle = (track.title || '').replace(/\(.*\)|\[.*\]/g, '').trim();
       const cleanArtist = (track.artist || '').replace(/\(.*\)|\[.*\]/g, '').trim();
-      const queryStr = `${cleanTitle} ${cleanArtist} audio`.trim();
+      const queryStr = `${cleanTitle} ${cleanArtist} lyrics audio`.trim();
       console.log(`[Musicly AudioEngine] Auto-recovering restricted/broken track "${track.title}" via search "${queryStr}"...`);
 
       const res = await fetch(`/api/youtube-search?q=${encodeURIComponent(queryStr)}`);
@@ -862,8 +873,15 @@ class AudioEngine {
         const origDuration = track.duration || 0;
         const artistLower = cleanArtist.toLowerCase();
 
-        for (const candidate of candidates.slice(0, 10)) {
-          if (!candidate.youtubeId || candidate.youtubeId === failedYtId) continue;
+        // Prefer non-VEVO/official-MV uploads first since VEVO/label MVs most often block embeds (150/101)
+        const sortedCandidates = [...candidates.slice(0, 12)].sort((a, b) => {
+          const aVevo = /vevo|official\s*(music\s*)?video/i.test(`${a.title || ''} ${a.artist || ''}`) ? 1 : 0;
+          const bVevo = /vevo|official\s*(music\s*)?video/i.test(`${b.title || ''} ${b.artist || ''}`) ? 1 : 0;
+          return aVevo - bVevo;
+        });
+
+        for (const candidate of sortedCandidates) {
+          if (!candidate.youtubeId || track._failedYtIds.has(candidate.youtubeId)) continue;
 
           const candTitleLower = (candidate.title || '').toLowerCase();
           const candArtistLower = (candidate.artist || '').toLowerCase();

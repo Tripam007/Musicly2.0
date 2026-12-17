@@ -226,14 +226,18 @@ class YouTubeAudioEngine {
               },
               onError: (event) => {
                 const code = event?.data;
-                console.warn("YouTube Player error event code:", code, "for video:", this.currentVideoId);
+                const erroredVid = this.currentVideoId;
+                console.warn("YouTube Player error event code:", code, "for video:", erroredVid);
                 // If it occurred during pre-warm or no video is actually playing, ignore
-                if (!this.currentVideoId) return;
+                if (!erroredVid) return;
+                this.currentVideoId = null;
+                this.clearBufferingWatchdog();
+                this.stopProgressTracking();
 
                 if (this.callbacks.onError) {
                   this.callbacks.onError({
                     code,
-                    videoId: this.currentVideoId,
+                    videoId: erroredVid,
                     isRestricted: code === 101 || code === 150,
                     isNotFound: code === 100,
                     isInvalid: code === 2
@@ -335,6 +339,7 @@ class YouTubeAudioEngine {
         this.player.playVideo();
       }
       this.startProgressTracking();
+      this.startBufferingWatchdog();
     } catch (e) {
       console.warn("Error playing YouTube video:", e);
     }
@@ -380,7 +385,7 @@ class YouTubeAudioEngine {
       try {
         if (this.player && typeof this.player.getPlayerState === 'function') {
           const state = this.player.getPlayerState();
-          if (state === window.YT.PlayerState.BUFFERING || state === window.YT.PlayerState.PAUSED) {
+          if (state === window.YT.PlayerState.BUFFERING || state === window.YT.PlayerState.PAUSED || state === -1 || state === window.YT.PlayerState.CUED) {
             console.log('[Musicly YouTube] Buffer auto-recovery: nudging player');
             this.player.playVideo();
           }
@@ -394,12 +399,14 @@ class YouTubeAudioEngine {
       try {
         if (this.player && typeof this.player.getPlayerState === 'function') {
           const state = this.player.getPlayerState();
-          if (state === window.YT.PlayerState.BUFFERING || state === -1) {
+          if (state === window.YT.PlayerState.BUFFERING || state === -1 || state === window.YT.PlayerState.CUED) {
             console.warn('[Musicly YouTube] Video stalled in unplayable/restricted state -> triggering auto-recovery');
+            const stalledVid = this.currentVideoId;
+            this.currentVideoId = null;
             if (this.callbacks.onError) {
               this.callbacks.onError({
                 code: 150,
-                videoId: this.currentVideoId,
+                videoId: stalledVid,
                 isRestricted: true
               });
             }
