@@ -401,7 +401,7 @@ export function deduplicateBackgrounds(list) {
     if (!item) continue;
     const url = typeof item === 'string' ? item : (item.url || '');
     const cleanUrl = typeof url === 'string' ? url.trim() : '';
-    if (!cleanUrl) continue;
+    if (!cleanUrl || cleanUrl.startsWith('data_ref:')) continue;
     const canonicalKey = getVisualCanonicalKey(item);
     if (!canonicalKey) continue;
 

@@ -359,7 +359,11 @@ export default function MinimalStudioScene({
       if (local) {
         const parsed = JSON.parse(local);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          const valid = deduplicateBackgrounds(parsed).filter((item) => {
+            const u = typeof item === 'string' ? item : (item?.url || '');
+            return u && !u.startsWith('data_ref:');
+          });
+          if (valid.length > 0) return valid;
         }
       }
     } catch (e) { }
@@ -443,6 +447,7 @@ export default function MinimalStudioScene({
           const prevCustom = (studioBackgroundsRef.current || []).filter((item) => {
             if (!item) return false;
             const u = typeof item === 'string' ? item : (item?.url || '');
+            if (!u || u.startsWith('data_ref:')) return false;
             const id = typeof item === 'string' ? '' : (item?.id || '');
             return item.isCustom === true || id.startsWith('bg-') || id.startsWith('custom-') || u.startsWith('data:') || item.type === 'video' || isLiveVisual(u);
           });
@@ -491,6 +496,7 @@ export default function MinimalStudioScene({
           const prevCustom = (prev || []).filter((item) => {
             if (!item) return false;
             const u = typeof item === 'string' ? item : (item?.url || '');
+            if (!u || u.startsWith('data_ref:')) return false;
             const id = typeof item === 'string' ? '' : (item?.id || '');
             return item.isCustom === true || id.startsWith('bg-') || id.startsWith('custom-') || u.startsWith('data:') || item.type === 'video' || isLiveVisual(u);
           });
@@ -2158,9 +2164,13 @@ export default function MinimalStudioScene({
                   <div className="ref-glass-bg-picker-grid">
                     {studioBackgrounds.map((bg, idx) => {
                       const bgUrl = typeof bg === 'string' ? bg : bg.url;
+                      if (!bgUrl || bgUrl.startsWith('data_ref:')) return null;
                       const isSelected = activeVisualUrl ? (bgUrl === activeVisualUrl) : ((mediaPhotoIndex % (studioBackgrounds.length || 1)) === idx);
                       const isVideo = (typeof bg === 'object' && bg.type === 'video') || isLiveVisual(bgUrl);
                       const thumbUrl = (typeof bg === 'object' && bg?.thumbUrl) ? bg.thumbUrl : getStudioWallpaperThumbUrl(bgUrl);
+                      const videoPreviewSrc = (!bgUrl.startsWith('data:') && !bgUrl.startsWith('blob:') && !bgUrl.includes('#'))
+                        ? `${bgUrl}#t=0.1`
+                        : bgUrl;
 
                       return (
                         <button
@@ -2178,27 +2188,51 @@ export default function MinimalStudioScene({
                             handleSelectStudioBg(idx, bg);
                             showToast("Studio visual updated");
                           }}
-                          title={`Select visual ${idx + 1}`}
+                          title={bg?.title || `Select visual ${idx + 1}`}
                         >
                           {isVideo ? (
-                            <video
-                              key={`vid-${bg.id || idx}-${bgUrl}`}
-                              src={bgUrl}
-                              autoPlay={isSelected}
-                              loop
-                              muted
-                              playsInline
-                              preload="metadata"
-                              onLoadedData={(e) => {
-                                if (!isSelected) {
-                                  try {
-                                    e.currentTarget.currentTime = Math.min(1.0, (e.currentTarget.duration || 2) * 0.25);
-                                    e.currentTarget.pause();
-                                  } catch {}
-                                }
-                              }}
-                              className="ref-glass-bg-thumb-media"
-                            />
+                            <>
+                              <video
+                                key={`vid-${bg.id || idx}-${bgUrl}`}
+                                src={videoPreviewSrc}
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                preload="auto"
+                                onLoadedData={(e) => {
+                                  if (!isSelected) {
+                                    const vid = e.currentTarget;
+                                    requestAnimationFrame(() => {
+                                      try {
+                                        if (vid.readyState >= 2) {
+                                          vid.pause();
+                                        }
+                                      } catch {}
+                                    });
+                                  }
+                                }}
+                                className="ref-glass-bg-thumb-media"
+                              />
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  left: 5,
+                                  bottom: 5,
+                                  padding: '1px 5px',
+                                  borderRadius: 999,
+                                  fontSize: 8,
+                                  fontWeight: 700,
+                                  letterSpacing: '0.06em',
+                                  background: 'rgba(0, 0, 0, 0.65)',
+                                  color: '#ffb703',
+                                  border: '1px solid rgba(255, 183, 3, 0.35)',
+                                  pointerEvents: 'none',
+                                }}
+                              >
+                                LIVE
+                              </span>
+                            </>
                           ) : (
                             <img
                               key={`img-${bg.id || idx}-${thumbUrl}`}
