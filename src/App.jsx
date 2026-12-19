@@ -8,6 +8,7 @@ import Player from './components/Player';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
+import IndieSnowfallOverlay from './components/IndieSnowfallOverlay';
 import RetroTVMonitor from './components/RetroTVMonitor';
 import LofiTurntableHotspot from './components/LofiTurntableHotspot';
 import HeavensDoorHotspot from './components/HeavensDoorHotspot';
@@ -3751,6 +3752,16 @@ export default function App() {
 
       {/* 🌠 Interactive Shooting Star Sky (Flyout on hover & click) */}
       {!showCinematicIntro && <ShootingStarSky activeBackdrop={backdropImage} />}
+
+      {/* ❄️ Click-activated snowfall effect exclusively for the Indie sunset background */}
+      {!showCinematicIntro && (
+        <IndieSnowfallOverlay
+          activeBackdrop={backdropImage}
+          isAnyModalOpen={isAnyModalOpen}
+          isDrawerOpen={isDrawerOpen}
+          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl'].includes(currentScene?.id)}
+        />
+      )}
 
       {/* Defer room hotspots & widgets while fullscreen intro is active so first seconds stay lag-free */}
       {!showCinematicIntro && (
