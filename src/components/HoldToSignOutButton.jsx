@@ -101,7 +101,6 @@ export default function HoldToSignOutButton({ onConfirm, className = '' }) {
         }
       }}
       onClick={(e) => e.preventDefault()}
-      title="Hold to confirm Sign Out"
       aria-label="Hold to sign out"
     >
       {/* Rising Red Liquid Illusion Fill (completely hidden until holding) */}
