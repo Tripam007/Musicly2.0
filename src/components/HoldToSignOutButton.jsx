@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 
-const HOLD_DURATION_MS = 1100;
+const HOLD_DURATION_MS = 2000;
 
 export default function HoldToSignOutButton({ onConfirm, className = '' }) {
   const [progress, setProgress] = useState(0); // 0..1
@@ -124,7 +124,7 @@ export default function HoldToSignOutButton({ onConfirm, className = '' }) {
         style={{ color: labelIsFilled ? '#ffffff' : undefined }}
       >
         <LogOut size={15} />
-        <span>{isHolding ? 'Hold to Sign Out…' : 'Sign Out'}</span>
+        <span>Sign Out</span>
       </span>
     </button>
   );
