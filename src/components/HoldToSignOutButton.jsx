@@ -104,15 +104,20 @@ export default function HoldToSignOutButton({ onConfirm, className = '' }) {
       title="Hold to confirm Sign Out"
       aria-label="Hold to sign out"
     >
-      {/* Rising Red Liquid Illusion Fill */}
-      <span
-        className="hold-signout-liquid"
-        style={{ height: `${Math.min(108, pct * 1.08)}%` }}
-        aria-hidden="true"
-      >
-        <span className="hold-signout-wave hold-signout-wave-back" />
-        <span className="hold-signout-wave hold-signout-wave-front" />
-      </span>
+      {/* Rising Red Liquid Illusion Fill (completely hidden until holding) */}
+      {progress > 0 && (
+        <span
+          className="hold-signout-liquid"
+          style={{
+            height: `${Math.min(115, pct * 1.15)}%`,
+            opacity: Math.min(1, progress * 6),
+          }}
+          aria-hidden="true"
+        >
+          <span className="hold-signout-wave hold-signout-wave-back" />
+          <span className="hold-signout-wave hold-signout-wave-front" />
+        </span>
+      )}
 
       {/* Foreground Label */}
       <span

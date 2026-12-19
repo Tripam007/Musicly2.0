@@ -1202,7 +1202,7 @@ body, html, #root {
   justify-content: flex-start;
   padding: 9px 12px;
   border-radius: 12px;
-  background: transparent;
+  background: #000000;
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.72);
   font-size: 0.87rem;
@@ -1216,7 +1216,7 @@ body, html, #root {
 }
 
 .hold-signout-btn:hover {
-  background: transparent;
+  background: #000000;
   border-color: rgba(239, 68, 68, 0.45);
 }
 
