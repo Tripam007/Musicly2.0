@@ -89,16 +89,13 @@ class AudioEngine {
         view.setUint16(34, 8, true);
         writeStr(36, 'data');
         view.setUint32(40, numSamples, true);
-        // Non-zero 1-LSB sub-audible signal (129/127) at low volume so Chrome's
-        // audible-frame detector grants MediaSession focus to the top-level window.
+        // Pure digital silence (0x80 = 128 in unsigned 8-bit PCM) — zero hum, buzz, or tone.
         const samples = new Uint8Array(buffer, 44);
-        for (let i = 0; i < numSamples; i++) {
-          samples[i] = (i & 1) === 0 ? 129 : 127;
-        }
+        samples.fill(128);
         const blob = new Blob([buffer], { type: 'audio/wav' });
         this.keepaliveAudio = new Audio(URL.createObjectURL(blob));
         this.keepaliveAudio.loop = true;
-        this.keepaliveAudio.volume = 0.015;
+        this.keepaliveAudio.volume = 0.001;
       }
       if (this.keepaliveAudio.paused) {
         this.keepaliveAudio.play().catch(() => {});

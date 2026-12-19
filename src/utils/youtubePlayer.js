@@ -268,6 +268,15 @@ class YouTubeAudioEngine {
     this.progressInterval = setInterval(() => {
       if (this.player && this.player.getCurrentTime && !this.isSeeking) {
         try {
+          if (this._tempMutedForAutoplay && typeof this.player.isMuted === 'function' && this.player.isMuted()) {
+            if (typeof this.player.unMute === 'function') this.player.unMute();
+            if (this.lastVolume !== undefined && this.lastVolume > 0) {
+              this.setVolume(this.lastVolume);
+            }
+            if (!this.player.isMuted()) {
+              this._tempMutedForAutoplay = false;
+            }
+          }
           const current = this.player.getCurrentTime();
           const dur = this.player.getDuration ? this.player.getDuration() : null;
           if (dur && !isNaN(dur) && dur > 0 && this.callbacks.onDurationChange) {
