@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import HoldToSignOutButton from './HoldToSignOutButton';
 import { subscribeRealtimeListeners, updateRealtimePresencePlaying } from '../utils/realtimeListeners';
 import { 
   Clock, 
@@ -831,9 +832,12 @@ export default function TopBar({
                   <hr className="dropdown-divider" />
 
 
-                  <button className="dropdown-item text-danger" onClick={() => { setShowProfileMenu(false); onLogout(); }}>
-                    <LogOut size={15} /> Sign Out
-                  </button>
+                  <HoldToSignOutButton
+                    onConfirm={() => {
+                      setShowProfileMenu(false);
+                      onLogout();
+                    }}
+                  />
                 </div>
               )}
             </div>
