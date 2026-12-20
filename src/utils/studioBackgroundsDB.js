@@ -921,6 +921,8 @@ export function subscribeStudioBackgrounds(callback) {
           const customKeys = new Set(localCustoms.map(c => getVisualCanonicalKey(c) || c?.id || c?.url));
           const buildMerged = (cloudList) => {
             const nonCustomFromCloud = cloudList.filter(cg => {
+              const rawU = typeof cg === 'string' ? cg : (cg?.url || '');
+              if (!rawU || rawU.startsWith(CHUNK_PREFIX) || rawU.startsWith('data_ref:')) return false;
               const k = getVisualCanonicalKey(cg) || cg?.id || cg?.url;
               return !customKeys.has(k) && filterDeleted(cg);
             });

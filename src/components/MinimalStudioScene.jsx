@@ -2169,8 +2169,7 @@ export default function MinimalStudioScene({
                   <div className="ref-glass-bg-picker-grid">
                     {studioBackgrounds.map((bg, idx) => {
                       const bgUrl = typeof bg === 'string' ? bg : bg.url;
-                      if (!bgUrl || bgUrl.startsWith('data_ref:')) return null;
-                      const isChunked = bgUrl.startsWith('firestore_chunk://');
+                      if (!bgUrl || bgUrl.startsWith('data_ref:') || bgUrl.startsWith('firestore_chunk://')) return null;
                       const isSelected = activeVisualUrl ? (bgUrl === activeVisualUrl) : ((mediaPhotoIndex % (studioBackgrounds.length || 1)) === idx);
                       const isVideo = (typeof bg === 'object' && bg.type === 'video') || isLiveVisual(bgUrl);
                       const thumbUrl = (typeof bg === 'object' && bg?.thumbUrl) ? bg.thumbUrl : getStudioWallpaperThumbUrl(bgUrl);
@@ -2181,9 +2180,7 @@ export default function MinimalStudioScene({
                           type="button"
                           className={`ref-glass-bg-thumb-btn ${isSelected ? 'selected' : ''}`}
                           onMouseEnter={() => {
-                            if (isChunked) {
-                              resolveCloudVisualUrl(bgUrl).catch(() => {});
-                            } else if (!isVideo && bgUrl && !bgUrl.startsWith('data:')) {
+                            if (!isVideo && bgUrl && !bgUrl.startsWith('data:')) {
                               const pre = new Image();
                               pre.src = getStudioWallpaperOptimizedUrl(bgUrl);
                             }
@@ -2195,31 +2192,7 @@ export default function MinimalStudioScene({
                           }}
                           title={bg?.title || `Select visual ${idx + 1}`}
                         >
-                          {isChunked ? (
-                            <>
-                              <div className="ref-glass-bg-thumb-media" style={{ background: 'rgba(255,255,255,0.04)' }} />
-                              {isVideo && (
-                                <span
-                                  style={{
-                                    position: 'absolute',
-                                    left: 5,
-                                    bottom: 5,
-                                    padding: '1px 5px',
-                                    borderRadius: 999,
-                                    fontSize: 8,
-                                    fontWeight: 700,
-                                    letterSpacing: '0.06em',
-                                    background: 'rgba(0, 0, 0, 0.65)',
-                                    color: '#ffb703',
-                                    border: '1px solid rgba(255, 183, 3, 0.35)',
-                                    pointerEvents: 'none',
-                                  }}
-                                >
-                                  LIVE
-                                </span>
-                              )}
-                            </>
-                          ) : isVideo ? (
+                          {isVideo ? (
                             <>
                               <video
                                 key={`vid-${bg.id || idx}-${bgUrl}`}
