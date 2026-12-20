@@ -934,45 +934,52 @@ export function subscribeStudioBackgrounds(callback) {
             callback({ backgrounds: initialMerged });
           }
 
-          // Progressively resolve any remaining firestore_chunk:// items in background
+          // Progressively resolve remaining firestore_chunk:// items concurrently (pool of 3)
+          // so one large 50MB live video never blocks the other live wallpapers from appearing
           const chunkItems = initialCloudGallery
             .map((cg, idx) => ({ cg, idx, rawUrl: typeof cg === 'string' ? cg : (cg?.url || '') }))
             .filter(({ rawUrl }) => rawUrl && rawUrl.startsWith(CHUNK_PREFIX));
 
           if (chunkItems.length > 0) {
             const workingCloud = [...initialCloudGallery];
-            (async () => {
-              let changed = false;
-              for (const { cg, idx, rawUrl } of chunkItems) {
-                const resolved = await resolveCloudVisualUrl(rawUrl);
-                if (resolved && resolved !== rawUrl) {
-                  workingCloud[idx] = typeof cg === 'string' ? resolved : { ...cg, url: resolved };
-                  changed = true;
-                  if (typeof callback === 'function') {
-                    callback({ backgrounds: buildMerged(workingCloud) });
-                  }
-                }
+            const defaultUrlsSet = new Set(DEFAULT_STUDIO_PHOTOS.map(d => d.url));
+            const persistMerged = (mergedGallery) => {
+              const allCustomItems = mergedGallery.filter(item => {
+                if (!item) return false;
+                const u = typeof item === 'string' ? item : (item?.url || '');
+                const id = typeof item === 'string' ? '' : (item?.id || '');
+                return item.isCustom === true || id.startsWith('custom-') || item.type === 'video' || isLiveVisual(u) || !defaultUrlsSet.has(u);
+              });
+              if (allCustomItems.length > 0) {
+                saveCustomStudioPool(allCustomItems).catch(() => {});
               }
-              if (changed) {
-                const mergedGallery = buildMerged(workingCloud);
-                const defaultUrlsSet = new Set(DEFAULT_STUDIO_PHOTOS.map(d => d.url));
-                const allCustomItems = mergedGallery.filter(item => {
-                  if (!item) return false;
-                  const u = typeof item === 'string' ? item : (item?.url || '');
-                  const id = typeof item === 'string' ? '' : (item?.id || '');
-                  return item.isCustom === true || id.startsWith('custom-') || item.type === 'video' || isLiveVisual(u) || !defaultUrlsSet.has(u);
-                });
-                if (allCustomItems.length > 0) {
-                  saveCustomStudioPool(allCustomItems).catch(() => {});
+              openDB().then((db) => {
+                if (db) {
+                  const tx = db.transaction(STORE_NAME, 'readwrite');
+                  tx.objectStore(STORE_NAME).put(mergedGallery, KEY);
                 }
-                openDB().then((db) => {
-                  if (db) {
-                    const tx = db.transaction(STORE_NAME, 'readwrite');
-                    tx.objectStore(STORE_NAME).put(mergedGallery, KEY);
+              }).catch(() => {});
+            };
+
+            let cursor = 0;
+            const CONCURRENCY = Math.min(3, chunkItems.length);
+            const runWorker = async () => {
+              while (cursor < chunkItems.length) {
+                const { cg, idx, rawUrl } = chunkItems[cursor++];
+                try {
+                  const resolved = await resolveCloudVisualUrl(rawUrl);
+                  if (resolved && resolved !== rawUrl) {
+                    workingCloud[idx] = typeof cg === 'string' ? resolved : { ...cg, url: resolved };
+                    const mergedNow = buildMerged(workingCloud);
+                    if (typeof callback === 'function') {
+                      callback({ backgrounds: mergedNow });
+                    }
+                    persistMerged(mergedNow);
                   }
-                }).catch(() => {});
+                } catch {}
               }
-            })();
+            };
+            Promise.all(Array.from({ length: CONCURRENCY }, () => runWorker())).catch(() => {});
             return;
           }
 
