@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Heart } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 
 const BARS = 22;
@@ -927,57 +927,6 @@ export default function MosswoodScene({
       >
         {displayHour}:{displayMin}
       </button>
-
-      {/* Bottom-Left Supporter Badge */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 24,
-          left: 26,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '8px 14px',
-          borderRadius: 999,
-          background: 'rgba(8, 28, 14, 0.72)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-          border: '1px solid rgba(134, 239, 172, 0.24)',
-          color: '#bbf7d0',
-          fontSize: 12,
-          fontWeight: 600,
-          zIndex: 10,
-        }}
-      >
-        <span
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            background: '#4ade80',
-            boxShadow: '0 0 10px #4ade80',
-          }}
-        />
-        <span>Mosswood</span>
-        {onToggleFavorite && currentTrack && (
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(currentTrack.id)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              padding: '0 0 0 4px',
-              color: isFavorite ? '#4ade80' : 'rgba(187, 247, 208, 0.7)',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-            aria-label="Toggle favorite"
-          >
-            <Heart size={13} fill={isFavorite ? 'currentColor' : 'none'} />
-          </button>
-        )}
-      </div>
 
       {/* Bottom-Right Compact Date Pill */}
       <div
