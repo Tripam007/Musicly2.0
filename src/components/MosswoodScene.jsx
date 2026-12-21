@@ -166,7 +166,7 @@ export default function MosswoodScene({
       >
         {/* Layer 1: Clean Mosswood canopy WITHOUT the frog */}
         <img
-          src="/assets/images/mosswood_scene_nofrog.webp?v=1"
+          src="/assets/images/mosswood_scene_nofrog.webp?v=2"
           alt=""
           draggable={false}
           style={{
@@ -205,7 +205,7 @@ export default function MosswoodScene({
 
         {/* Layer 3: Foreground monstera leaves sitting IN FRONT of the frog for authentic depth */}
         <img
-          src="/assets/images/mosswood_fg_leaves.png?v=1"
+          src="/assets/images/mosswood_fg_leaves.png?v=2"
           alt=""
           draggable={false}
           style={{
