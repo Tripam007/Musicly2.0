@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Heart } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 
@@ -24,6 +24,69 @@ export default function MosswoodScene({
   const [barHeights, setBarHeights] = useState(() =>
     Array.from({ length: BARS }, (_, i) => 22 + Math.abs(Math.sin(i * 0.7)) * 45)
   );
+  // Interactive frog + tongue state
+  const [frogVisible, setFrogVisible] = useState(false);
+  const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, phase: 'out' | 'in' }
+  const mouthRef = useRef(null);
+  const retractTimerRef = useRef(null);
+  const hideTimerRef = useRef(null);
+  const clearTongueTimerRef = useRef(null);
+  const shotIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+    };
+  }, []);
+
+  const handleSceneClick = useCallback((e) => {
+    // Ignore clicks on interactive UI controls (buttons, inputs, links)
+    if (e.target.closest('button, a, input, [data-mosswood-ui="true"]')) return;
+
+    const mouthEl = mouthRef.current;
+    if (!mouthEl) return;
+
+    const rect = mouthEl.getBoundingClientRect();
+    const x1 = rect.left + rect.width / 2;
+    const y1 = rect.top + rect.height / 2;
+    const x2 = e.clientX;
+    const y2 = e.clientY;
+
+    // Gentle playful curve perpendicular to the shot vector
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy) || 1;
+    const curveOffset = Math.min(46, dist * 0.14) * (dx >= 0 ? -1 : 1);
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    const cx = (x1 + x2) / 2 + nx * curveOffset;
+    const cy = (y1 + y2) / 2 + ny * curveOffset;
+
+    if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+
+    shotIdRef.current += 1;
+    const id = shotIdRef.current;
+
+    setFrogVisible(true);
+    setTongue({ id, x1, y1, x2, y2, cx, cy, dist, phase: 'out' });
+
+    // Retract tongue after brief stick-out hold
+    retractTimerRef.current = setTimeout(() => {
+      setTongue((prev) => (prev && prev.id === id ? { ...prev, phase: 'in' } : prev));
+      clearTongueTimerRef.current = setTimeout(() => {
+        setTongue((prev) => (prev && prev.id === id ? null : prev));
+      }, 220);
+    }, 680);
+
+    // Tuck frog gently back behind the leaves after tongue retracts
+    hideTimerRef.current = setTimeout(() => {
+      setFrogVisible(false);
+    }, 1250);
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -53,23 +116,238 @@ export default function MosswoodScene({
   const dateLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
-  const bgImage = currentScene?.image || '/assets/images/mosswood_scene.webp?v=4';
-
   return (
     <div
       className="mosswood-scene-root"
+      onClick={handleSceneClick}
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 45,
         backgroundColor: '#05130a',
-        backgroundImage: `url(${bgImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
         overflow: 'hidden',
         userSelect: 'none',
+        cursor: 'pointer',
       }}
     >
+      {/* Inline keyframes for snappy frog pop + tongue shoot/retract + click boop */}
+      <style>{`
+        @keyframes mwTongueShoot {
+          0% { stroke-dashoffset: 1; opacity: 0.9; }
+          100% { stroke-dashoffset: 0; opacity: 1; }
+        }
+        @keyframes mwTongueRetract {
+          0% { stroke-dashoffset: 0; opacity: 1; }
+          100% { stroke-dashoffset: 1; opacity: 0; }
+        }
+        @keyframes mwTipPop {
+          0% { transform: scale(0.1); opacity: 0; }
+          65% { transform: scale(1.25); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes mwRipple {
+          0% { transform: scale(0.35); opacity: 0.75; }
+          100% { transform: scale(2.2); opacity: 0; }
+        }
+      `}</style>
+
+      {/* Locked 16:9 cover stage so frog, leaves, background & mouth stay pixel-aligned at every viewport */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: 'max(100vw, 177.7778vh)',
+          height: 'max(100vh, 56.25vw)',
+          transform: 'translate(-50%, -50%)',
+          pointerEvents: 'none',
+        }}
+      >
+        {/* Layer 1: Clean Mosswood canopy WITHOUT the frog */}
+        <img
+          src="/assets/images/mosswood_scene_nofrog.webp?v=1"
+          alt=""
+          draggable={false}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'fill',
+            display: 'block',
+          }}
+        />
+
+        {/* Layer 2: Animated Frog hiding behind the foreground leaves & popping up on click */}
+        <img
+          src="/assets/images/mosswood_frog.png?v=1"
+          alt=""
+          draggable={false}
+          style={{
+            position: 'absolute',
+            left: '36%',
+            top: '46.222%',
+            width: '22.5%',
+            height: '32%',
+            transform: frogVisible
+              ? 'translateY(0%) scale(1)'
+              : 'translateY(58%) scale(0.92)',
+            opacity: frogVisible ? 1 : 0,
+            transformOrigin: '52% 85%',
+            transition: frogVisible
+              ? 'transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.16s ease-out'
+              : 'transform 0.42s cubic-bezier(0.55, 0, 0.85, 0.35), opacity 0.28s ease-in',
+            filter: frogVisible ? 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.42))' : 'none',
+            willChange: 'transform, opacity',
+          }}
+        />
+
+        {/* Layer 3: Foreground monstera leaves sitting IN FRONT of the frog for authentic depth */}
+        <img
+          src="/assets/images/mosswood_fg_leaves.png?v=1"
+          alt=""
+          draggable={false}
+          style={{
+            position: 'absolute',
+            left: '36%',
+            top: '46.222%',
+            width: '22.5%',
+            height: '32%',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Exact mouth anchor for aiming the tongue straight to the clicked point */}
+        <span
+          ref={mouthRef}
+          style={{
+            position: 'absolute',
+            left: '48.25%',
+            top: '59.111%',
+            width: 4,
+            height: 4,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
+
+      {/* Full-viewport SVG Frog Tongue shooting from mouth directly to click point */}
+      {tongue && (
+        <svg
+          key={tongue.id}
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            width: '100vw',
+            height: '100vh',
+            pointerEvents: 'none',
+            zIndex: 9,
+            overflow: 'visible',
+          }}
+        >
+          <defs>
+            <linearGradient id="mwTongueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#e11d48" />
+              <stop offset="55%" stopColor="#fb7185" />
+              <stop offset="100%" stopColor="#fda4af" />
+            </linearGradient>
+          </defs>
+          {/* Outer deep rose outline */}
+          <path
+            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
+            fill="none"
+            stroke="#9f1239"
+            strokeWidth={14}
+            strokeLinecap="round"
+            pathLength="1"
+            style={{
+              strokeDasharray: 1,
+              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
+              animation:
+                tongue.phase === 'out'
+                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
+                  : 'mwTongueRetract 0.18s ease-in forwards',
+            }}
+          />
+          {/* Glossy pink-red tongue body */}
+          <path
+            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
+            fill="none"
+            stroke="url(#mwTongueGrad)"
+            strokeWidth={9}
+            strokeLinecap="round"
+            pathLength="1"
+            style={{
+              strokeDasharray: 1,
+              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
+              animation:
+                tongue.phase === 'out'
+                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
+                  : 'mwTongueRetract 0.18s ease-in forwards',
+            }}
+          />
+          {/* Subtle wet highlight strip */}
+          <path
+            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
+            fill="none"
+            stroke="rgba(255,255,255,0.45)"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            pathLength="1"
+            style={{
+              strokeDasharray: 1,
+              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
+              animation:
+                tongue.phase === 'out'
+                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
+                  : 'mwTongueRetract 0.18s ease-in forwards',
+            }}
+          />
+          {/* Sticky rounded tongue tip + ripple right where the user clicked */}
+          {tongue.phase === 'out' && (
+            <>
+              <circle
+                cx={tongue.x2}
+                cy={tongue.y2}
+                r={13}
+                fill="none"
+                stroke="#bef264"
+                strokeWidth={2}
+                style={{
+                  transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
+                  animation: 'mwRipple 0.45s ease-out 0.08s forwards',
+                  opacity: 0,
+                }}
+              />
+              <circle
+                cx={tongue.x2}
+                cy={tongue.y2}
+                r={10}
+                fill="#fb7185"
+                stroke="#9f1239"
+                strokeWidth={2.5}
+                style={{
+                  transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
+                  animation: 'mwTipPop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1) 0.07s both',
+                }}
+              />
+              <circle
+                cx={tongue.x2 - 2.5}
+                cy={tongue.y2 - 2.5}
+                r={3}
+                fill="rgba(255,255,255,0.7)"
+                style={{
+                  transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
+                  animation: 'mwTipPop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1) 0.07s both',
+                }}
+              />
+            </>
+          )}
+        </svg>
+      )}
       {/* Subtle deep-canopy edge vignette */}
       <div
         aria-hidden="true"
