@@ -743,7 +743,7 @@ export default function MosswoodScene({
           touchAction: 'none',
         }}
       >
-        {/* Dancing Moss-Green Bars */}
+        {/* Dancing Moss-Green Bars (hidden smoothly when no song is playing) */}
         <div
           style={{
             display: 'flex',
@@ -751,6 +751,10 @@ export default function MosswoodScene({
             gap: 3,
             height: 44,
             padding: '0 6px',
+            opacity: isPlaying ? 1 : 0,
+            transform: isPlaying ? 'translateY(0)' : 'translateY(8px)',
+            transition: 'opacity 0.28s ease, transform 0.28s ease',
+            pointerEvents: 'none',
           }}
           aria-hidden="true"
         >
