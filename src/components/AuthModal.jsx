@@ -8,7 +8,8 @@ import {
   Lock, 
   User, 
   ShieldCheck, 
-  AlertCircle
+  AlertCircle,
+  Check
 } from 'lucide-react';
 import { 
   auth, 
@@ -20,6 +21,38 @@ import {
 } from '../firebase';
 import { playTingSound, playClickSound } from '../utils/audioSynth';
 import LiquidGlassCanvas from './LiquidGlassCanvas';
+
+const STRICT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const BLOCKED_EMAIL_DOMAINS = new Set([
+  'example.com',
+  'example.org',
+  'example.net',
+  'test.com',
+  'fake.com',
+  'asdf.com',
+  'qwerty.com',
+  'abc.com',
+  'xyz.com',
+  'mailinator.com',
+  'tempmail.com',
+  'throwaway.email',
+  'guerrillamail.com',
+  '10minutemail.com',
+  'yopmail.com',
+]);
+
+function validateEmailAddress(raw) {
+  const trimmed = (raw || '').trim().toLowerCase();
+  if (!trimmed) return { valid: false, message: 'Please enter your email address.' };
+  if (!STRICT_EMAIL_REGEX.test(trimmed)) {
+    return { valid: false, message: 'Please enter a valid email address (e.g. name@gmail.com).' };
+  }
+  const domain = trimmed.split('@')[1] || '';
+  if (BLOCKED_EMAIL_DOMAINS.has(domain)) {
+    return { valid: false, message: 'Please use a real, personal email address.' };
+  }
+  return { valid: true, message: '' };
+}
 
 export default function AuthModal({
   isOpen,
@@ -35,11 +68,23 @@ export default function AuthModal({
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(0);
 
   if (!isOpen) return null;
+
+  const emailCheck = validateEmailAddress(email);
+  const passwordRules = [
+    { id: 'letter', label: 'At least ', bold: 'one letter', met: /[a-zA-Z]/.test(password) },
+    { id: 'upper', label: 'At least ', bold: 'one capital letter', met: /[A-Z]/.test(password) },
+    { id: 'number', label: 'At least ', bold: 'one number', met: /[0-9]/.test(password) },
+    { id: 'length', label: 'Be at least ', bold: '8 characters', met: password.length >= 8 },
+  ];
+  const allPasswordRulesMet = passwordRules.every((r) => r.met);
+  const showPasswordChecklist = tab === 'signup' && (passwordFocused || password.length > 0);
 
   const handleLoginSuccess = (user) => {
     setFailedAttempts(0);
@@ -78,6 +123,20 @@ export default function AuthModal({
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setError('');
+    setEmailTouched(true);
+
+    const trimmedEmail = email.trim();
+    const check = validateEmailAddress(trimmedEmail);
+    if (!check.valid) {
+      setError(check.message);
+      return;
+    }
+
+    if (tab === 'signup' && !allPasswordRulesMet) {
+      setPasswordFocused(true);
+      setError('Please make sure your password meets all requirements below.');
+      return;
+    }
 
     // Rate limiting: enforce cooldown if locked out after repeated failed attempts
     if (Date.now() < lockoutUntil) {
@@ -90,14 +149,14 @@ export default function AuthModal({
 
     try {
       if (tab === 'login') {
-        const res = await signInWithEmailAndPassword(auth, email, password);
+        const res = await signInWithEmailAndPassword(auth, trimmedEmail, password);
         handleLoginSuccess(res.user);
       } else {
-        const res = await createUserWithEmailAndPassword(auth, email, password);
+        const res = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         if (displayName && res.user) {
           await updateProfile(res.user, { displayName });
         }
-        handleLoginSuccess({ ...res.user, displayName: displayName || email.split('@')[0] });
+        handleLoginSuccess({ ...res.user, displayName: displayName || trimmedEmail.split('@')[0] });
       }
     } catch (err) {
       console.error("Email auth error:", err);
@@ -275,7 +334,7 @@ export default function AuthModal({
           </div>
 
           {/* Email & Password Form */}
-          <form onSubmit={handleEmailAuth} className="auth-form">
+          <form onSubmit={handleEmailAuth} className="auth-form" noValidate>
             {tab === 'signup' && (
               <div className="form-group">
                 <label htmlFor="auth-name">Your Name</label>
@@ -300,15 +359,25 @@ export default function AuthModal({
                 <input
                   id="auth-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="you@gmail.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onBlur={() => setEmailTouched(true)}
                   required
                 />
               </div>
+              {emailTouched && email.trim().length > 0 && !emailCheck.valid && (
+                <div className="auth-field-error">
+                  <AlertCircle size={13} />
+                  <span>{emailCheck.message}</span>
+                </div>
+              )}
             </div>
 
-            <div className="form-group">
+            <div className="form-group auth-password-group">
               <label htmlFor="auth-password">Password</label>
               <div className="input-with-icon">
                 <Lock size={16} className="field-icon" />
@@ -317,11 +386,34 @@ export default function AuthModal({
                   type="password"
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onFocus={() => setPasswordFocused(true)}
+                  onBlur={() => setPasswordFocused(false)}
                   required
-                  minLength={6}
                 />
               </div>
+              {showPasswordChecklist && (
+                <div className="auth-password-popover" role="status" aria-live="polite">
+                  <div className="auth-password-popover-arrow" aria-hidden="true" />
+                  <p className="auth-password-popover-title">Password must meet the following requirements:</p>
+                  <ul className="auth-password-rules-list">
+                    {passwordRules.map((rule) => (
+                      <li key={rule.id} className={rule.met ? 'is-met' : 'is-unmet'}>
+                        <span className="auth-rule-icon" aria-hidden="true">
+                          {rule.met ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
+                        </span>
+                        <span>
+                          {rule.label}
+                          <strong>{rule.bold}</strong>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <button id="btn-submit-auth" type="submit" className="auth-submit-btn liquid-glass-submit-btn" disabled={loading}>
