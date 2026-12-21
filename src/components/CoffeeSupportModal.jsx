@@ -518,16 +518,42 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
                 If you enjoyed the music, a little coffee goes a long way.
               </p>
 
-              {/* Clean UPI QR Code with Musicly Branding */}
+              {/* Clean UPI QR Code with Musicly Branding (min ₹10 pre-filled via mam=10 & am=10) */}
               <div className="coffee-qr-wrapper">
-                <div className="coffee-qr-card">
+                <a
+                  href="upi://pay?pa=tripambiswas007@pingpay&pn=Musicly&am=10&mam=10&cu=INR"
+                  className="coffee-qr-card"
+                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                  title="Scan or tap to pay (min ₹10)"
+                >
                   <img 
-                    src="/assets/images/musicly_qr_code.png" 
-                    alt="Musicly coffee support UPI QR code" 
+                    src="/assets/images/musicly_qr_code.png?v=2" 
+                    alt="Musicly coffee support UPI QR code (minimum ₹10)" 
                     className="coffee-qr-img" 
                     loading="eager"
                   />
-                </div>
+                  <span
+                    style={{
+                      position: 'absolute',
+                      width: '54px',
+                      height: '54px',
+                      borderRadius: '999px',
+                      background: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '10px',
+                      fontWeight: 800,
+                      color: '#1b140d',
+                      letterSpacing: '-0.02em',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                      pointerEvents: 'none',
+                    }}
+                    aria-hidden="true"
+                  >
+                    Musicly
+                  </span>
+                </a>
               </div>
 
               {/* UPI ID Quick-Copy Pill */}
