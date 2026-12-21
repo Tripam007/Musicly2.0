@@ -84,7 +84,7 @@ export default function AuthModal({
     { id: 'length', label: 'Be at least ', bold: '8 characters', met: password.length >= 8 },
   ];
   const allPasswordRulesMet = passwordRules.every((r) => r.met);
-  const showPasswordChecklist = tab === 'signup' && (passwordFocused || password.length > 0);
+  const showPasswordChecklist = passwordFocused || password.length > 0;
 
   const handleLoginSuccess = (user) => {
     setFailedAttempts(0);
@@ -378,7 +378,9 @@ export default function AuthModal({
             </div>
 
             <div className="form-group auth-password-group">
-              <label htmlFor="auth-password">Password</label>
+              <label htmlFor="auth-password">
+                {tab === 'signup' ? 'Create Musicly Password' : 'Password'}
+              </label>
               <div className="input-with-icon">
                 <Lock size={16} className="field-icon" />
                 <input
