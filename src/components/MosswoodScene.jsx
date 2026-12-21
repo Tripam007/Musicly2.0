@@ -115,7 +115,10 @@ export default function MosswoodScene({
   // Draggable positions (persisted in localStorage) for player + clock
   const [widgetPos, setWidgetPos] = useState(() => loadSavedWidgetPositions());
   const [draggingKey, setDraggingKey] = useState(null);
+  const [guides, setGuides] = useState(null); // { vX, hY, vLabel, hLabel, cx, cy, x, y }
   const dragStateRef = useRef(null);
+  const playerRef = useRef(null);
+  const clockRef = useRef(null);
   const clockDidDragRef = useRef(false);
 
   const startDrag = useCallback((key, e, skipButtons = false) => {
@@ -124,6 +127,8 @@ export default function MosswoodScene({
 
     const target = e.currentTarget;
     const rect = target.getBoundingClientRect();
+    const otherEl = key === 'player' ? clockRef.current : playerRef.current;
+    const otherRect = otherEl ? otherEl.getBoundingClientRect() : null;
     dragStateRef.current = {
       key,
       pointerId: e.pointerId,
@@ -133,6 +138,7 @@ export default function MosswoodScene({
       originTop: rect.top,
       width: rect.width,
       height: rect.height,
+      otherRect,
       moved: false,
     };
     if (key === 'clock') clockDidDragRef.current = false;
@@ -155,11 +161,81 @@ export default function MosswoodScene({
     }
     if (!st.moved) return;
 
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
     const pad = 8;
-    const maxLeft = Math.max(pad, window.innerWidth - st.width - pad);
-    const maxTop = Math.max(pad, window.innerHeight - st.height - pad);
-    const left = Math.min(maxLeft, Math.max(pad, st.originLeft + dx));
-    const top = Math.min(maxTop, Math.max(pad, st.originTop + dy));
+    const maxLeft = Math.max(pad, vw - st.width - pad);
+    const maxTop = Math.max(pad, vh - st.height - pad);
+    let left = Math.min(maxLeft, Math.max(pad, st.originLeft + dx));
+    let top = Math.min(maxTop, Math.max(pad, st.originTop + dy));
+
+    const SNAP = 8;
+    const myCx = left + st.width / 2;
+    const myCy = top + st.height / 2;
+
+    // Smart X alignment & symmetry candidates
+    const xCandidates = [
+      { target: vw / 2, actual: myCx, offset: -st.width / 2, label: 'Center X' },
+    ];
+    // Smart Y alignment & symmetry candidates
+    const yCandidates = [
+      { target: vh / 2, actual: myCy, offset: -st.height / 2, label: 'Center Y' },
+    ];
+
+    if (st.otherRect) {
+      const o = st.otherRect;
+      const oCx = o.left + o.width / 2;
+      const oCy = o.top + o.height / 2;
+      xCandidates.push(
+        { target: vw - oCx, actual: myCx, offset: -st.width / 2, label: 'Symmetric X' },
+        { target: oCx, actual: myCx, offset: -st.width / 2, label: 'Align X' },
+        { target: o.left, actual: left, offset: 0, label: 'Align Left' },
+        { target: o.right, actual: left + st.width, offset: -st.width, label: 'Align Right' }
+      );
+      yCandidates.push(
+        { target: vh - oCy, actual: myCy, offset: -st.height / 2, label: 'Symmetric Y' },
+        { target: oCy, actual: myCy, offset: -st.height / 2, label: 'Align Y' },
+        { target: o.top, actual: top, offset: 0, label: 'Align Top' },
+        { target: o.bottom, actual: top + st.height, offset: -st.height, label: 'Align Bottom' }
+      );
+    }
+
+    let snappedX = null;
+    let bestXDiff = SNAP + 1;
+    for (const c of xCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestXDiff) {
+        bestXDiff = diff;
+        snappedX = c;
+      }
+    }
+    if (snappedX) {
+      left = Math.min(maxLeft, Math.max(pad, snappedX.target + snappedX.offset));
+    }
+
+    let snappedY = null;
+    let bestYDiff = SNAP + 1;
+    for (const c of yCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestYDiff) {
+        bestYDiff = diff;
+        snappedY = c;
+      }
+    }
+    if (snappedY) {
+      top = Math.min(maxTop, Math.max(pad, snappedY.target + snappedY.offset));
+    }
+
+    setGuides({
+      vX: snappedX ? snappedX.target : null,
+      hY: snappedY ? snappedY.target : null,
+      vLabel: snappedX ? snappedX.label : null,
+      hLabel: snappedY ? snappedY.label : null,
+      cx: left + st.width / 2,
+      cy: top + st.height / 2,
+      x: Math.round(left),
+      y: Math.round(top),
+    });
 
     setWidgetPos((prev) => ({
       ...prev,
@@ -172,6 +248,7 @@ export default function MosswoodScene({
     if (!st || st.pointerId !== e.pointerId) return;
     dragStateRef.current = null;
     setDraggingKey(null);
+    setGuides(null);
     if (st.moved) {
       setWidgetPos((prev) => {
         saveWidgetPositions(prev);
@@ -722,8 +799,147 @@ export default function MosswoodScene({
         </button>
       </div>
 
+      {/* Live X / Y symmetry smart guides shown while dragging either widget */}
+      {draggingKey && guides && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 18,
+          }}
+        >
+          {/* Subtle viewport center X & Y reference axes */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: '50%',
+              width: 1,
+              borderLeft: '1px dashed rgba(255, 255, 255, 0.24)',
+              transform: 'translateX(-0.5px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: '50%',
+              height: 1,
+              borderTop: '1px dashed rgba(255, 255, 255, 0.24)',
+              transform: 'translateY(-0.5px)',
+            }}
+          />
+
+          {/* Live crosshair following dragged widget center */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: guides.cx,
+              width: 1,
+              background: guides.vX !== null ? 'transparent' : 'rgba(190, 242, 100, 0.26)',
+              transform: 'translateX(-0.5px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: guides.cy,
+              height: 1,
+              background: guides.hY !== null ? 'transparent' : 'rgba(190, 242, 100, 0.26)',
+              transform: 'translateY(-0.5px)',
+            }}
+          />
+
+          {/* Glowing snapped X (vertical) symmetry line */}
+          {guides.vX !== null && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: guides.vX,
+                width: 2,
+                background: '#a3e635',
+                boxShadow: '0 0 12px rgba(163, 230, 53, 0.9)',
+                transform: 'translateX(-1px)',
+              }}
+            />
+          )}
+
+          {/* Glowing snapped Y (horizontal) symmetry line */}
+          {guides.hY !== null && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: guides.hY,
+                height: 2,
+                background: '#a3e635',
+                boxShadow: '0 0 12px rgba(163, 230, 53, 0.9)',
+                transform: 'translateY(-1px)',
+              }}
+            />
+          )}
+
+          {/* Compact symmetry / coordinates indicator pill */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 22,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 14px',
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: '0.02em',
+              background:
+                guides.vX !== null || guides.hY !== null
+                  ? 'rgba(132, 204, 22, 0.24)'
+                  : 'rgba(8, 28, 14, 0.78)',
+              border:
+                guides.vX !== null || guides.hY !== null
+                  ? '1px solid #a3e635'
+                  : '1px solid rgba(134, 239, 172, 0.28)',
+              color:
+                guides.vX !== null || guides.hY !== null ? '#d9f99d' : '#dcfce7',
+              boxShadow:
+                guides.vX !== null || guides.hY !== null
+                  ? '0 0 16px rgba(163, 230, 53, 0.35)'
+                  : '0 8px 20px rgba(0, 0, 0, 0.35)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {guides.vLabel && guides.hLabel ? (
+              <span>{guides.vLabel} &amp; {guides.hLabel}</span>
+            ) : guides.vLabel ? (
+              <span>{guides.vLabel}</span>
+            ) : guides.hLabel ? (
+              <span>{guides.hLabel}</span>
+            ) : (
+              <span>X: {guides.x}  •  Y: {guides.y}</span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Draggable Visualizer + Now Playing Green Glass Widget */}
       <div
+        ref={playerRef}
         data-mosswood-ui="true"
         onPointerDown={(e) => startDrag('player', e, true)}
         onPointerMove={moveDrag}
@@ -925,6 +1141,7 @@ export default function MosswoodScene({
 
       {/* Draggable Playful Bold White Clock (matching the Mosswood canopy aesthetic) */}
       <button
+        ref={clockRef}
         type="button"
         data-mosswood-ui="true"
         onPointerDown={(e) => startDrag('clock', e, false)}
