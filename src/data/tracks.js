@@ -1305,7 +1305,7 @@ export const SCENES = [
   {
     id: 'mosswood',
     name: 'Mosswood',
-    image: '/assets/images/mosswood_scene.webp?v=3',
+    image: '/assets/images/mosswood_scene.webp?v=4',
     desc: 'Lush monstera canopy with a curious tree frog — supporter exclusive.',
     isInteractive: true,
     isTheme: true,
