@@ -164,7 +164,7 @@ export default function MosswoodScene({
 
   // Interactive frog + tongue state
   const [frogVisible, setFrogVisible] = useState(false);
-  const [frogPinned, setFrogPinned] = useState(false);
+  const [frogPinned, setFrogPinned] = useState(true);
   const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, progress, phase: 'out' | 'in' }
   const mouthRef = useRef(null);
   const retractTimerRef = useRef(null);
