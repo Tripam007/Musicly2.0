@@ -8,14 +8,32 @@ const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
   dur: (0.65 + (i % 5) * 0.14).toFixed(2),
   delay: (-(i * 0.13) % 1.2).toFixed(2),
 }));
-const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v1';
+const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v2';
+
+function clampPos(pos, width = 280, height = 130) {
+  if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
+  if (typeof window === 'undefined') return pos;
+  const pad = 8;
+  const maxLeft = Math.max(pad, window.innerWidth - width - pad);
+  const maxTop = Math.max(pad, window.innerHeight - height - pad);
+  return {
+    left: Math.min(maxLeft, Math.max(pad, pos.left)),
+    top: Math.min(maxTop, Math.max(pad, pos.top)),
+  };
+}
 
 function loadSavedWidgetPositions() {
   try {
     const raw = localStorage.getItem(WIDGET_POS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    const result = {};
+    const player = clampPos(parsed.player, 280, 120);
+    const clock = clampPos(parsed.clock, 220, 96);
+    if (player) result.player = player;
+    if (clock) result.clock = clock;
+    return result;
   } catch {
     return {};
   }
@@ -160,6 +178,19 @@ export default function MosswoodScene({
         return prev;
       });
     }
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWidgetPos((prev) => {
+        const next = {};
+        if (prev.player) next.player = clampPos(prev.player, 280, 120);
+        if (prev.clock) next.clock = clampPos(prev.clock, 220, 96);
+        return next;
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   // Interactive frog + tongue state
