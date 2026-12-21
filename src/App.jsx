@@ -4246,6 +4246,7 @@ export default function App() {
             isPlaying={isPlaying}
             currentTime={currentTime}
             duration={duration}
+            onSeek={handleSeek}
             onTogglePlay={togglePlay}
             onNextTrack={handleNextTrack}
             onPrevTrack={handlePrevTrack}

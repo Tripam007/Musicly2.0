@@ -139,7 +139,8 @@ class YouTubeAudioEngine {
         container.style.height = '180px';
         container.style.opacity = '0.005';
         container.style.pointerEvents = 'none';
-        container.style.zIndex = '1';
+        // Keep above fullscreen opaque scenes (e.g. Mosswood at z-45) so Chromium never throttles/occludes playback
+        container.style.zIndex = '60';
         container.style.overflow = 'hidden';
         document.body.appendChild(container);
       }

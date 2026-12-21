@@ -3,6 +3,11 @@ import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Heart
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 
 const BARS = 22;
+const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
+  base: 0.28 + Math.abs(Math.sin(i * 0.65)) * 0.52,
+  dur: (0.65 + (i % 5) * 0.14).toFixed(2),
+  delay: (-(i * 0.13) % 1.2).toFixed(2),
+}));
 const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v1';
 
 function loadSavedWidgetPositions() {
@@ -74,6 +79,7 @@ export default function MosswoodScene({
   isPlaying,
   currentTime = 0,
   duration = 0,
+  onSeek,
   onTogglePlay,
   onNextTrack,
   onPrevTrack,
@@ -85,9 +91,6 @@ export default function MosswoodScene({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
-  const [barHeights, setBarHeights] = useState(() =>
-    Array.from({ length: BARS }, (_, i) => 22 + Math.abs(Math.sin(i * 0.7)) * 45)
-  );
   // Draggable positions (persisted in localStorage) for player + clock
   const [widgetPos, setWidgetPos] = useState(() => loadSavedWidgetPositions());
   const [draggingKey, setDraggingKey] = useState(null);
@@ -282,20 +285,6 @@ export default function MosswoodScene({
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (!isPlaying) return;
-    const id = setInterval(() => {
-      setBarHeights((prev) =>
-        prev.map((_, i) => {
-          const wave = Math.sin(Date.now() * 0.005 + i * 0.55) * 28 + 38;
-          const jitter = Math.random() * 26;
-          return Math.max(12, Math.min(96, wave + jitter));
-        })
-      );
-    }, 180);
-    return () => clearInterval(id);
-  }, [isPlaying]);
-
   const hours = now.getHours();
   const displayHour = is24Hour
     ? String(hours).padStart(2, '0')
@@ -337,6 +326,10 @@ export default function MosswoodScene({
         @keyframes mwRipple {
           0% { transform: scale(0.35); opacity: 0.75; }
           100% { transform: scale(2.2); opacity: 0; }
+        }
+        @keyframes mwEqBounce {
+          0%, 100% { transform: scaleY(0.24); }
+          50% { transform: scaleY(1); }
         }
       `}</style>
 
@@ -689,17 +682,22 @@ export default function MosswoodScene({
           }}
           aria-hidden="true"
         >
-          {barHeights.map((h, i) => (
+          {BAR_CONFIG.map((b, i) => (
             <span
               key={i}
               style={{
                 flex: 1,
-                height: `${isPlaying ? h : 16}%`,
+                height: `${Math.round(b.base * 100)}%`,
                 borderRadius: 999,
+                transformOrigin: '50% 100%',
+                transform: isPlaying ? undefined : 'scaleY(0.22)',
+                animation: isPlaying
+                  ? `mwEqBounce ${b.dur}s ease-in-out ${b.delay}s infinite`
+                  : 'none',
                 background:
                   'linear-gradient(180deg, #bef264 0%, #4ade80 65%, #166534 100%)',
                 boxShadow: isPlaying ? '0 0 8px rgba(134, 239, 172, 0.35)' : 'none',
-                transition: 'height 0.18s ease',
+                willChange: 'transform',
               }}
             />
           ))}
@@ -758,12 +756,27 @@ export default function MosswoodScene({
               {currentTrack?.artist || 'Select a track'}
             </div>
             <div
+              role="slider"
+              aria-label="Seek track"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration || 0)}
+              aria-valuenow={Math.round(currentTime || 0)}
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!onSeek || !duration) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                onSeek(ratio * duration);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
               style={{
                 marginTop: 5,
-                height: 3,
+                height: 5,
                 borderRadius: 999,
-                background: 'rgba(255, 255, 255, 0.14)',
+                background: 'rgba(255, 255, 255, 0.16)',
                 overflow: 'hidden',
+                cursor: onSeek && duration > 0 ? 'pointer' : 'default',
               }}
             >
               <div
@@ -772,18 +785,23 @@ export default function MosswoodScene({
                   width: `${pct}%`,
                   borderRadius: 999,
                   background: '#86efac',
-                  transition: 'width 0.25s linear',
+                  transition: 'width 0.2s linear',
                 }}
               />
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button type="button" onClick={onPrevTrack} style={iconBtnStyle} aria-label="Previous">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onPrevTrack?.(); }}
+              style={iconBtnStyle}
+              aria-label="Previous"
+            >
               <SkipBack size={13} />
             </button>
             <button
               type="button"
-              onClick={onTogglePlay}
+              onClick={(e) => { e.stopPropagation(); onTogglePlay?.(); }}
               style={{
                 ...iconBtnStyle,
                 width: 28,
@@ -795,7 +813,12 @@ export default function MosswoodScene({
             >
               {isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
             </button>
-            <button type="button" onClick={onNextTrack} style={iconBtnStyle} aria-label="Next">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onNextTrack?.(); }}
+              style={iconBtnStyle}
+              aria-label="Next"
+            >
               <SkipForward size={13} />
             </button>
           </div>
