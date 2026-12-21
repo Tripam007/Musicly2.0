@@ -91,6 +91,9 @@ export default function MosswoodScene({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
+  const [scrubPct, setScrubPct] = useState(null);
+  const seekBarRef = useRef(null);
+  const isSeekingRef = useRef(false);
   // Draggable positions (persisted in localStorage) for player + clock
   const [widgetPos, setWidgetPos] = useState(() => loadSavedWidgetPositions());
   const [draggingKey, setDraggingKey] = useState(null);
@@ -292,7 +295,45 @@ export default function MosswoodScene({
   const displayMin = String(now.getMinutes()).padStart(2, '0');
   const dayLabel = now.toLocaleDateString('en-US', { weekday: 'short' });
   const dateLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const effectiveDuration = (duration && duration > 0) ? duration : (currentTrack?.duration || 180);
+  const livePct = effectiveDuration > 0 ? Math.min(100, Math.max(0, (currentTime / effectiveDuration) * 100)) : 0;
+  const pct = scrubPct !== null ? scrubPct : livePct;
+
+  const getSeekRatio = useCallback((clientX) => {
+    const el = seekBarRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - rect.left) / (rect.width || 1)));
+  }, []);
+
+  const handleSeekPointerDown = useCallback((e) => {
+    e.stopPropagation();
+    if (!onSeek) return;
+    isSeekingRef.current = true;
+    const ratio = getSeekRatio(e.clientX);
+    setScrubPct(ratio * 100);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+  }, [onSeek, getSeekRatio]);
+
+  const handleSeekPointerMove = useCallback((e) => {
+    if (!isSeekingRef.current) return;
+    e.stopPropagation();
+    const ratio = getSeekRatio(e.clientX);
+    setScrubPct(ratio * 100);
+  }, [getSeekRatio]);
+
+  const handleSeekPointerUp = useCallback((e) => {
+    if (!isSeekingRef.current) return;
+    e.stopPropagation();
+    isSeekingRef.current = false;
+    const ratio = getSeekRatio(e.clientX);
+    setScrubPct(null);
+    onSeek?.(ratio * effectiveDuration);
+  }, [getSeekRatio, onSeek, effectiveDuration]);
 
   return (
     <div
@@ -667,7 +708,7 @@ export default function MosswoodScene({
           flexDirection: 'column',
           gap: 8,
           zIndex: draggingKey === 'player' ? 20 : 10,
-          cursor: draggingKey === 'player' ? 'grabbing' : 'grab',
+          cursor: draggingKey === 'player' ? 'grabbing' : 'default',
           touchAction: 'none',
         }}
       >
@@ -756,38 +797,60 @@ export default function MosswoodScene({
               {currentTrack?.artist || 'Select a track'}
             </div>
             <div
+              ref={seekBarRef}
               role="slider"
               aria-label="Seek track"
               aria-valuemin={0}
-              aria-valuemax={Math.round(duration || 0)}
-              aria-valuenow={Math.round(currentTime || 0)}
+              aria-valuemax={Math.round(effectiveDuration)}
+              aria-valuenow={Math.round((pct / 100) * effectiveDuration)}
               tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!onSeek || !duration) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                onSeek(ratio * duration);
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
+              onPointerDown={handleSeekPointerDown}
+              onPointerMove={handleSeekPointerMove}
+              onPointerUp={handleSeekPointerUp}
+              onPointerCancel={handleSeekPointerUp}
+              onClick={(e) => e.stopPropagation()}
               style={{
-                marginTop: 5,
-                height: 5,
-                borderRadius: 999,
-                background: 'rgba(255, 255, 255, 0.16)',
-                overflow: 'hidden',
-                cursor: onSeek && duration > 0 ? 'pointer' : 'default',
+                marginTop: 2,
+                padding: '6px 0',
+                cursor: onSeek ? 'pointer' : 'default',
+                touchAction: 'none',
               }}
             >
               <div
                 style={{
-                  height: '100%',
-                  width: `${pct}%`,
+                  position: 'relative',
+                  height: 5,
                   borderRadius: 999,
-                  background: '#86efac',
-                  transition: 'width 0.2s linear',
+                  background: 'rgba(255, 255, 255, 0.18)',
+                  overflow: 'visible',
                 }}
-              />
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${pct}%`,
+                    borderRadius: 999,
+                    background: '#86efac',
+                    transition: scrubPct !== null ? 'none' : 'width 0.18s linear',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: `${pct}%`,
+                    width: scrubPct !== null ? 11 : 0,
+                    height: scrubPct !== null ? 11 : 0,
+                    borderRadius: '50%',
+                    background: '#d9f99d',
+                    boxShadow: '0 0 8px rgba(163, 230, 53, 0.8)',
+                    transform: 'translate(-50%, -50%)',
+                    transition: 'width 0.12s ease, height 0.12s ease',
+                    pointerEvents: 'none',
+                  }}
+                />
+              </div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -849,7 +912,7 @@ export default function MosswoodScene({
           background: 'transparent',
           border: 'none',
           padding: 0,
-          cursor: draggingKey === 'clock' ? 'grabbing' : 'grab',
+          cursor: draggingKey === 'clock' ? 'grabbing' : 'default',
           touchAction: 'none',
           fontFamily: "'Fredoka', 'Outfit', sans-serif",
           fontSize: 'clamp(3.6rem, 8.6vw, 6.8rem)',
