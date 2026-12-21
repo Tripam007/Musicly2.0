@@ -53,7 +53,7 @@ export default function MosswoodScene({
   const dateLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
-  const bgImage = currentScene?.image || '/assets/images/mosswood_scene.webp?v=2';
+  const bgImage = currentScene?.image || '/assets/images/mosswood_scene.webp?v=3';
 
   return (
     <div
@@ -267,18 +267,19 @@ export default function MosswoodScene({
         title="Click to toggle 12h/24h format"
         style={{
           position: 'absolute',
-          top: '21%',
-          right: '14%',
+          top: '20%',
+          right: '17%',
           background: 'transparent',
           border: 'none',
           padding: 0,
           cursor: 'pointer',
-          fontFamily: "'Permanent Marker', 'Silkscreen', 'Outfit', sans-serif",
-          fontSize: 'clamp(3.2rem, 8.2vw, 6.4rem)',
-          fontWeight: 900,
-          letterSpacing: '0.02em',
+          fontFamily: "'Fredoka', 'Outfit', sans-serif",
+          fontSize: 'clamp(3.6rem, 8.6vw, 6.8rem)',
+          fontWeight: 700,
+          letterSpacing: '0.03em',
           color: '#ffffff',
-          textShadow: '0 8px 28px rgba(2, 20, 8, 0.72), 0 2px 0 rgba(20, 83, 45, 0.65)',
+          fontVariantNumeric: 'tabular-nums',
+          textShadow: '0 8px 26px rgba(2, 20, 8, 0.72), 0 3px 0 rgba(20, 83, 45, 0.65)',
           lineHeight: 1,
           zIndex: 8,
         }}
