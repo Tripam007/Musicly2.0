@@ -30,6 +30,7 @@ const AfterglowScene = lazyWithRetry(() => import('./components/AfterglowScene')
 const AfterglowCinematicFilm = lazyWithRetry(() => import('./components/AfterglowCinematicFilm'));
 const MinimalStudioScene = lazyWithRetry(() => import('./components/MinimalStudioScene'));
 const VinylScene = lazyWithRetry(() => import('./components/VinylScene'));
+const MosswoodScene = lazyWithRetry(() => import('./components/MosswoodScene'));
 const VelocityScene = lazyWithRetry(() => import('./components/VelocityScene'));
 const CoffeeSupportModal = lazyWithRetry(() => import('./components/CoffeeSupportModal'));
 const AboutUsExperience = lazyWithRetry(() => import('./components/AboutUsExperience'));
@@ -61,6 +62,7 @@ import { checkIsAdmin, syncUserProfile } from './utils/userModel';
 import { downloadYouTubeAudio, generateInstantAudioBlob, triggerFileDownload, convertBlobToMp3 } from './utils/audioDownloader';
 import { preloadMusiclyAssets } from './utils/assetPreloader';
 import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverrides, saveSceneOverride, removeSceneOverride, loadSceneVisuals, isLiveVisual, subscribeSceneOverrides, subscribePublicScenes } from './utils/publicScenesDB';
+import { subscribeCoffeeDonations, getLocalCoffeeDonations, hasUserDonatedCoffee } from './utils/coffeeLedgerDB';
 import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
 import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
@@ -241,6 +243,24 @@ export default function App() {
 
   // Custom Room Themes & Scenes published by Admin
   const [customScenes, setCustomScenes] = useState([]);
+  const [coffeeDonations, setCoffeeDonations] = useState(() => getLocalCoffeeDonations());
+  const [coffeeUnlockTick, setCoffeeUnlockTick] = useState(0);
+
+  useEffect(() => {
+    const unsubCoffee = subscribeCoffeeDonations((list) => {
+      if (Array.isArray(list)) setCoffeeDonations(list);
+    });
+    const onUnlock = () => setCoffeeUnlockTick((t) => t + 1);
+    window.addEventListener('musicly:coffee-unlocked', onUnlock);
+    return () => {
+      if (typeof unsubCoffee === 'function') unsubCoffee();
+      window.removeEventListener('musicly:coffee-unlocked', onUnlock);
+    };
+  }, []);
+
+  const hasDonatedCoffee = useMemo(() => {
+    return hasUserDonatedCoffee(user, coffeeDonations);
+  }, [user, coffeeDonations, coffeeUnlockTick]);
 
   // Load official Musicly Public Room Themes / Scenes (accessible 100% of the time worldwide)
   useEffect(() => {
@@ -985,8 +1005,9 @@ export default function App() {
       }
       return sc;
     });
-    return [...mergedDefault, ...mergedCustom];
-  }, [customScenes, sceneOverrides]);
+    const combined = [...mergedDefault, ...mergedCustom];
+    return combined.filter((sc) => !sc.requiresCoffeeDonation || isAdmin || hasDonatedCoffee);
+  }, [customScenes, sceneOverrides, isAdmin, hasDonatedCoffee]);
 
   // Keep Cozy Bedroom Studio's main interactive home backdrop fixed to the original room
   // while preserving any custom Scene-box thumbnail override in sceneOverrides.cozy_bedroom
@@ -3782,7 +3803,7 @@ export default function App() {
           activeBackdrop={backdropImage}
           isAnyModalOpen={isAnyModalOpen}
           isDrawerOpen={isDrawerOpen}
-          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl'].includes(currentScene?.id)}
+          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl', 'mosswood'].includes(currentScene?.id)}
         />
       )}
 
@@ -3792,7 +3813,7 @@ export default function App() {
           activeBackdrop={backdropImage}
           isAnyModalOpen={isAnyModalOpen}
           isDrawerOpen={isDrawerOpen}
-          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl'].includes(currentScene?.id)}
+          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl', 'mosswood'].includes(currentScene?.id)}
         />
       )}
 
@@ -4213,6 +4234,30 @@ export default function App() {
           onOpenAboutUs={() => navigateTo('/about-us')}
           isAnyModalOpen={isAnyModalOpen}
         />
+        </Suspense>
+      )}
+
+      {/* 🐸 MOSSWOOD Supporter-Exclusive Forest Canopy Scene */}
+      {currentScene?.id === 'mosswood' && (isAdmin || hasDonatedCoffee) && (
+        <Suspense fallback={<SceneSkeletonFallback bg="#05130a" />}>
+          <MosswoodScene
+            currentScene={currentScene}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={duration}
+            onTogglePlay={togglePlay}
+            onNextTrack={handleNextTrack}
+            onPrevTrack={handlePrevTrack}
+            onOpenPlaylistDrawer={() => {
+              setIsDrawerSearchMode(false);
+              setIsDrawerOpen(true);
+            }}
+            onOpenSceneModal={() => setIsSceneOpen(true)}
+            onClose={handleReturnToHomeScene}
+            isFavorite={favorites.includes(currentTrack?.id)}
+            onToggleFavorite={handleToggleFavorite}
+          />
         </Suspense>
       )}
 

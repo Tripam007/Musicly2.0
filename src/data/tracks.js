@@ -1301,5 +1301,18 @@ export const SCENES = [
     primaryColor: '#f59e0b',
     secondaryColor: '#e0a96d',
     glowColor: 'rgba(245, 158, 11, 0.25)'
+  },
+  {
+    id: 'mosswood',
+    name: 'Mosswood',
+    image: '/assets/images/mosswood_scene.webp',
+    desc: 'Lush monstera canopy with a curious tree frog — supporter exclusive.',
+    isInteractive: true,
+    isTheme: true,
+    isPremium: true,
+    requiresCoffeeDonation: true,
+    primaryColor: '#4ade80',
+    secondaryColor: '#166534',
+    glowColor: 'rgba(74, 222, 128, 0.35)'
   }
 ];

@@ -35,6 +35,34 @@ export function purgeFakeSeedDonations(list = []) {
   });
 }
 
+export function markCoffeeDonationUnlocked() {
+  try {
+    localStorage.setItem('musicly_has_donated_coffee', 'true');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('musicly:coffee-unlocked'));
+    }
+  } catch {}
+}
+
+export function hasUserDonatedCoffee(user, donations = []) {
+  try {
+    if (localStorage.getItem('musicly_has_donated_coffee') === 'true') {
+      return true;
+    }
+  } catch {}
+  if (!user || !Array.isArray(donations) || donations.length === 0) return false;
+  const uid = (user.uid || '').trim();
+  const email = (user.email || '').trim().toLowerCase();
+  const name = (user.displayName || '').trim().toLowerCase();
+  return donations.some((d) => {
+    if (!d) return false;
+    if (uid && d.donorUid && d.donorUid === uid) return true;
+    if (email && d.donorEmail && d.donorEmail.trim().toLowerCase() === email) return true;
+    if (name && name.length >= 2 && d.donorName && d.donorName.trim().toLowerCase() === name) return true;
+    return false;
+  });
+}
+
 /**
  * 0ms Synchronous Local Storage Reader
  * Strictly returns only authentic donations (purges any legacy fake seeds).
