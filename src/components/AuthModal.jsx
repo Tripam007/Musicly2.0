@@ -9,7 +9,9 @@ import {
   User, 
   ShieldCheck, 
   AlertCircle,
-  Check
+  Check,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { 
   auth, 
@@ -70,6 +72,7 @@ export default function AuthModal({
   const [error, setError] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(0);
@@ -382,14 +385,40 @@ export default function AuthModal({
                 {tab === 'signup' ? 'Create Musicly Password' : 'Password'}
               </label>
               <div className="input-with-icon">
-                <Lock size={16} className="field-icon" />
+                {password.length > 0 ? (
+                  <button
+                    type="button"
+                    className="field-icon"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      pointerEvents: 'auto',
+                      zIndex: 3,
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                ) : (
+                  <Lock size={16} className="field-icon" />
+                )}
                 <input
                   id="auth-password"
-                  type="password"
+                  type={password.length > 0 && showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => {
-                    setPassword(e.target.value);
+                    const next = e.target.value;
+                    setPassword(next);
+                    if (next.length === 0 && showPassword) setShowPassword(false);
                     if (error) setError('');
                   }}
                   onFocus={() => setPasswordFocused(true)}
