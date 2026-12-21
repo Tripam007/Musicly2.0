@@ -3,6 +3,26 @@ import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Heart
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 
 const BARS = 22;
+const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v1';
+
+function loadSavedWidgetPositions() {
+  try {
+    const raw = localStorage.getItem(WIDGET_POS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveWidgetPositions(next) {
+  try {
+    localStorage.setItem(WIDGET_POS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 /**
  * Computes a smooth tapered ribbon SVG path along a quadratic Bezier curve
@@ -68,6 +88,74 @@ export default function MosswoodScene({
   const [barHeights, setBarHeights] = useState(() =>
     Array.from({ length: BARS }, (_, i) => 22 + Math.abs(Math.sin(i * 0.7)) * 45)
   );
+  // Draggable positions (persisted in localStorage) for player + clock
+  const [widgetPos, setWidgetPos] = useState(() => loadSavedWidgetPositions());
+  const [draggingKey, setDraggingKey] = useState(null);
+  const dragStateRef = useRef(null);
+  const clockDidDragRef = useRef(false);
+
+  const startDrag = useCallback((key, e, skipButtons = false) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (skipButtons && e.target.closest('button, a, input')) return;
+
+    const target = e.currentTarget;
+    const rect = target.getBoundingClientRect();
+    dragStateRef.current = {
+      key,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+    };
+    if (key === 'clock') clockDidDragRef.current = false;
+    setDraggingKey(key);
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+  }, []);
+
+  const moveDrag = useCallback((e) => {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 5) {
+      st.moved = true;
+      if (st.key === 'clock') clockDidDragRef.current = true;
+    }
+    if (!st.moved) return;
+
+    const pad = 8;
+    const maxLeft = Math.max(pad, window.innerWidth - st.width - pad);
+    const maxTop = Math.max(pad, window.innerHeight - st.height - pad);
+    const left = Math.min(maxLeft, Math.max(pad, st.originLeft + dx));
+    const top = Math.min(maxTop, Math.max(pad, st.originTop + dy));
+
+    setWidgetPos((prev) => ({
+      ...prev,
+      [st.key]: { left, top },
+    }));
+  }, []);
+
+  const endDrag = useCallback((e) => {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+    setDraggingKey(null);
+    if (st.moved) {
+      setWidgetPos((prev) => {
+        saveWidgetPositions(prev);
+        return prev;
+      });
+    }
+  }, []);
+
   // Interactive frog + tongue state
   const [frogVisible, setFrogVisible] = useState(false);
   const [frogPinned, setFrogPinned] = useState(false);
@@ -569,17 +657,25 @@ export default function MosswoodScene({
         </button>
       </div>
 
-      {/* Top-Left Visualizer + Now Playing Green Glass Widget */}
+      {/* Draggable Visualizer + Now Playing Green Glass Widget */}
       <div
+        data-mosswood-ui="true"
+        onPointerDown={(e) => startDrag('player', e, true)}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         style={{
-          position: 'absolute',
-          top: 24,
-          left: 26,
+          position: 'fixed',
+          ...(widgetPos.player
+            ? { left: widgetPos.player.left, top: widgetPos.player.top }
+            : { top: 24, left: 26 }),
           width: 'min(278px, 76vw)',
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          zIndex: 10,
+          zIndex: draggingKey === 'player' ? 20 : 10,
+          cursor: draggingKey === 'player' ? 'grabbing' : 'grab',
+          touchAction: 'none',
         }}
       >
         {/* Dancing Moss-Green Bars */}
@@ -706,19 +802,32 @@ export default function MosswoodScene({
         </div>
       </div>
 
-      {/* Playful Bold White Clock (matching the Mosswood canopy aesthetic) */}
+      {/* Draggable Playful Bold White Clock (matching the Mosswood canopy aesthetic) */}
       <button
         type="button"
-        onClick={() => setIs24Hour((v) => !v)}
-        title="Click to toggle 12h/24h format"
+        data-mosswood-ui="true"
+        onPointerDown={(e) => startDrag('clock', e, false)}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClick={() => {
+          if (clockDidDragRef.current) {
+            clockDidDragRef.current = false;
+            return;
+          }
+          setIs24Hour((v) => !v);
+        }}
+        title="Drag to move • Click to toggle 12h/24h format"
         style={{
-          position: 'absolute',
-          top: '20%',
-          right: '17%',
+          position: 'fixed',
+          ...(widgetPos.clock
+            ? { left: widgetPos.clock.left, top: widgetPos.clock.top }
+            : { top: '20%', right: '17%' }),
           background: 'transparent',
           border: 'none',
           padding: 0,
-          cursor: 'pointer',
+          cursor: draggingKey === 'clock' ? 'grabbing' : 'grab',
+          touchAction: 'none',
           fontFamily: "'Fredoka', 'Outfit', sans-serif",
           fontSize: 'clamp(3.6rem, 8.6vw, 6.8rem)',
           fontWeight: 700,
@@ -727,7 +836,7 @@ export default function MosswoodScene({
           fontVariantNumeric: 'tabular-nums',
           textShadow: '0 8px 26px rgba(2, 20, 8, 0.72), 0 3px 0 rgba(20, 83, 45, 0.65)',
           lineHeight: 1,
-          zIndex: 8,
+          zIndex: draggingKey === 'clock' ? 20 : 10,
         }}
       >
         {displayHour}:{displayMin}
