@@ -26,11 +26,13 @@ export default function MosswoodScene({
   );
   // Interactive frog + tongue state
   const [frogVisible, setFrogVisible] = useState(false);
+  const [frogPinned, setFrogPinned] = useState(false);
   const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, phase: 'out' | 'in' }
   const mouthRef = useRef(null);
   const retractTimerRef = useRef(null);
   const hideTimerRef = useRef(null);
   const clearTongueTimerRef = useRef(null);
+  const lastFrogTapRef = useRef(0);
   const shotIdRef = useRef(0);
 
   useEffect(() => {
@@ -40,6 +42,34 @@ export default function MosswoodScene({
       if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
     };
   }, []);
+
+  const toggleFrogPinned = useCallback(() => {
+    if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+    setTongue(null);
+    setFrogVisible(false);
+    setFrogPinned((prev) => !prev);
+  }, []);
+
+  const handleFrogZoneClick = useCallback((e) => {
+    // Support mobile/touch double-tap (desktop uses onDoubleClick)
+    if (e.pointerType === 'touch' || e.type === 'touchend') {
+      const nowMs = Date.now();
+      if (nowMs - lastFrogTapRef.current < 340) {
+        e.stopPropagation();
+        lastFrogTapRef.current = 0;
+        toggleFrogPinned();
+        return;
+      }
+      lastFrogTapRef.current = nowMs;
+    }
+  }, [toggleFrogPinned]);
+
+  const handleFrogZoneDoubleClick = useCallback((e) => {
+    e.stopPropagation();
+    toggleFrogPinned();
+  }, [toggleFrogPinned]);
 
   const handleSceneClick = useCallback((e) => {
     // Ignore clicks on interactive UI controls (buttons, inputs, links)
@@ -71,7 +101,7 @@ export default function MosswoodScene({
     shotIdRef.current += 1;
     const id = shotIdRef.current;
 
-    setFrogVisible(true);
+    if (!frogPinned) setFrogVisible(true);
     setTongue({ id, x1, y1, x2, y2, cx, cy, dist, phase: 'out' });
 
     // Retract tongue after brief stick-out hold
@@ -82,11 +112,13 @@ export default function MosswoodScene({
       }, 220);
     }, 680);
 
-    // Tuck frog gently back behind the leaves after tongue retracts
-    hideTimerRef.current = setTimeout(() => {
-      setFrogVisible(false);
-    }, 1250);
-  }, []);
+    // Tuck frog gently back behind the leaves after tongue retracts (unless pinned permanently!)
+    if (!frogPinned) {
+      hideTimerRef.current = setTimeout(() => {
+        setFrogVisible(false);
+      }, 1250);
+    }
+  }, [frogPinned]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -179,7 +211,27 @@ export default function MosswoodScene({
           }}
         />
 
-        {/* Layer 2: Animated Frog hiding behind the foreground leaves & popping up on click */}
+        {/* Layer 1b: Exact original full-frog Mosswood backdrop (with both hands & toes) when pinned via double-tap */}
+        <img
+          src="/assets/images/mosswood_scene.webp?v=4"
+          alt=""
+          draggable={false}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'fill',
+            display: 'block',
+            opacity: frogPinned ? 1 : 0,
+            transition: frogPinned
+              ? 'opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'opacity 0.32s ease-in',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Layer 2: Animated Frog hiding behind the foreground leaves & popping up on single click */}
         <img
           src="/assets/images/mosswood_frog.png?v=1"
           alt=""
@@ -190,15 +242,15 @@ export default function MosswoodScene({
             top: '46.222%',
             width: '22.5%',
             height: '32%',
-            transform: frogVisible
+            transform: frogVisible && !frogPinned
               ? 'translateY(0%) scale(1)'
               : 'translateY(58%) scale(0.92)',
-            opacity: frogVisible ? 1 : 0,
+            opacity: frogVisible && !frogPinned ? 1 : 0,
             transformOrigin: '52% 85%',
-            transition: frogVisible
+            transition: frogVisible && !frogPinned
               ? 'transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.16s ease-out'
               : 'transform 0.42s cubic-bezier(0.55, 0, 0.85, 0.35), opacity 0.28s ease-in',
-            filter: frogVisible ? 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.42))' : 'none',
+            filter: frogVisible && !frogPinned ? 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.42))' : 'none',
             willChange: 'transform, opacity',
           }}
         />
@@ -214,7 +266,25 @@ export default function MosswoodScene({
             top: '46.222%',
             width: '22.5%',
             height: '32%',
+            opacity: frogPinned ? 0 : 1,
+            transition: 'opacity 0.22s ease',
             pointerEvents: 'none',
+          }}
+        />
+
+        {/* Invisible double-tap / double-click hitbox right over the frog's hiding spot */}
+        <div
+          onDoubleClick={handleFrogZoneDoubleClick}
+          onTouchEnd={handleFrogZoneClick}
+          style={{
+            position: 'absolute',
+            left: '36%',
+            top: '46.222%',
+            width: '22.5%',
+            height: '32%',
+            pointerEvents: 'auto',
+            cursor: 'pointer',
+            zIndex: 5,
           }}
         />
 
