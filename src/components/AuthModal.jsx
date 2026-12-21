@@ -177,11 +177,11 @@ export default function AuthModal({
       }
 
       if (err.code === 'auth/email-already-in-use') {
-        setError('This email is already registered. Please sign in instead.');
-      } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        setError('Invalid email or password.');
+        setError('This email already has an account (via Google Sign-In or an existing Musicly password). Use "Continue with Google" or log in with your password.');
+      } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
+        setError('No matching Musicly password found for this email. If you signed in with Google before or are new here, switch to Create Account.');
       } else if (err.code === 'auth/weak-password') {
-        setError('Password should be at least 6 characters.');
+        setError('Password must be at least 8 characters and meet all requirements.');
       } else {
         setError(err.message || 'Authentication error.');
       }
@@ -307,9 +307,33 @@ export default function AuthModal({
           </div>
 
           {error && (
-            <div className="auth-error-banner">
-              <AlertCircle size={16} />
-              <span>{error}</span>
+            <div className="auth-error-banner" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{error}</span>
+              </div>
+              {tab === 'login' && /No matching Musicly password/i.test(error) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound('normal');
+                    setTab('signup');
+                    setError('');
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: '0 0 0 24px',
+                    color: '#ffb703',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Create Account with this email →
+                </button>
+              )}
             </div>
           )}
 
