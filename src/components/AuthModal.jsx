@@ -87,7 +87,7 @@ export default function AuthModal({
     { id: 'length', label: 'Be at least ', bold: '8 characters', met: password.length >= 8 },
   ];
   const allPasswordRulesMet = passwordRules.every((r) => r.met);
-  const showPasswordChecklist = passwordFocused;
+  const showPasswordChecklist = passwordFocused && !allPasswordRulesMet;
 
   const handleLoginSuccess = (user) => {
     setFailedAttempts(0);
