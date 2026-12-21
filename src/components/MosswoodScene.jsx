@@ -53,7 +53,7 @@ export default function MosswoodScene({
   const dateLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
-  const bgImage = currentScene?.image || '/assets/images/mosswood_scene.webp';
+  const bgImage = currentScene?.image || '/assets/images/mosswood_scene.webp?v=2';
 
   return (
     <div
