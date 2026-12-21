@@ -1626,15 +1626,31 @@ export default function App() {
     prevTrackIdRef.current = currentTrack.id;
 
     if (isNewTrack) {
-      currentTimeRef.current = 0;
-      setCurrentTime(0);
-      if (currentTrack.duration) {
-        setDuration(currentTrack.duration);
-      }
-      if (isPlaying) {
-        if (audioEngine.currentTrack?.id !== currentTrack.id || !audioEngine.isPlaying) {
-          const startSec = currentTrack.startTime || 0;
-          audioEngine.playTrack(currentTrack, startSec);
+      const playingTrack = audioEngine.currentTrack;
+      const isSameUnderlyingStream = Boolean(
+        playingTrack && (
+          (currentTrack.youtubeId && playingTrack.youtubeId === currentTrack.youtubeId) ||
+          (currentTrack.audioUrl && playingTrack.audioUrl === currentTrack.audioUrl && !currentTrack.audioUrl.startsWith('blob:'))
+        )
+      );
+
+      if (isSameUnderlyingStream) {
+        // Keep playing the exact same stream without resetting time or restarting when its ID changes (e.g. yt-* -> public-*)
+        audioEngine.currentTrack = currentTrack;
+        if (currentTrack.duration && duration <= 0) {
+          setDuration(currentTrack.duration);
+        }
+      } else {
+        currentTimeRef.current = 0;
+        setCurrentTime(0);
+        if (currentTrack.duration) {
+          setDuration(currentTrack.duration);
+        }
+        if (isPlaying) {
+          if (audioEngine.currentTrack?.id !== currentTrack.id || !audioEngine.isPlaying) {
+            const startSec = currentTrack.startTime || 0;
+            audioEngine.playTrack(currentTrack, startSec);
+          }
         }
       }
     } else {
@@ -3337,6 +3353,12 @@ export default function App() {
     try {
       const newTrack = await publishPublicTrack(trackPayload, audioBlob, user);
       setPublicTracks(prev => [newTrack, ...prev.filter(t => t.id !== newTrack.id)]);
+      const activeYt = audioEngine.currentTrack?.youtubeId || previewTrack?.youtubeId;
+      if (newTrack.youtubeId && activeYt && newTrack.youtubeId === activeYt) {
+        audioEngine.currentTrack = newTrack;
+        prevTrackIdRef.current = newTrack.id;
+        setCurrentTrackId(newTrack.id);
+      }
       setPreviewTrack(prev => {
         if (!prev) return prev;
         if (prev.id === newTrack.id || (newTrack.youtubeId && prev.youtubeId === newTrack.youtubeId)) {
