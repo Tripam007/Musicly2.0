@@ -9,6 +9,7 @@ import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer'
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
 import IndieSnowfallOverlay from './components/IndieSnowfallOverlay';
+import CastleFogOverlay from './components/CastleFogOverlay';
 import RetroTVMonitor from './components/RetroTVMonitor';
 import LofiTurntableHotspot from './components/LofiTurntableHotspot';
 import HeavensDoorHotspot from './components/HeavensDoorHotspot';
@@ -3756,6 +3757,16 @@ export default function App() {
       {/* ❄️ Click-activated snowfall effect exclusively for the Indie sunset background */}
       {!showCinematicIntro && (
         <IndieSnowfallOverlay
+          activeBackdrop={backdropImage}
+          isAnyModalOpen={isAnyModalOpen}
+          isDrawerOpen={isDrawerOpen}
+          isActive={!['vibe_carousel', 'afterglow', 'minimal_studio', 'vinyl'].includes(currentScene?.id)}
+        />
+      )}
+
+      {/* 🌫️ Tap-activated temporary smoky fog exclusively for the Synthwave castle gate (excluding the door) */}
+      {!showCinematicIntro && (
+        <CastleFogOverlay
           activeBackdrop={backdropImage}
           isAnyModalOpen={isAnyModalOpen}
           isDrawerOpen={isDrawerOpen}
