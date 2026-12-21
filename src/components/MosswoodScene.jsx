@@ -376,15 +376,15 @@ export default function MosswoodScene({
             viewBox="0 0 120 56"
             style={{
               position: 'absolute',
-              left: '48.25%',
-              top: '59.5%',
-              width: '8.2%',
-              height: '4.6%',
+              left: '48.45%',
+              top: '60.15%',
+              width: '10.6%',
+              height: '5.4%',
               transform: tongue
-                ? 'translate(-50%, -45%) scaleY(1) scaleX(1)'
-                : 'translate(-50%, -45%) scaleY(0.06) scaleX(0.92)',
+                ? 'translate(-50%, -32%) scaleY(1) scaleX(1)'
+                : 'translate(-50%, -32%) scaleY(0.05) scaleX(0.95)',
               opacity: tongue ? 1 : 0,
-              transformOrigin: '50% 20%',
+              transformOrigin: '50% 24%',
               transition: tongue
                 ? 'transform 0.11s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.08s ease-out'
                 : 'transform 0.16s ease-in, opacity 0.12s ease-in',
@@ -392,22 +392,22 @@ export default function MosswoodScene({
               zIndex: 6,
             }}
           >
-            {/* Dark maroon open mouth cavity */}
+            {/* Dark maroon open mouth cavity spanning full corner-to-corner smile */}
             <path
-              d="M 8 10 Q 60 0 112 10 Q 108 50 60 52 Q 12 50 8 10 Z"
+              d="M 2 22 Q 60 2 118 22 Q 110 52 60 54 Q 10 52 2 22 Z"
               fill="#3d0b1a"
               stroke="#2a4c11"
-              strokeWidth="3.5"
+              strokeWidth="3.2"
               strokeLinejoin="round"
             />
             {/* Inner soft pink throat depth */}
-            <ellipse cx="60" cy="33" rx="34" ry="13" fill="#6d1430" opacity="0.72" />
+            <ellipse cx="60" cy="36" rx="40" ry="12" fill="#6d1430" opacity="0.76" />
             {/* Tiny pale rim highlight on lower lip */}
             <path
-              d="M 16 14 Q 60 48 104 14"
+              d="M 10 24 Q 60 50 110 24"
               fill="none"
-              stroke="rgba(255, 244, 214, 0.35)"
-              strokeWidth="2.5"
+              stroke="rgba(255, 244, 214, 0.38)"
+              strokeWidth="2.4"
               strokeLinecap="round"
             />
           </svg>
