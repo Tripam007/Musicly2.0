@@ -4,6 +4,50 @@ import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '
 
 const BARS = 22;
 
+/**
+ * Computes a smooth tapered ribbon SVG path along a quadratic Bezier curve
+ * from (x1, y1) (wide mouth base) to a tip at progress `t` in [0..1] (narrow end).
+ */
+function buildTaperedTonguePath(x1, y1, cx, cy, x2, y2, progress = 1, baseHalfW = 14, tipHalfW = 3.2) {
+  const steps = 18;
+  const leftPts = [];
+  const rightPts = [];
+  const maxT = Math.max(0.02, Math.min(1, progress));
+
+  for (let i = 0; i <= steps; i++) {
+    const u = (i / steps) * maxT;
+    const oneMinusU = 1 - u;
+    const px = oneMinusU * oneMinusU * x1 + 2 * oneMinusU * u * cx + u * u * x2;
+    const py = oneMinusU * oneMinusU * y1 + 2 * oneMinusU * u * cy + u * u * y2;
+
+    // Tangent vector
+    const tx = 2 * oneMinusU * (cx - x1) + 2 * u * (x2 - cx);
+    const ty = 2 * oneMinusU * (cy - y1) + 2 * u * (y2 - cy);
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+
+    // Smoothly taper from wide base inside mouth to narrow end near the sticky tip
+    const frac = i / steps;
+    const eased = Math.pow(frac, 0.72);
+    const hw = baseHalfW * (1 - eased) + tipHalfW * eased;
+
+    leftPts.push(`${(px + nx * hw).toFixed(1)} ${(py + ny * hw).toFixed(1)}`);
+    rightPts.push(`${(px - nx * hw).toFixed(1)} ${(py - ny * hw).toFixed(1)}`);
+  }
+
+  // Tip center point
+  const m = 1 - maxT;
+  const ex = m * m * x1 + 2 * m * maxT * cx + maxT * maxT * x2;
+  const ey = m * m * y1 + 2 * m * maxT * cy + maxT * maxT * y2;
+
+  return {
+    d: `M ${leftPts.join(' L ')} L ${rightPts.reverse().join(' L ')} Z`,
+    tipX: ex,
+    tipY: ey,
+  };
+}
+
 export default function MosswoodScene({
   currentScene,
   currentTrack,
@@ -27,11 +71,11 @@ export default function MosswoodScene({
   // Interactive frog + tongue state
   const [frogVisible, setFrogVisible] = useState(false);
   const [frogPinned, setFrogPinned] = useState(false);
-  const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, phase: 'out' | 'in' }
+  const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, progress, phase: 'out' | 'in' }
   const mouthRef = useRef(null);
   const retractTimerRef = useRef(null);
   const hideTimerRef = useRef(null);
-  const clearTongueTimerRef = useRef(null);
+  const rafRef = useRef(null);
   const lastFrogTapRef = useRef(0);
   const shotIdRef = useRef(0);
 
@@ -39,14 +83,14 @@ export default function MosswoodScene({
     return () => {
       if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-      if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
   const toggleFrogPinned = useCallback(() => {
     if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setTongue(null);
     setFrogVisible(false);
     setFrogPinned((prev) => !prev);
@@ -96,20 +140,45 @@ export default function MosswoodScene({
 
     if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (clearTongueTimerRef.current) clearTimeout(clearTongueTimerRef.current);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
     shotIdRef.current += 1;
     const id = shotIdRef.current;
 
     if (!frogPinned) setFrogVisible(true);
-    setTongue({ id, x1, y1, x2, y2, cx, cy, dist, phase: 'out' });
 
-    // Retract tongue after brief stick-out hold
+    // Animate smooth 60fps shoot-out (120ms)
+    const shootStart = performance.now();
+    const shootDur = 120;
+    const tickShoot = (nowMs) => {
+      if (shotIdRef.current !== id) return;
+      const t = Math.min(1, (nowMs - shootStart) / shootDur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setTongue({ id, x1, y1, x2, y2, cx, cy, progress: eased, phase: 'out' });
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(tickShoot);
+      }
+    };
+    setTongue({ id, x1, y1, x2, y2, cx, cy, progress: 0.06, phase: 'out' });
+    rafRef.current = requestAnimationFrame(tickShoot);
+
+    // Hold extended, then animate smooth retract (160ms)
     retractTimerRef.current = setTimeout(() => {
-      setTongue((prev) => (prev && prev.id === id ? { ...prev, phase: 'in' } : prev));
-      clearTongueTimerRef.current = setTimeout(() => {
-        setTongue((prev) => (prev && prev.id === id ? null : prev));
-      }, 220);
+      if (shotIdRef.current !== id) return;
+      const retStart = performance.now();
+      const retDur = 160;
+      const tickRetract = (nowMs) => {
+        if (shotIdRef.current !== id) return;
+        const t = Math.min(1, (nowMs - retStart) / retDur);
+        const eased = 1 - t * t;
+        setTongue({ id, x1, y1, x2, y2, cx, cy, progress: eased, phase: 'in' });
+        if (t < 1) {
+          rafRef.current = requestAnimationFrame(tickRetract);
+        } else {
+          setTongue((prev) => (prev && prev.id === id ? null : prev));
+        }
+      };
+      rafRef.current = requestAnimationFrame(tickRetract);
     }, 680);
 
     // Tuck frog gently back behind the leaves after tongue retracts (unless pinned permanently!)
@@ -288,7 +357,7 @@ export default function MosswoodScene({
           }}
         />
 
-        {/* Exact mouth anchor for aiming the tongue straight to the clicked point */}
+        {/* Exact mouth anchor + animated open mouth while tongue shoots out */}
         <span
           ref={mouthRef}
           style={{
@@ -301,123 +370,152 @@ export default function MosswoodScene({
             pointerEvents: 'none',
           }}
         />
+        {(frogVisible || frogPinned) && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 56"
+            style={{
+              position: 'absolute',
+              left: '48.25%',
+              top: '59.5%',
+              width: '8.2%',
+              height: '4.6%',
+              transform: tongue
+                ? 'translate(-50%, -45%) scaleY(1) scaleX(1)'
+                : 'translate(-50%, -45%) scaleY(0.06) scaleX(0.92)',
+              opacity: tongue ? 1 : 0,
+              transformOrigin: '50% 20%',
+              transition: tongue
+                ? 'transform 0.11s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.08s ease-out'
+                : 'transform 0.16s ease-in, opacity 0.12s ease-in',
+              pointerEvents: 'none',
+              zIndex: 6,
+            }}
+          >
+            {/* Dark maroon open mouth cavity */}
+            <path
+              d="M 8 10 Q 60 0 112 10 Q 108 50 60 52 Q 12 50 8 10 Z"
+              fill="#3d0b1a"
+              stroke="#2a4c11"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            {/* Inner soft pink throat depth */}
+            <ellipse cx="60" cy="33" rx="34" ry="13" fill="#6d1430" opacity="0.72" />
+            {/* Tiny pale rim highlight on lower lip */}
+            <path
+              d="M 16 14 Q 60 48 104 14"
+              fill="none"
+              stroke="rgba(255, 244, 214, 0.35)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
       </div>
 
-      {/* Full-viewport SVG Frog Tongue shooting from mouth directly to click point */}
-      {tongue && (
-        <svg
-          key={tongue.id}
-          aria-hidden="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            width: '100vw',
-            height: '100vh',
-            pointerEvents: 'none',
-            zIndex: 9,
-            overflow: 'visible',
-          }}
-        >
-          <defs>
-            <linearGradient id="mwTongueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#e11d48" />
-              <stop offset="55%" stopColor="#fb7185" />
-              <stop offset="100%" stopColor="#fda4af" />
-            </linearGradient>
-          </defs>
-          {/* Outer deep rose outline */}
-          <path
-            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
-            fill="none"
-            stroke="#9f1239"
-            strokeWidth={14}
-            strokeLinecap="round"
-            pathLength="1"
+      {/* Full-viewport tapered SVG Frog Tongue (wider at mouth -> narrow at tip) */}
+      {tongue && (() => {
+        const { d, tipX, tipY } = buildTaperedTonguePath(
+          tongue.x1,
+          tongue.y1,
+          tongue.cx,
+          tongue.cy,
+          tongue.x2,
+          tongue.y2,
+          tongue.progress,
+          13.5,
+          3.4
+        );
+        const { d: hlD } = buildTaperedTonguePath(
+          tongue.x1,
+          tongue.y1,
+          tongue.cx,
+          tongue.cy,
+          tongue.x2,
+          tongue.y2,
+          tongue.progress,
+          5.2,
+          1.2
+        );
+        return (
+          <svg
+            key={tongue.id}
+            aria-hidden="true"
             style={{
-              strokeDasharray: 1,
-              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
-              animation:
-                tongue.phase === 'out'
-                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
-                  : 'mwTongueRetract 0.18s ease-in forwards',
+              position: 'fixed',
+              inset: 0,
+              width: '100vw',
+              height: '100vh',
+              pointerEvents: 'none',
+              zIndex: 9,
+              overflow: 'visible',
             }}
-          />
-          {/* Glossy pink-red tongue body */}
-          <path
-            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
-            fill="none"
-            stroke="url(#mwTongueGrad)"
-            strokeWidth={9}
-            strokeLinecap="round"
-            pathLength="1"
-            style={{
-              strokeDasharray: 1,
-              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
-              animation:
-                tongue.phase === 'out'
-                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
-                  : 'mwTongueRetract 0.18s ease-in forwards',
-            }}
-          />
-          {/* Subtle wet highlight strip */}
-          <path
-            d={`M ${tongue.x1} ${tongue.y1} Q ${tongue.cx} ${tongue.cy} ${tongue.x2} ${tongue.y2}`}
-            fill="none"
-            stroke="rgba(255,255,255,0.45)"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            pathLength="1"
-            style={{
-              strokeDasharray: 1,
-              strokeDashoffset: tongue.phase === 'out' ? 0 : 1,
-              animation:
-                tongue.phase === 'out'
-                  ? 'mwTongueShoot 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
-                  : 'mwTongueRetract 0.18s ease-in forwards',
-            }}
-          />
-          {/* Sticky rounded tongue tip + ripple right where the user clicked */}
-          {tongue.phase === 'out' && (
-            <>
+          >
+            <defs>
+              <linearGradient
+                id={`mwTongueGrad-${tongue.id}`}
+                gradientUnits="userSpaceOnUse"
+                x1={tongue.x1}
+                y1={tongue.y1}
+                x2={tongue.x2}
+                y2={tongue.y2}
+              >
+                <stop offset="0%" stopColor="#be123c" />
+                <stop offset="35%" stopColor="#f43f5e" />
+                <stop offset="80%" stopColor="#fb7185" />
+                <stop offset="100%" stopColor="#fda4af" />
+              </linearGradient>
+            </defs>
+
+            {/* Tapered tongue body (wide inside mouth, smoothly narrowing to the tip) */}
+            <path
+              d={d}
+              fill={`url(#mwTongueGrad-${tongue.id})`}
+              stroke="#881337"
+              strokeWidth={2.2}
+              strokeLinejoin="round"
+            />
+            {/* Soft glossy highlight tapering with the tongue */}
+            <path
+              d={hlD}
+              fill="rgba(255, 255, 255, 0.3)"
+            />
+
+            {/* Sticky rounded tip right at the end of the tapered tongue */}
+            <circle
+              cx={tipX}
+              cy={tipY}
+              r={5.5}
+              fill="#fb7185"
+              stroke="#881337"
+              strokeWidth={2}
+            />
+            <circle
+              cx={tipX - 1.5}
+              cy={tipY - 1.5}
+              r={1.8}
+              fill="rgba(255,255,255,0.72)"
+            />
+
+            {/* Click boop ripple right where user clicked */}
+            {tongue.phase === 'out' && tongue.progress > 0.82 && (
               <circle
                 cx={tongue.x2}
                 cy={tongue.y2}
-                r={13}
+                r={12}
                 fill="none"
                 stroke="#bef264"
                 strokeWidth={2}
                 style={{
                   transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
-                  animation: 'mwRipple 0.45s ease-out 0.08s forwards',
-                  opacity: 0,
+                  animation: 'mwRipple 0.42s ease-out forwards',
                 }}
               />
-              <circle
-                cx={tongue.x2}
-                cy={tongue.y2}
-                r={10}
-                fill="#fb7185"
-                stroke="#9f1239"
-                strokeWidth={2.5}
-                style={{
-                  transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
-                  animation: 'mwTipPop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1) 0.07s both',
-                }}
-              />
-              <circle
-                cx={tongue.x2 - 2.5}
-                cy={tongue.y2 - 2.5}
-                r={3}
-                fill="rgba(255,255,255,0.7)"
-                style={{
-                  transformOrigin: `${tongue.x2}px ${tongue.y2}px`,
-                  animation: 'mwTipPop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1) 0.07s both',
-                }}
-              />
-            </>
-          )}
-        </svg>
-      )}
+            )}
+          </svg>
+        );
+      })()}
       {/* Subtle deep-canopy edge vignette */}
       <div
         aria-hidden="true"
