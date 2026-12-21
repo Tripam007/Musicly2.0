@@ -113,7 +113,6 @@ export default function HoldToSignOutButton({ onConfirm, className = '' }) {
           }}
           aria-hidden="true"
         >
-          <span className="hold-signout-wave hold-signout-wave-back" />
           <span className="hold-signout-wave hold-signout-wave-front" />
         </span>
       )}
