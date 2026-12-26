@@ -11,6 +11,22 @@ const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
 }));
 const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v2';
 const MENU_DOCK_KEY = 'musicly_mosswood_menu_dock_v1';
+const FROG_PREFS_KEY = 'musicly_mosswood_frog_prefs_v1';
+
+function loadFrogPrefs() {
+  try {
+    const raw = localStorage.getItem(FROG_PREFS_KEY);
+    if (!raw) return { frogPinned: true, eyesStill: false, autoBlink: false };
+    const p = JSON.parse(raw);
+    return {
+      frogPinned: typeof p?.frogPinned === 'boolean' ? p.frogPinned : true,
+      eyesStill: Boolean(p?.eyesStill),
+      autoBlink: Boolean(p?.autoBlink),
+    };
+  } catch {
+    return { frogPinned: true, eyesStill: false, autoBlink: false };
+  }
+}
 
 function loadMenuDock() {
   try {
@@ -474,12 +490,33 @@ export default function MosswoodScene({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Interactive frog + tongue + eye-tracking state
+  // Interactive frog + tongue + eye-tracking state (persisted in localStorage)
+  const initialFrogPrefs = useRef(loadFrogPrefs()).current;
   const [frogVisible, setFrogVisible] = useState(false);
-  const [frogPinned, setFrogPinned] = useState(true);
+  const [frogPinned, setFrogPinned] = useState(initialFrogPrefs.frogPinned);
   const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, progress, phase: 'out' | 'in' }
-  const [eyesStill, setEyesStill] = useState(false);
-  const [autoBlink, setAutoBlink] = useState(false);
+  const [eyesStill, setEyesStill] = useState(initialFrogPrefs.eyesStill);
+  const [autoBlink, setAutoBlink] = useState(initialFrogPrefs.autoBlink);
+
+  // Guarantee exact persistence whenever any draggable widget, menu dock, or frog state changes
+  useEffect(() => {
+    saveWidgetPositions(widgetPos);
+  }, [widgetPos]);
+
+  useEffect(() => {
+    saveMenuDock(menuDock);
+  }, [menuDock]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        FROG_PREFS_KEY,
+        JSON.stringify({ frogPinned, eyesStill, autoBlink })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [frogPinned, eyesStill, autoBlink]);
   const [isBlinking, setIsBlinking] = useState(false);
   const [eyeOffset, setEyeOffset] = useState({ lx: 0, ly: 0, rx: 0, ry: 0 });
   const leftEyeRef = useRef(null);

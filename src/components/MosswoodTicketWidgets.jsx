@@ -180,6 +180,11 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
   const calcRef = useRef(null);
   const notesRef = useRef(null);
 
+  // Always persist exact ticket card positions whenever moved or adjusted
+  useEffect(() => {
+    saveTicketPositions(ticketPos);
+  }, [ticketPos]);
+
   useEffect(() => {
     const handleResize = () => {
       setTicketPos((prev) => {
