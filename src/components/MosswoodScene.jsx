@@ -121,7 +121,38 @@ export default function MosswoodScene({
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuHovered, setMenuHovered] = useState(false);
+  const menuAutoCloseRef = useRef(null);
+  const menuPinnedByClickRef = useRef(false);
   const [scrubPct, setScrubPct] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+    };
+  }, []);
+
+  const handleMenuMouseEnter = useCallback(() => {
+    setMenuHovered(true);
+    if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+    if (!menuPinnedByClickRef.current) {
+      setMenuOpen(true);
+      // Automatically close after 0.8s if no action is performed
+      menuAutoCloseRef.current = setTimeout(() => {
+        if (!menuPinnedByClickRef.current) {
+          setMenuOpen(false);
+        }
+      }, 800);
+    }
+  }, []);
+
+  const handleMenuMouseLeave = useCallback(() => {
+    setMenuHovered(false);
+    if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+    if (!menuPinnedByClickRef.current) {
+      setMenuOpen(false);
+    }
+  }, []);
   const seekBarRef = useRef(null);
   const isSeekingRef = useRef(false);
   // Draggable positions (persisted in localStorage) for player + clock
@@ -1035,13 +1066,16 @@ export default function MosswoodScene({
         }}
       />
 
-      {/* Top-Right Hamburger Slide-Out Menu */}
+      {/* Top-Right Hamburger Slide-Out Menu (transparently hidden until hovered) */}
       <div
         data-mosswood-ui="true"
+        onMouseEnter={handleMenuMouseEnter}
+        onMouseLeave={handleMenuMouseLeave}
         style={{
           position: 'fixed',
-          top: 22,
-          right: 24,
+          top: 12,
+          right: 12,
+          padding: '10px 12px 14px 28px',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -1069,6 +1103,8 @@ export default function MosswoodScene({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onOpenSceneModal?.();
             }}
@@ -1081,6 +1117,8 @@ export default function MosswoodScene({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onOpenPlaylistDrawer?.();
             }}
@@ -1093,6 +1131,8 @@ export default function MosswoodScene({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onClose?.();
             }}
@@ -1104,12 +1144,17 @@ export default function MosswoodScene({
           </button>
         </div>
 
-        {/* Circular Hamburger Toggle Button */}
+        {/* Circular Hamburger Toggle Button (hidden transparently until hovered) */}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setMenuOpen((v) => !v);
+            if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+            setMenuOpen((prev) => {
+              const next = !prev;
+              menuPinnedByClickRef.current = next;
+              return next;
+            });
           }}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
@@ -1120,7 +1165,9 @@ export default function MosswoodScene({
             padding: 0,
             justifyContent: 'center',
             flexShrink: 0,
-            transition: 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
+            opacity: menuHovered || menuOpen ? 1 : 0,
+            transition:
+              'opacity 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
             background: menuOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
             border: menuOpen
               ? '1px solid rgba(163, 230, 53, 0.65)'
