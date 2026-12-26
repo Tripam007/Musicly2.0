@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
+import MosswoodTicketWidgets from './MosswoodTicketWidgets';
 
 const BARS = 22;
 const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
@@ -1696,6 +1697,9 @@ export default function MosswoodScene({
       >
         {displayHour}:{displayMin}
       </button>
+
+      {/* Transparent Perforated Ticket Cards: Weather, Calculator & Notes/To-Do */}
+      <MosswoodTicketWidgets />
 
       {/* Bottom-Right Compact Date Pill */}
       <div
