@@ -123,7 +123,6 @@ export default function MosswoodScene({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuHovered, setMenuHovered] = useState(false);
   const menuAutoCloseRef = useRef(null);
-  const menuPinnedByClickRef = useRef(false);
   const [scrubPct, setScrubPct] = useState(null);
 
   useEffect(() => {
@@ -134,25 +133,24 @@ export default function MosswoodScene({
 
   const handleMenuMouseEnter = useCallback(() => {
     setMenuHovered(true);
-    if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-    if (!menuPinnedByClickRef.current) {
-      setMenuOpen(true);
-      // Automatically close after 0.8s if no action is performed
-      menuAutoCloseRef.current = setTimeout(() => {
-        if (!menuPinnedByClickRef.current) {
-          setMenuOpen(false);
-        }
-      }, 800);
+    // Cancel auto-close while the user is actively hovering the menu
+    if (menuAutoCloseRef.current) {
+      clearTimeout(menuAutoCloseRef.current);
+      menuAutoCloseRef.current = null;
     }
   }, []);
 
   const handleMenuMouseLeave = useCallback(() => {
     setMenuHovered(false);
     if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-    if (!menuPinnedByClickRef.current) {
-      setMenuOpen(false);
+    // If menu is open and user is not hovering, keep it open for 1s then close
+    if (menuOpen) {
+      menuAutoCloseRef.current = setTimeout(() => {
+        setMenuOpen(false);
+        menuAutoCloseRef.current = null;
+      }, 1000);
     }
-  }, []);
+  }, [menuOpen]);
   const seekBarRef = useRef(null);
   const isSeekingRef = useRef(false);
   // Draggable positions (persisted in localStorage) for player + clock
@@ -1066,7 +1064,7 @@ export default function MosswoodScene({
         }}
       />
 
-      {/* Top-Right Hamburger Slide-Out Menu (transparently hidden until hovered) */}
+      {/* Top-Right Hamburger Slide-Out Menu (slides in from right edge on hover, opens on click) */}
       <div
         data-mosswood-ui="true"
         onMouseEnter={handleMenuMouseEnter}
@@ -1074,12 +1072,13 @@ export default function MosswoodScene({
         style={{
           position: 'fixed',
           top: 12,
-          right: 12,
-          padding: '10px 12px 14px 28px',
+          right: 0,
+          padding: '10px 20px 14px 36px',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
           zIndex: 14,
+          overflow: 'visible',
         }}
       >
         {/* Sliding action pills */}
@@ -1104,7 +1103,6 @@ export default function MosswoodScene({
             onClick={(e) => {
               e.stopPropagation();
               if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onOpenSceneModal?.();
             }}
@@ -1118,7 +1116,6 @@ export default function MosswoodScene({
             onClick={(e) => {
               e.stopPropagation();
               if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onOpenPlaylistDrawer?.();
             }}
@@ -1132,7 +1129,6 @@ export default function MosswoodScene({
             onClick={(e) => {
               e.stopPropagation();
               if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              menuPinnedByClickRef.current = false;
               setMenuOpen(false);
               onClose?.();
             }}
@@ -1144,17 +1140,13 @@ export default function MosswoodScene({
           </button>
         </div>
 
-        {/* Circular Hamburger Toggle Button (hidden transparently until hovered) */}
+        {/* Circular Hamburger Toggle Button (slides in from right edge on hover) */}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-            setMenuOpen((prev) => {
-              const next = !prev;
-              menuPinnedByClickRef.current = next;
-              return next;
-            });
+            setMenuOpen((prev) => !prev);
           }}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
@@ -1166,8 +1158,9 @@ export default function MosswoodScene({
             justifyContent: 'center',
             flexShrink: 0,
             opacity: menuHovered || menuOpen ? 1 : 0,
+            transform: menuHovered || menuOpen ? 'translateX(0)' : 'translateX(60px)',
             transition:
-              'opacity 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
+              'opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
             background: menuOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
             border: menuOpen
               ? '1px solid rgba(163, 230, 53, 0.65)'
