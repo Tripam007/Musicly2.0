@@ -84,8 +84,19 @@ function buildTaperedTonguePath(x1, y1, cx, cy, x2, y2, progress = 1, baseHalfW 
   const ex = m * m * x1 + 2 * m * maxT * cx + maxT * maxT * x2;
   const ey = m * m * y1 + 2 * m * maxT * cy + maxT * maxT * y2;
 
+  // Rounded semicircular base cap so the tongue root emerges smoothly from inside the throat
+  const t0x = 2 * (cx - x1);
+  const t0y = 2 * (cy - y1);
+  const t0Len = Math.hypot(t0x, t0y) || 1;
+  const bx = -(t0x / t0Len) * baseHalfW * 0.72;
+  const by = -(t0y / t0Len) * baseHalfW * 0.72;
+  const startL = leftPts[0].split(' ').map(Number);
+  const startR = rightPts[0].split(' ').map(Number);
+  const baseCtrlX = x1 + bx;
+  const baseCtrlY = y1 + by;
+
   return {
-    d: `M ${leftPts.join(' L ')} L ${rightPts.reverse().join(' L ')} Z`,
+    d: `M ${leftPts.join(' L ')} L ${rightPts.reverse().join(' L ')} Q ${baseCtrlX.toFixed(1)} ${baseCtrlY.toFixed(1)} ${startL[0].toFixed(1)} ${startL[1].toFixed(1)} Z`,
     tipX: ex,
     tipY: ey,
   };
@@ -839,13 +850,13 @@ export default function MosswoodScene({
           </div>
         ))}
 
-        {/* Exact mouth anchor + animated open mouth while tongue shoots out */}
+        {/* Exact mouth anchor deep inside the open mouth cavity */}
         <span
           ref={mouthRef}
           style={{
             position: 'absolute',
-            left: '48.25%',
-            top: '59.111%',
+            left: '48.45%',
+            top: '61.1%',
             width: 4,
             height: 4,
             transform: 'translate(-50%, -50%)',
@@ -855,40 +866,51 @@ export default function MosswoodScene({
         {(frogVisible || frogPinned) && (
           <svg
             aria-hidden="true"
-            viewBox="0 0 120 56"
+            viewBox="0 0 120 62"
             style={{
               position: 'absolute',
               left: '48.45%',
-              top: '60.15%',
+              top: '59.15%',
               width: '10.6%',
-              height: '5.4%',
+              height: '5.8%',
               transform: tongue
-                ? 'translate(-50%, -32%) scaleY(1) scaleX(1)'
-                : 'translate(-50%, -32%) scaleY(0.05) scaleX(0.95)',
+                ? 'translate(-50%, -18%) scaleY(1) scaleX(1)'
+                : 'translate(-50%, -18%) scaleY(0.05) scaleX(0.96)',
               opacity: tongue ? 1 : 0,
-              transformOrigin: '50% 24%',
+              transformOrigin: '50% 20%',
               transition: tongue
                 ? 'transform 0.11s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.08s ease-out'
                 : 'transform 0.16s ease-in, opacity 0.12s ease-in',
               pointerEvents: 'none',
               zIndex: 6,
+              filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.32))',
             }}
           >
-            {/* Dark maroon open mouth cavity spanning full corner-to-corner smile */}
+            <defs>
+              <radialGradient id="mwMouthCavity" cx="50%" cy="46%" r="58%">
+                <stop offset="0%" stopColor="#1b030a" />
+                <stop offset="52%" stopColor="#4c0d20" />
+                <stop offset="100%" stopColor="#7a1636" />
+              </radialGradient>
+            </defs>
+            {/* Full corner-to-corner open frog mouth cavity */}
             <path
-              d="M 2 22 Q 60 2 118 22 Q 110 52 60 54 Q 10 52 2 22 Z"
-              fill="#3d0b1a"
-              stroke="#2a4c11"
-              strokeWidth="3.2"
+              d="M 2 18 Q 60 0 118 18 Q 112 56 60 59 Q 8 56 2 18 Z"
+              fill="url(#mwMouthCavity)"
+              stroke="#24470c"
+              strokeWidth="2.8"
               strokeLinejoin="round"
             />
-            {/* Inner soft pink throat depth */}
-            <ellipse cx="60" cy="36" rx="40" ry="12" fill="#6d1430" opacity="0.76" />
-            {/* Tiny pale rim highlight on lower lip */}
+            {/* Soft dark upper inner throat shadow */}
             <path
-              d="M 10 24 Q 60 50 110 24"
+              d="M 8 19 Q 60 5 112 19 Q 60 28 8 19 Z"
+              fill="rgba(12, 2, 6, 0.65)"
+            />
+            {/* Soft cream-peach lower inner lip rim tucked cleanly along the bottom curve */}
+            <path
+              d="M 10 29 Q 60 61 110 29"
               fill="none"
-              stroke="rgba(255, 244, 214, 0.38)"
+              stroke="rgba(255, 240, 200, 0.36)"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
@@ -906,7 +928,7 @@ export default function MosswoodScene({
           tongue.x2,
           tongue.y2,
           tongue.progress,
-          13.5,
+          12.5,
           3.4
         );
         const { d: hlD } = buildTaperedTonguePath(
@@ -917,8 +939,8 @@ export default function MosswoodScene({
           tongue.x2,
           tongue.y2,
           tongue.progress,
-          5.2,
-          1.2
+          3.8,
+          1.0
         );
         return (
           <svg
@@ -932,6 +954,7 @@ export default function MosswoodScene({
               pointerEvents: 'none',
               zIndex: 9,
               overflow: 'visible',
+              filter: 'drop-shadow(0 5px 10px rgba(0, 0, 0, 0.36))',
             }}
           >
             <defs>
@@ -943,25 +966,26 @@ export default function MosswoodScene({
                 x2={tongue.x2}
                 y2={tongue.y2}
               >
-                <stop offset="0%" stopColor="#be123c" />
-                <stop offset="35%" stopColor="#f43f5e" />
-                <stop offset="80%" stopColor="#fb7185" />
+                <stop offset="0%" stopColor="#6b0d28" />
+                <stop offset="18%" stopColor="#be123c" />
+                <stop offset="52%" stopColor="#f43f5e" />
+                <stop offset="86%" stopColor="#fb7185" />
                 <stop offset="100%" stopColor="#fda4af" />
               </linearGradient>
             </defs>
 
-            {/* Tapered tongue body (wide inside mouth, smoothly narrowing to the tip) */}
+            {/* Smooth tapered rounded-root tongue body */}
             <path
               d={d}
               fill={`url(#mwTongueGrad-${tongue.id})`}
-              stroke="#881337"
-              strokeWidth={2.2}
+              stroke="#700f2e"
+              strokeWidth={1.6}
               strokeLinejoin="round"
             />
-            {/* Soft glossy highlight tapering with the tongue */}
+            {/* Delicate wet specular sheen along center */}
             <path
               d={hlD}
-              fill="rgba(255, 255, 255, 0.3)"
+              fill="rgba(255, 255, 255, 0.28)"
             />
 
             {/* Sticky rounded tip right at the end of the tapered tongue */}
