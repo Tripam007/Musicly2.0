@@ -1165,51 +1165,6 @@ export default function MosswoodScene({
               }}
             />
           )}
-
-          {/* Compact symmetry / coordinates indicator pill */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 22,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 14px',
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-              background:
-                guides.vX !== null || guides.hY !== null
-                  ? 'rgba(132, 204, 22, 0.24)'
-                  : 'rgba(8, 28, 14, 0.78)',
-              border:
-                guides.vX !== null || guides.hY !== null
-                  ? '1px solid #a3e635'
-                  : '1px solid rgba(134, 239, 172, 0.28)',
-              color:
-                guides.vX !== null || guides.hY !== null ? '#d9f99d' : '#dcfce7',
-              boxShadow:
-                guides.vX !== null || guides.hY !== null
-                  ? '0 0 16px rgba(163, 230, 53, 0.35)'
-                  : '0 8px 20px rgba(0, 0, 0, 0.35)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {guides.vLabel && guides.hLabel ? (
-              <span>{guides.vLabel} &amp; {guides.hLabel}</span>
-            ) : guides.vLabel ? (
-              <span>{guides.vLabel}</span>
-            ) : guides.hLabel ? (
-              <span>{guides.hLabel}</span>
-            ) : (
-              <span>X: {guides.x}  •  Y: {guides.y}</span>
-            )}
-          </div>
         </div>
       )}
 
