@@ -9,6 +9,34 @@ const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
   delay: (-(i * 0.13) % 1.2).toFixed(2),
 }));
 const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v2';
+const MENU_DOCK_KEY = 'musicly_mosswood_menu_dock_v1';
+
+function loadMenuDock() {
+  try {
+    const raw = localStorage.getItem(MENU_DOCK_KEY);
+    if (!raw) return { side: 'right', top: 12, offset: 20 };
+    const parsed = JSON.parse(raw);
+    const side = parsed?.side === 'left' ? 'left' : 'right';
+    const rawTop = Number.isFinite(parsed?.top) ? parsed.top : 12;
+    const rawOffset = Number.isFinite(parsed?.offset) ? parsed.offset : 20;
+    const maxTop = typeof window !== 'undefined' ? Math.max(8, window.innerHeight - 62) : 600;
+    return {
+      side,
+      top: Math.min(maxTop, Math.max(8, rawTop)),
+      offset: Math.min(110, Math.max(8, rawOffset)),
+    };
+  } catch {
+    return { side: 'right', top: 12, offset: 20 };
+  }
+}
+
+function saveMenuDock(next) {
+  try {
+    localStorage.setItem(MENU_DOCK_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function clampPos(pos, width = 280, height = 130) {
   if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
@@ -122,13 +150,32 @@ export default function MosswoodScene({
   const [is24Hour, setIs24Hour] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuHovered, setMenuHovered] = useState(false);
+  const [menuDock, setMenuDock] = useState(() => loadMenuDock());
+  const [menuDragging, setMenuDragging] = useState(false);
   const menuAutoCloseRef = useRef(null);
+  const menuDragRef = useRef(null);
+  const menuDidDragRef = useRef(false);
   const [scrubPct, setScrubPct] = useState(null);
 
   useEffect(() => {
     return () => {
       if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
     };
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setMenuDock((prev) => {
+        const maxTop = Math.max(8, window.innerHeight - 62);
+        return {
+          ...prev,
+          top: Math.min(maxTop, Math.max(8, prev.top)),
+          offset: Math.min(110, Math.max(8, prev.offset)),
+        };
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleMenuMouseEnter = useCallback(() => {
@@ -142,6 +189,7 @@ export default function MosswoodScene({
 
   const handleMenuMouseLeave = useCallback(() => {
     setMenuHovered(false);
+    if (menuDragging) return;
     if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
     // If menu is open and user is not hovering, keep it open for 1s then close
     if (menuOpen) {
@@ -150,7 +198,69 @@ export default function MosswoodScene({
         menuAutoCloseRef.current = null;
       }, 1000);
     }
-  }, [menuOpen]);
+  }, [menuOpen, menuDragging]);
+
+  const handleMenuBtnPointerDown = useCallback((e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.stopPropagation();
+    if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+    menuDidDragRef.current = false;
+    menuDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originTop: menuDock.top,
+      originOffset: menuDock.offset,
+      originSide: menuDock.side,
+      moved: false,
+    };
+    setMenuDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+  }, [menuDock]);
+
+  const handleMenuBtnPointerMove = useCallback((e) => {
+    const st = menuDragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 5) {
+      st.moved = true;
+      menuDidDragRef.current = true;
+    }
+    if (!st.moved) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxTop = Math.max(8, vh - 62);
+    const top = Math.min(maxTop, Math.max(8, st.originTop + dy));
+
+    // Allow flipping sides by dragging across the horizontal midpoint
+    const side = e.clientX < vw / 2 ? 'left' : 'right';
+    // Constrain horizontal distance from the active edge ("a bit, not too further")
+    const rawFromEdge = side === 'left' ? e.clientX - 28 : vw - e.clientX - 28;
+    const offset = Math.min(110, Math.max(8, rawFromEdge));
+
+    setMenuDock({ side, top, offset });
+  }, []);
+
+  const handleMenuBtnPointerUp = useCallback((e) => {
+    const st = menuDragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    menuDragRef.current = null;
+    setMenuDragging(false);
+    if (st.moved) {
+      setMenuDock((prev) => {
+        saveMenuDock(prev);
+        return prev;
+      });
+    }
+  }, []);
   const seekBarRef = useRef(null);
   const isSeekingRef = useRef(false);
   // Draggable positions (persisted in localStorage) for player + clock
@@ -1064,16 +1174,25 @@ export default function MosswoodScene({
         }}
       />
 
-      {/* Top-Right Hamburger Slide-Out Menu (slides in from right edge on hover, opens on click) */}
+      {/* Dockable Hamburger Slide-Out Menu (left or right edge, drag vertically & slightly horizontally) */}
       <div
         data-mosswood-ui="true"
         onMouseEnter={handleMenuMouseEnter}
         onMouseLeave={handleMenuMouseLeave}
         style={{
           position: 'fixed',
-          top: 12,
-          right: 0,
-          padding: '10px 20px 14px 36px',
+          top: menuDock.top,
+          ...(menuDock.side === 'left'
+            ? {
+                left: 0,
+                padding: `10px 36px 14px ${menuDock.offset}px`,
+                flexDirection: 'row-reverse',
+              }
+            : {
+                right: 0,
+                padding: `10px ${menuDock.offset}px 14px 36px`,
+                flexDirection: 'row',
+              }),
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -1090,7 +1209,11 @@ export default function MosswoodScene({
             overflow: 'hidden',
             maxWidth: menuOpen ? 320 : 0,
             opacity: menuOpen ? 1 : 0,
-            transform: menuOpen ? 'translateX(0)' : 'translateX(18px)',
+            transform: menuOpen
+              ? 'translateX(0)'
+              : menuDock.side === 'left'
+              ? 'translateX(-18px)'
+              : 'translateX(18px)',
             transition: menuOpen
               ? 'max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
               : 'max-width 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease-in, transform 0.24s ease-in',
@@ -1140,11 +1263,19 @@ export default function MosswoodScene({
           </button>
         </div>
 
-        {/* Circular Hamburger Toggle Button (slides in from right edge on hover) */}
+        {/* Circular Hamburger Toggle Button (slides in from docked edge on hover; drag to reposition or switch sides) */}
         <button
           type="button"
+          onPointerDown={handleMenuBtnPointerDown}
+          onPointerMove={handleMenuBtnPointerMove}
+          onPointerUp={handleMenuBtnPointerUp}
+          onPointerCancel={handleMenuBtnPointerUp}
           onClick={(e) => {
             e.stopPropagation();
+            if (menuDidDragRef.current) {
+              menuDidDragRef.current = false;
+              return;
+            }
             if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
             setMenuOpen((prev) => !prev);
           }}
@@ -1157,10 +1288,18 @@ export default function MosswoodScene({
             padding: 0,
             justifyContent: 'center',
             flexShrink: 0,
-            opacity: menuHovered || menuOpen ? 1 : 0,
-            transform: menuHovered || menuOpen ? 'translateX(0)' : 'translateX(60px)',
-            transition:
-              'opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
+            touchAction: 'none',
+            cursor: menuDragging ? 'grabbing' : 'pointer',
+            opacity: menuHovered || menuOpen || menuDragging ? 1 : 0,
+            transform:
+              menuHovered || menuOpen || menuDragging
+                ? 'translateX(0)'
+                : menuDock.side === 'left'
+                ? 'translateX(-60px)'
+                : 'translateX(60px)',
+            transition: menuDragging
+              ? 'none'
+              : 'opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
             background: menuOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
             border: menuOpen
               ? '1px solid rgba(163, 230, 53, 0.65)'
