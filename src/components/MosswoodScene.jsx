@@ -1386,7 +1386,6 @@ export default function MosswoodScene({
           }
           setIs24Hour((v) => !v);
         }}
-        title="Drag to move • Click to toggle 12h/24h format"
         style={{
           position: 'fixed',
           ...(widgetPos.clock
