@@ -270,24 +270,100 @@ export default function MosswoodScene({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Interactive frog + tongue state
+  // Interactive frog + tongue + eye-tracking state
   const [frogVisible, setFrogVisible] = useState(false);
   const [frogPinned, setFrogPinned] = useState(true);
   const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, progress, phase: 'out' | 'in' }
+  const [eyesStill, setEyesStill] = useState(false);
+  const [isBlinking, setIsBlinking] = useState(false);
+  const [eyeOffset, setEyeOffset] = useState({ lx: 0, ly: 0, rx: 0, ry: 0 });
+  const leftEyeRef = useRef(null);
+  const rightEyeRef = useRef(null);
   const mouthRef = useRef(null);
   const retractTimerRef = useRef(null);
   const hideTimerRef = useRef(null);
+  const blinkTimerRef = useRef(null);
   const rafRef = useRef(null);
   const lastFrogTapRef = useRef(0);
+  const lastEyeRightClickRef = useRef(0);
+  const eyeRightClickSingleTimerRef = useRef(null);
   const shotIdRef = useRef(0);
 
   useEffect(() => {
     return () => {
       if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
+      if (eyeRightClickSingleTimerRef.current) clearTimeout(eyeRightClickSingleTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
+
+  // Track mouse position across the screen for smooth, natural frog eye movement
+  useEffect(() => {
+    if (eyesStill || (!frogVisible && !frogPinned)) {
+      setEyeOffset({ lx: 0, ly: 0, rx: 0, ry: 0 });
+      return;
+    }
+    const handleMouseMove = (e) => {
+      const calcOffset = (el) => {
+        if (!el) return { x: 0, y: 0 };
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        // Max pupil shift inside the amber iris (% of eye element width/height)
+        const maxPct = 17;
+        const strength = Math.min(1, dist / 180);
+        return {
+          x: (dx / dist) * maxPct * strength,
+          y: (dy / dist) * maxPct * strength,
+        };
+      };
+      const l = calcOffset(leftEyeRef.current);
+      const r = calcOffset(rightEyeRef.current);
+      setEyeOffset({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
+    };
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [eyesStill, frogVisible, frogPinned]);
+
+  const triggerEyeBlink = useCallback(() => {
+    if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
+    setIsBlinking(true);
+    blinkTimerRef.current = setTimeout(() => {
+      setIsBlinking(false);
+    }, 240);
+  }, []);
+
+  const handleEyeContextMenu = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const nowMs = Date.now();
+    if (nowMs - lastEyeRightClickRef.current < 380) {
+      // Double right-click on eyes -> toggle still/tracking mode
+      if (eyeRightClickSingleTimerRef.current) {
+        clearTimeout(eyeRightClickSingleTimerRef.current);
+        eyeRightClickSingleTimerRef.current = null;
+      }
+      lastEyeRightClickRef.current = 0;
+      setEyesStill((prev) => {
+        const next = !prev;
+        if (next) setEyeOffset({ lx: 0, ly: 0, rx: 0, ry: 0 });
+        return next;
+      });
+      triggerEyeBlink();
+      return;
+    }
+    lastEyeRightClickRef.current = nowMs;
+    if (eyeRightClickSingleTimerRef.current) clearTimeout(eyeRightClickSingleTimerRef.current);
+    eyeRightClickSingleTimerRef.current = setTimeout(() => {
+      triggerEyeBlink();
+      eyeRightClickSingleTimerRef.current = null;
+    }, 200);
+  }, [triggerEyeBlink]);
 
   const toggleFrogPinned = useCallback(() => {
     if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
@@ -586,6 +662,137 @@ export default function MosswoodScene({
             zIndex: 5,
           }}
         />
+
+        {/* Interactive Tracking Frog Eyes (follow mouse • right-click blinks • double right-click toggles still) */}
+        {(frogVisible || frogPinned) && [
+          {
+            key: 'left',
+            ref: leftEyeRef,
+            left: '44.204%',
+            top: '52.767%',
+            width: '3.611%',
+            height: '6.42%',
+            tx: eyeOffset.lx,
+            ty: eyeOffset.ly,
+          },
+          {
+            key: 'right',
+            ref: rightEyeRef,
+            left: '52.834%',
+            top: '52.896%',
+            width: '3.682%',
+            height: '6.545%',
+            tx: eyeOffset.rx,
+            ty: eyeOffset.ry,
+          },
+        ].map((eye) => (
+          <div
+            key={eye.key}
+            ref={eye.ref}
+            data-mosswood-ui="true"
+            onContextMenu={handleEyeContextMenu}
+            style={{
+              position: 'absolute',
+              left: eye.left,
+              top: eye.top,
+              width: eye.width,
+              height: eye.height,
+              transform: 'translate(-50%, -50%)',
+              borderRadius: '50%',
+              overflow: 'hidden',
+              pointerEvents: 'auto',
+              cursor: 'pointer',
+              zIndex: 7,
+              background:
+                'radial-gradient(circle at 42% 38%, #f3c88b 0%, #e3ad6a 68%, #b97d36 100%)',
+              boxShadow: 'inset 0 0 0 1.5px rgba(42, 76, 17, 0.55)',
+            }}
+          >
+            {/* Moving glossy black pupil */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: '74%',
+                height: '74%',
+                borderRadius: '50%',
+                background: 'radial-gradient(circle at 38% 35%, #1c1917 0%, #050505 70%, #000000 100%)',
+                transform: `translate(calc(-50% + ${eye.tx}%), calc(-50% + ${eye.ty}%))`,
+                transition: eyesStill
+                  ? 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'transform 0.085s ease-out',
+                willChange: 'transform',
+              }}
+            >
+              {/* Crisp main specular glint */}
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '14%',
+                  left: '16%',
+                  width: '28%',
+                  height: '28%',
+                  borderRadius: '50%',
+                  background: '#ffffff',
+                  boxShadow: '0 0 4px rgba(255,255,255,0.85)',
+                }}
+              />
+              {/* Tiny secondary sparkle */}
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '20%',
+                  right: '19%',
+                  width: '10%',
+                  height: '10%',
+                  borderRadius: '50%',
+                  background: 'rgba(255,255,255,0.55)',
+                }}
+              />
+            </div>
+
+            {/* Smooth upper frog eyelid (blink animation) */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: '-6%',
+                right: '-6%',
+                height: '62%',
+                background: 'linear-gradient(180deg, #b8e858 0%, #7bb024 72%, #4c7c16 100%)',
+                borderBottom: '2px solid rgba(35, 64, 12, 0.72)',
+                borderRadius: '0 0 46% 46%',
+                transform: isBlinking ? 'translateY(0%)' : 'translateY(-108%)',
+                transition: isBlinking
+                  ? 'transform 0.095s cubic-bezier(0.4, 0, 0.8, 0.6)'
+                  : 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)',
+                pointerEvents: 'none',
+                willChange: 'transform',
+              }}
+            />
+
+            {/* Subtle lower eyelid rising to meet upper lid on blink */}
+            <div
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                left: '-6%',
+                right: '-6%',
+                height: '44%',
+                background: 'linear-gradient(0deg, #74a920 0%, #5a8c18 100%)',
+                borderTop: '1.5px solid rgba(35, 64, 12, 0.55)',
+                borderRadius: '46% 46% 0 0',
+                transform: isBlinking ? 'translateY(0%)' : 'translateY(108%)',
+                transition: isBlinking
+                  ? 'transform 0.095s cubic-bezier(0.4, 0, 0.8, 0.6)'
+                  : 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)',
+                pointerEvents: 'none',
+                willChange: 'transform',
+              }}
+            />
+          </div>
+        ))}
 
         {/* Exact mouth anchor + animated open mouth while tongue shoots out */}
         <span
