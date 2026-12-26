@@ -275,6 +275,7 @@ export default function MosswoodScene({
   const [frogPinned, setFrogPinned] = useState(true);
   const [tongue, setTongue] = useState(null); // { id, x1, y1, x2, y2, cx, cy, progress, phase: 'out' | 'in' }
   const [eyesStill, setEyesStill] = useState(false);
+  const [autoBlink, setAutoBlink] = useState(false);
   const [isBlinking, setIsBlinking] = useState(false);
   const [eyeOffset, setEyeOffset] = useState({ lx: 0, ly: 0, rx: 0, ry: 0 });
   const leftEyeRef = useRef(null);
@@ -283,6 +284,8 @@ export default function MosswoodScene({
   const retractTimerRef = useRef(null);
   const hideTimerRef = useRef(null);
   const blinkTimerRef = useRef(null);
+  const autoBlinkLoopRef = useRef(null);
+  const doubleBlinkTimerRef = useRef(null);
   const rafRef = useRef(null);
   const lastFrogTapRef = useRef(0);
   const lastEyeRightClickRef = useRef(0);
@@ -294,6 +297,8 @@ export default function MosswoodScene({
       if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
+      if (autoBlinkLoopRef.current) clearTimeout(autoBlinkLoopRef.current);
+      if (doubleBlinkTimerRef.current) clearTimeout(doubleBlinkTimerRef.current);
       if (eyeRightClickSingleTimerRef.current) clearTimeout(eyeRightClickSingleTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
@@ -335,8 +340,44 @@ export default function MosswoodScene({
     setIsBlinking(true);
     blinkTimerRef.current = setTimeout(() => {
       setIsBlinking(false);
-    }, 240);
+    }, 220);
   }, []);
+
+  // Natural continuous blinking loop (randomized intervals + occasional double-blink)
+  useEffect(() => {
+    if (!autoBlink || eyesStill || (!frogVisible && !frogPinned)) {
+      if (autoBlinkLoopRef.current) clearTimeout(autoBlinkLoopRef.current);
+      if (doubleBlinkTimerRef.current) clearTimeout(doubleBlinkTimerRef.current);
+      return;
+    }
+
+    let cancelled = false;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const delay = 2200 + Math.random() * 2800; // natural 2.2s - 5.0s gap
+      autoBlinkLoopRef.current = setTimeout(() => {
+        if (cancelled) return;
+        triggerEyeBlink();
+        // ~22% chance of a cute natural double-blink
+        if (Math.random() < 0.22) {
+          doubleBlinkTimerRef.current = setTimeout(() => {
+            if (!cancelled) triggerEyeBlink();
+          }, 360);
+        }
+        scheduleNext();
+      }, delay);
+    };
+
+    // Immediate blink when enabled, then loop naturally
+    triggerEyeBlink();
+    scheduleNext();
+
+    return () => {
+      cancelled = true;
+      if (autoBlinkLoopRef.current) clearTimeout(autoBlinkLoopRef.current);
+      if (doubleBlinkTimerRef.current) clearTimeout(doubleBlinkTimerRef.current);
+    };
+  }, [autoBlink, eyesStill, frogVisible, frogPinned, triggerEyeBlink]);
 
   const handleEyeContextMenu = useCallback((e) => {
     e.preventDefault();
@@ -351,7 +392,10 @@ export default function MosswoodScene({
       lastEyeRightClickRef.current = 0;
       setEyesStill((prev) => {
         const next = !prev;
-        if (next) setEyeOffset({ lx: 0, ly: 0, rx: 0, ry: 0 });
+        if (next) {
+          setEyeOffset({ lx: 0, ly: 0, rx: 0, ry: 0 });
+          setAutoBlink(false);
+        }
         return next;
       });
       triggerEyeBlink();
@@ -360,7 +404,8 @@ export default function MosswoodScene({
     lastEyeRightClickRef.current = nowMs;
     if (eyeRightClickSingleTimerRef.current) clearTimeout(eyeRightClickSingleTimerRef.current);
     eyeRightClickSingleTimerRef.current = setTimeout(() => {
-      triggerEyeBlink();
+      // Single right-click toggles continuous natural blinking on/off
+      setAutoBlink((prev) => !prev);
       eyeRightClickSingleTimerRef.current = null;
     }, 200);
   }, [triggerEyeBlink]);
