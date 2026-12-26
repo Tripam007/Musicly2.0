@@ -2248,10 +2248,10 @@ body, html, #root {
   left: 0;
   width: 100vw;
   height: 100vh;
-  /* Blurred transparent veil without black overlay across ALL scenes */
-  background: rgba(255, 255, 255, 0.02) !important;
-  backdrop-filter: blur(18px) saturate(130%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(130%) !important;
+  /* Dark blurred veil so modal text stays sharp & readable over bright scenes */
+  background: rgba(4, 10, 8, 0.42) !important;
+  backdrop-filter: blur(20px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(125%) !important;
   z-index: 3500 !important;
   display: flex;
   align-items: center;
@@ -2283,6 +2283,7 @@ body, html, #root {
 .app-viewport.app-modal-open .afterglow-scene-root,
 .app-viewport.app-modal-open .afterglow-film-viewport,
 .app-viewport.app-modal-open .choose-your-vibe-root,
+.app-viewport.app-modal-open .mosswood-scene-root,
 .app-viewport.drawer-modal-open .ref-studio-stage,
 .app-viewport.drawer-modal-open .ref-chassis-card,
 .app-viewport.drawer-modal-open .ref-center-stage,
@@ -2303,6 +2304,7 @@ body, html, #root {
 .app-viewport.drawer-modal-open .minimal-studio-root,
 .app-viewport.drawer-modal-open .afterglow-scene-root,
 .app-viewport.drawer-modal-open .afterglow-film-viewport,
+.app-viewport.drawer-modal-open .mosswood-scene-root,
 .app-viewport.drawer-modal-open .choose-your-vibe-root,
 body.voice-settings-active .app-viewport .ref-studio-stage,
 body.voice-settings-active .app-viewport .ref-chassis-card,
@@ -25396,12 +25398,22 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
 }
 
 /* 3. Keyboard Shortcuts Modal */
+.musicly-shortcuts-overlay {
+  background: rgba(3, 10, 7, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+
 .musicly-shortcuts-modal {
   width: 680px;
   max-width: 94vw;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
+  background: rgba(7, 16, 12, 0.78) !important;
+  backdrop-filter: blur(32px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
 }
 
 .musicly-shortcuts-header-icon {
