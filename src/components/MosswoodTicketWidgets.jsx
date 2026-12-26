@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Cloud,
   Sun,
@@ -15,6 +15,46 @@ import {
 } from 'lucide-react';
 
 const TODOS_KEY = 'musicly_mosswood_todos_v1';
+const TICKET_POS_KEY = 'musicly_mosswood_ticket_pos_v1';
+
+function clampTicketPos(pos, width = 204, height = 152) {
+  if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
+  if (typeof window === 'undefined') return pos;
+  const pad = 8;
+  const maxLeft = Math.max(pad, window.innerWidth - width - pad);
+  const maxTop = Math.max(pad, window.innerHeight - height - pad);
+  return {
+    left: Math.min(maxLeft, Math.max(pad, pos.left)),
+    top: Math.min(maxTop, Math.max(pad, pos.top)),
+  };
+}
+
+function loadTicketPositions() {
+  try {
+    const raw = localStorage.getItem(TICKET_POS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out = {};
+    const w = clampTicketPos(parsed.weather, 204, 152);
+    const c = clampTicketPos(parsed.calc, 196, 152);
+    const n = clampTicketPos(parsed.notes, 222, 152);
+    if (w) out.weather = w;
+    if (c) out.calc = c;
+    if (n) out.notes = n;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveTicketPositions(next) {
+  try {
+    localStorage.setItem(TICKET_POS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function loadTodos() {
   try {
@@ -131,7 +171,160 @@ const baseCardStyle = {
   overflow: 'hidden',
 };
 
-export default function MosswoodTicketWidgets() {
+export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs = [] }) {
+  /* ---------------- Draggable Positions + Symmetry Guides ---------------- */
+  const [ticketPos, setTicketPos] = useState(() => loadTicketPositions());
+  const [draggingId, setDraggingId] = useState(null);
+  const dragRef = useRef(null);
+  const weatherRef = useRef(null);
+  const calcRef = useRef(null);
+  const notesRef = useRef(null);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setTicketPos((prev) => {
+        const next = {};
+        if (prev.weather) next.weather = clampTicketPos(prev.weather, 204, 152);
+        if (prev.calc) next.calc = clampTicketPos(prev.calc, 196, 152);
+        if (prev.notes) next.notes = clampTicketPos(prev.notes, 222, 152);
+        return next;
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const startCardDrag = useCallback((id, e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button, input, textarea, a')) return;
+    e.stopPropagation();
+
+    const target = e.currentTarget;
+    const rect = target.getBoundingClientRect();
+
+    // Collect snap target rects: other ticket cards + player/clock from parent
+    const cardRefs = { weather: weatherRef, calc: calcRef, notes: notesRef };
+    const otherRects = [];
+    for (const [k, r] of Object.entries(cardRefs)) {
+      if (k !== id && r.current) otherRects.push(r.current.getBoundingClientRect());
+    }
+    for (const r of otherWidgetRefs) {
+      if (r?.current) otherRects.push(r.current.getBoundingClientRect());
+    }
+
+    dragRef.current = {
+      id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+      width: rect.width,
+      height: rect.height,
+      otherRects,
+      moved: false,
+    };
+    setDraggingId(id);
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+  }, [otherWidgetRefs]);
+
+  const moveCardDrag = useCallback((e) => {
+    const st = dragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 4) {
+      st.moved = true;
+    }
+    if (!st.moved) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 8;
+    const maxLeft = Math.max(pad, vw - st.width - pad);
+    const maxTop = Math.max(pad, vh - st.height - pad);
+    let left = Math.min(maxLeft, Math.max(pad, st.originLeft + dx));
+    let top = Math.min(maxTop, Math.max(pad, st.originTop + dy));
+
+    const SNAP = 8;
+    const myCx = left + st.width / 2;
+    const myCy = top + st.height / 2;
+
+    const xCandidates = [{ target: vw / 2, actual: myCx, offset: -st.width / 2 }];
+    const yCandidates = [{ target: vh / 2, actual: myCy, offset: -st.height / 2 }];
+
+    for (const o of st.otherRects) {
+      const oCx = o.left + o.width / 2;
+      const oCy = o.top + o.height / 2;
+      xCandidates.push(
+        { target: vw - oCx, actual: myCx, offset: -st.width / 2 },
+        { target: oCx, actual: myCx, offset: -st.width / 2 },
+        { target: o.left, actual: left, offset: 0 },
+        { target: o.right, actual: left + st.width, offset: -st.width }
+      );
+      yCandidates.push(
+        { target: vh - oCy, actual: myCy, offset: -st.height / 2 },
+        { target: oCy, actual: myCy, offset: -st.height / 2 },
+        { target: o.top, actual: top, offset: 0 },
+        { target: o.bottom, actual: top + st.height, offset: -st.height }
+      );
+    }
+
+    let snappedX = null;
+    let bestX = SNAP + 1;
+    for (const c of xCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestX) {
+        bestX = diff;
+        snappedX = c;
+      }
+    }
+    if (snappedX) left = Math.min(maxLeft, Math.max(pad, snappedX.target + snappedX.offset));
+
+    let snappedY = null;
+    let bestY = SNAP + 1;
+    for (const c of yCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestY) {
+        bestY = diff;
+        snappedY = c;
+      }
+    }
+    if (snappedY) top = Math.min(maxTop, Math.max(pad, snappedY.target + snappedY.offset));
+
+    onGuidesChange?.({
+      vX: snappedX ? snappedX.target : null,
+      hY: snappedY ? snappedY.target : null,
+      cx: left + st.width / 2,
+      cy: top + st.height / 2,
+    });
+
+    setTicketPos((prev) => ({
+      ...prev,
+      [st.id]: { left, top },
+    }));
+  }, [onGuidesChange]);
+
+  const endCardDrag = useCallback((e) => {
+    const st = dragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    dragRef.current = null;
+    setDraggingId(null);
+    onGuidesChange?.(null);
+    if (st.moved) {
+      setTicketPos((prev) => {
+        saveTicketPositions(prev);
+        return prev;
+      });
+    }
+  }, [onGuidesChange]);
+
   /* ---------------- Live Weather ---------------- */
   const [weather, setWeather] = useState({
     loading: true,
@@ -248,38 +441,12 @@ export default function MosswoodTicketWidgets() {
   const { label: wxLabel, Icon: WxIcon } = describeWeatherCode(weather.code);
 
   return (
-    <div
-      data-mosswood-ui="true"
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      className="mosswood-ticket-strip"
-      style={{
-        position: 'fixed',
-        bottom: 24,
-        left: 24,
-        display: 'flex',
-        alignItems: 'stretch',
-        gap: 12,
-        maxWidth: 'calc(100vw - 180px)',
-        overflowX: 'auto',
-        overflowY: 'visible',
-        paddingBottom: 2,
-        zIndex: 11,
-        scrollbarWidth: 'none',
-      }}
-    >
+    <>
       <style>{`
-        .mosswood-ticket-strip::-webkit-scrollbar { display: none; }
         .mw-todo-scroll::-webkit-scrollbar { width: 3px; }
         .mw-todo-scroll::-webkit-scrollbar-thumb {
           background: rgba(216, 180, 254, 0.35);
           border-radius: 999px;
-        }
-        .mw-ticket-card {
-          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
-        }
-        .mw-ticket-card:hover {
-          transform: translateY(-2px);
         }
         .mw-calc-btn:hover {
           background: rgba(254, 240, 138, 0.22) !important;
@@ -291,9 +458,22 @@ export default function MosswoodTicketWidgets() {
 
       {/* Card 1: Current Weather (Translucent Emerald-Teal Ticket) */}
       <div
-        className="mw-ticket-card"
+        ref={weatherRef}
+        data-mosswood-ui="true"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => startCardDrag('weather', e)}
+        onPointerMove={moveCardDrag}
+        onPointerUp={endCardDrag}
+        onPointerCancel={endCardDrag}
         style={{
           ...baseCardStyle,
+          position: 'fixed',
+          ...(ticketPos.weather
+            ? { left: ticketPos.weather.left, top: ticketPos.weather.top }
+            : { bottom: 24, left: 24 }),
+          zIndex: draggingId === 'weather' ? 20 : 11,
+          cursor: draggingId === 'weather' ? 'grabbing' : 'default',
+          touchAction: 'none',
           background:
             'linear-gradient(145deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.38) 100%)',
           border: '1px solid rgba(110, 231, 183, 0.34)',
@@ -385,9 +565,22 @@ export default function MosswoodTicketWidgets() {
 
       {/* Card 2: Mini Calculator (Translucent Warm Amber Ticket) */}
       <div
-        className="mw-ticket-card"
+        ref={calcRef}
+        data-mosswood-ui="true"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => startCardDrag('calc', e)}
+        onPointerMove={moveCardDrag}
+        onPointerUp={endCardDrag}
+        onPointerCancel={endCardDrag}
         style={{
           ...baseCardStyle,
+          position: 'fixed',
+          ...(ticketPos.calc
+            ? { left: ticketPos.calc.left, top: ticketPos.calc.top }
+            : { bottom: 24, left: 240 }),
+          zIndex: draggingId === 'calc' ? 20 : 11,
+          cursor: draggingId === 'calc' ? 'grabbing' : 'default',
+          touchAction: 'none',
           width: 196,
           background:
             'linear-gradient(145deg, rgba(251, 191, 36, 0.22) 0%, rgba(120, 53, 15, 0.34) 100%)',
@@ -483,9 +676,22 @@ export default function MosswoodTicketWidgets() {
 
       {/* Card 3: Notes / To-Do List (Translucent Lavender-Violet Ticket) */}
       <div
-        className="mw-ticket-card"
+        ref={notesRef}
+        data-mosswood-ui="true"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => startCardDrag('notes', e)}
+        onPointerMove={moveCardDrag}
+        onPointerUp={endCardDrag}
+        onPointerCancel={endCardDrag}
         style={{
           ...baseCardStyle,
+          position: 'fixed',
+          ...(ticketPos.notes
+            ? { left: ticketPos.notes.left, top: ticketPos.notes.top }
+            : { bottom: 24, left: 448 }),
+          zIndex: draggingId === 'notes' ? 20 : 11,
+          cursor: draggingId === 'notes' ? 'grabbing' : 'default',
+          touchAction: 'none',
           width: 222,
           background:
             'linear-gradient(145deg, rgba(192, 132, 252, 0.24) 0%, rgba(59, 7, 100, 0.36) 100%)',
@@ -663,7 +869,7 @@ export default function MosswoodTicketWidgets() {
           </button>
         </form>
       </div>
-    </div>
+    </>
   );
 }
 

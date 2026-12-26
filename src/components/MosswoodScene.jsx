@@ -1363,8 +1363,8 @@ export default function MosswoodScene({
         </button>
       </div>
 
-      {/* Live X / Y symmetry smart guides shown while dragging player, clock, or menu */}
-      {(draggingKey || menuDragging) && guides && (
+      {/* Live X / Y symmetry smart guides shown while dragging any widget or ticket card */}
+      {guides && (
         <div
           aria-hidden="true"
           style={{
@@ -1699,7 +1699,10 @@ export default function MosswoodScene({
       </button>
 
       {/* Transparent Perforated Ticket Cards: Weather, Calculator & Notes/To-Do */}
-      <MosswoodTicketWidgets />
+      <MosswoodTicketWidgets
+        onGuidesChange={setGuides}
+        otherWidgetRefs={[playerRef, clockRef]}
+      />
 
       {/* Bottom-Right Compact Date Pill */}
       <div
