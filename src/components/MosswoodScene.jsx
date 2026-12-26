@@ -237,7 +237,7 @@ export default function MosswoodScene({
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const maxTop = Math.max(8, vh - 62);
-    const top = Math.min(maxTop, Math.max(8, st.originTop + dy));
+    let top = Math.min(maxTop, Math.max(8, st.originTop + dy));
 
     // Allow flipping sides by dragging across the horizontal midpoint
     const side = e.clientX < vw / 2 ? 'left' : 'right';
@@ -245,6 +245,57 @@ export default function MosswoodScene({
     const rawFromEdge = side === 'left' ? e.clientX - 28 : vw - e.clientX - 28;
     const offset = Math.min(110, Math.max(8, rawFromEdge));
 
+    // Live X/Y symmetry smart guides & magnetic Y snapping against viewport & other widgets
+    const SNAP = 8;
+    const btnHalf = 19; // 38px circular button
+    const btnPadTop = 10;
+    const myCy = top + btnPadTop + btnHalf;
+    const myCx = side === 'left' ? offset + btnHalf : vw - offset - btnHalf;
+
+    const yCandidates = [{ target: vh / 2, actual: myCy }];
+    const xCandidates = [];
+    for (const refEl of [playerRef.current, clockRef.current]) {
+      if (!refEl) continue;
+      const r = refEl.getBoundingClientRect();
+      yCandidates.push(
+        { target: r.top + r.height / 2, actual: myCy },
+        { target: r.top, actual: top + btnPadTop },
+        { target: r.bottom, actual: top + btnPadTop + btnHalf * 2 }
+      );
+      xCandidates.push(
+        { target: vw - (r.left + r.width / 2), actual: myCx },
+        { target: r.left + r.width / 2, actual: myCx }
+      );
+    }
+
+    let hY = null;
+    let bestY = SNAP + 1;
+    for (const c of yCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestY) {
+        bestY = diff;
+        hY = c.target;
+        const delta = c.target - c.actual;
+        top = Math.min(maxTop, Math.max(8, top + delta));
+      }
+    }
+
+    let vX = null;
+    let bestX = SNAP + 1;
+    for (const c of xCandidates) {
+      const diff = Math.abs(c.actual - c.target);
+      if (diff <= SNAP && diff < bestX) {
+        bestX = diff;
+        vX = c.target;
+      }
+    }
+
+    setGuides({
+      vX,
+      hY,
+      cx: myCx,
+      cy: top + btnPadTop + btnHalf,
+    });
     setMenuDock({ side, top, offset });
   }, []);
 
@@ -254,6 +305,7 @@ export default function MosswoodScene({
     e.stopPropagation();
     menuDragRef.current = null;
     setMenuDragging(false);
+    setGuides(null);
     if (st.moved) {
       setMenuDock((prev) => {
         saveMenuDock(prev);
@@ -1310,8 +1362,8 @@ export default function MosswoodScene({
         </button>
       </div>
 
-      {/* Live X / Y symmetry smart guides shown while dragging either widget */}
-      {draggingKey && guides && (
+      {/* Live X / Y symmetry smart guides shown while dragging player, clock, or menu */}
+      {(draggingKey || menuDragging) && guides && (
         <div
           aria-hidden="true"
           style={{
