@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 
 const BARS = 22;
@@ -120,6 +120,7 @@ export default function MosswoodScene({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrubPct, setScrubPct] = useState(null);
   const seekBarRef = useRef(null);
   const isSeekingRef = useRef(false);
@@ -1034,44 +1035,99 @@ export default function MosswoodScene({
         }}
       />
 
-      {/* Top-Right Scene Actions */}
+      {/* Top-Right Hamburger Slide-Out Menu */}
       <div
+        data-mosswood-ui="true"
         style={{
-          position: 'absolute',
+          position: 'fixed',
           top: 22,
           right: 24,
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          zIndex: 10,
+          zIndex: 14,
         }}
       >
+        {/* Sliding action pills */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            overflow: 'hidden',
+            maxWidth: menuOpen ? 320 : 0,
+            opacity: menuOpen ? 1 : 0,
+            transform: menuOpen ? 'translateX(0)' : 'translateX(18px)',
+            transition: menuOpen
+              ? 'max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'max-width 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease-in, transform 0.24s ease-in',
+            pointerEvents: menuOpen ? 'auto' : 'none',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen(false);
+              onOpenSceneModal?.();
+            }}
+            style={pillBtnStyle}
+          >
+            <ImageIcon size={14} />
+            <span>Scene</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen(false);
+              onOpenPlaylistDrawer?.();
+            }}
+            style={pillBtnStyle}
+          >
+            <Music size={14} />
+            <span>Library</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen(false);
+              onClose?.();
+            }}
+            style={pillBtnStyle}
+            aria-label="Exit Mosswood Scene"
+          >
+            <LogOut size={13} />
+            <span>Exit</span>
+          </button>
+        </div>
+
+        {/* Circular Hamburger Toggle Button */}
         <button
           type="button"
-          onClick={onOpenSceneModal}
-          style={pillBtnStyle}
-          title="Switch Scene"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen((v) => !v);
+          }}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          style={{
+            ...pillBtnStyle,
+            width: 38,
+            height: 38,
+            padding: 0,
+            justifyContent: 'center',
+            flexShrink: 0,
+            transition: 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
+            background: menuOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
+            border: menuOpen
+              ? '1px solid rgba(163, 230, 53, 0.65)'
+              : '1px solid rgba(134, 239, 172, 0.25)',
+          }}
         >
-          <ImageIcon size={14} />
-          <span>Scene</span>
-        </button>
-        <button
-          type="button"
-          onClick={onOpenPlaylistDrawer}
-          style={pillBtnStyle}
-          title="Open Library"
-        >
-          <Music size={14} />
-          <span>Library</span>
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{ ...pillBtnStyle, padding: '8px 10px' }}
-          title="Return to Studio"
-          aria-label="Exit Mosswood Scene"
-        >
-          <X size={15} />
+          {menuOpen ? <X size={17} /> : <Menu size={17} />}
         </button>
       </div>
 
