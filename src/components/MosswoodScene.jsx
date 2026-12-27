@@ -1900,37 +1900,50 @@ export default function MosswoodScene({
           ))}
         </div>
 
-        {/* Translucent Forest Player Card */}
+        {/* Translucent Forest Player Card (smooth morph between playlist title & full song controls on hover) */}
         {(() => {
           const cleanPlaylistName = typeof activePlaylistName === 'string' ? activePlaylistName.trim() : '';
-          const showPlaylistView =
+          const canShowPlaylist =
             ticketPrefs.playerDisplayMode !== 'song_always' &&
-            Boolean(cleanPlaylistName) &&
-            !playerHovered;
+            Boolean(cleanPlaylistName);
+          const showPlaylistView = canShowPlaylist && !playerHovered;
           return (
         <div
           onMouseEnter={() => setPlayerHovered(true)}
           onMouseLeave={() => setPlayerHovered(false)}
           style={{
+            position: 'relative',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: showPlaylistView ? 'center' : 'flex-start',
-            gap: showPlaylistView ? 0 : 10,
-            padding: showPlaylistView ? '14px 16px' : '10px 12px',
+            height: showPlaylistView ? 48 : 70,
+            padding: '0 12px',
             borderRadius: 16,
-            background: 'rgba(8, 28, 14, 0.72)',
+            overflow: 'hidden',
+            background: showPlaylistView ? 'rgba(8, 28, 14, 0.72)' : 'rgba(8, 28, 14, 0.8)',
             backdropFilter: 'blur(18px) saturate(140%)',
             WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-            border: '1px solid rgba(134, 239, 172, 0.24)',
-            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
-            transition: 'padding 0.2s ease, border-color 0.2s ease',
+            border: showPlaylistView
+              ? '1px solid rgba(134, 239, 172, 0.24)'
+              : '1px solid rgba(163, 230, 53, 0.4)',
+            boxShadow: showPlaylistView
+              ? '0 14px 36px rgba(0, 0, 0, 0.45)'
+              : '0 16px 40px rgba(0, 0, 0, 0.52), 0 0 18px rgba(132, 204, 22, 0.14)',
+            transition:
+              'height 0.36s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.32s ease',
+            willChange: 'height',
           }}
         >
-          {showPlaylistView ? (
+          {/* Minimal centered playlist name layer */}
+          {canShowPlaylist && (
             <div
+              aria-hidden={!showPlaylistView}
               style={{
-                width: '100%',
-                textAlign: 'center',
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0 18px',
                 fontSize: 15,
                 fontWeight: 700,
                 letterSpacing: '0.02em',
@@ -1938,140 +1951,179 @@ export default function MosswoodScene({
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                opacity: showPlaylistView ? 1 : 0,
+                transform: showPlaylistView
+                  ? 'translateY(0px) scale(1)'
+                  : 'translateY(-10px) scale(0.95)',
+                filter: showPlaylistView ? 'blur(0px)' : 'blur(4px)',
+                transition:
+                  'opacity 0.24s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease',
+                pointerEvents: 'none',
+                willChange: 'opacity, transform, filter',
               }}
             >
-              {cleanPlaylistName}
-            </div>
-          ) : (
-            <>
-              <img
-                src={getSafeTrackCover(currentTrack?.cover)}
-                alt={currentTrack?.title || 'Now Playing'}
-                onLoad={handleTrackCoverLoad}
-                onError={handleTrackCoverError}
+              <span
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  objectFit: 'cover',
-                  flexShrink: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
                 }}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
+              >
+                {cleanPlaylistName}
+              </span>
+            </div>
+          )}
+
+          {/* Full song player layer */}
+          <div
+            aria-hidden={showPlaylistView}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              width: '100%',
+              opacity: showPlaylistView ? 0 : 1,
+              transform: showPlaylistView
+                ? 'translateY(10px) scale(0.96)'
+                : 'translateY(0px) scale(1)',
+              filter: showPlaylistView ? 'blur(4px)' : 'blur(0px)',
+              transition: showPlaylistView
+                ? 'opacity 0.2s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease'
+                : 'opacity 0.28s ease 0.06s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s, filter 0.26s ease 0.05s',
+              pointerEvents: showPlaylistView ? 'none' : 'auto',
+              willChange: 'opacity, transform, filter',
+            }}
+          >
+            <img
+              src={getSafeTrackCover(currentTrack?.cover)}
+              alt={currentTrack?.title || 'Now Playing'}
+              onLoad={handleTrackCoverLoad}
+              onError={handleTrackCoverError}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                objectFit: 'cover',
+                flexShrink: 0,
+              }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#ecfdf5',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {currentTrack?.title || 'Mosswood'}
+              </div>
+              <div
+                style={{
+                  fontSize: 11,
+                  color: 'rgba(187, 247, 208, 0.78)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {currentTrack?.artist || 'Select a track'}
+              </div>
+              <div
+                ref={seekBarRef}
+                role="slider"
+                aria-label="Seek track"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(effectiveDuration)}
+                aria-valuenow={Math.round((pct / 100) * effectiveDuration)}
+                tabIndex={showPlaylistView ? -1 : 0}
+                onPointerDown={handleSeekPointerDown}
+                onPointerMove={handleSeekPointerMove}
+                onPointerUp={handleSeekPointerUp}
+                onPointerCancel={handleSeekPointerUp}
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  marginTop: 2,
+                  padding: '6px 0',
+                  cursor: onSeek ? 'pointer' : 'default',
+                  touchAction: 'none',
+                }}
+              >
                 <div
                   style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: '#ecfdf5',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {currentTrack?.title || 'Mosswood'}
-                </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: 'rgba(187, 247, 208, 0.78)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {currentTrack?.artist || 'Select a track'}
-                </div>
-                <div
-                  ref={seekBarRef}
-                  role="slider"
-                  aria-label="Seek track"
-                  aria-valuemin={0}
-                  aria-valuemax={Math.round(effectiveDuration)}
-                  aria-valuenow={Math.round((pct / 100) * effectiveDuration)}
-                  tabIndex={0}
-                  onPointerDown={handleSeekPointerDown}
-                  onPointerMove={handleSeekPointerMove}
-                  onPointerUp={handleSeekPointerUp}
-                  onPointerCancel={handleSeekPointerUp}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    marginTop: 2,
-                    padding: '6px 0',
-                    cursor: onSeek ? 'pointer' : 'default',
-                    touchAction: 'none',
+                    position: 'relative',
+                    height: 5,
+                    borderRadius: 999,
+                    background: 'rgba(255, 255, 255, 0.18)',
+                    overflow: 'visible',
                   }}
                 >
                   <div
                     style={{
-                      position: 'relative',
-                      height: 5,
+                      height: '100%',
+                      width: `${pct}%`,
                       borderRadius: 999,
-                      background: 'rgba(255, 255, 255, 0.18)',
-                      overflow: 'visible',
+                      background: '#86efac',
+                      transition: scrubPct !== null ? 'none' : 'width 0.18s linear',
                     }}
-                  >
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${pct}%`,
-                        borderRadius: 999,
-                        background: '#86efac',
-                        transition: scrubPct !== null ? 'none' : 'width 0.18s linear',
-                      }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: `${pct}%`,
-                        width: scrubPct !== null ? 11 : 0,
-                        height: scrubPct !== null ? 11 : 0,
-                        borderRadius: '50%',
-                        background: '#d9f99d',
-                        boxShadow: '0 0 8px rgba(163, 230, 53, 0.8)',
-                        transform: 'translate(-50%, -50%)',
-                        transition: 'width 0.12s ease, height 0.12s ease',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  </div>
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: `${pct}%`,
+                      width: scrubPct !== null ? 11 : 0,
+                      height: scrubPct !== null ? 11 : 0,
+                      borderRadius: '50%',
+                      background: '#d9f99d',
+                      boxShadow: '0 0 8px rgba(163, 230, 53, 0.8)',
+                      transform: 'translate(-50%, -50%)',
+                      transition: 'width 0.12s ease, height 0.12s ease',
+                      pointerEvents: 'none',
+                    }}
+                  />
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); onPrevTrack?.(); }}
-                  style={iconBtnStyle}
-                  aria-label="Previous"
-                >
-                  <SkipBack size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); onTogglePlay?.(); }}
-                  style={{
-                    ...iconBtnStyle,
-                    width: 28,
-                    height: 28,
-                    background: '#a3e635',
-                    color: '#052e16',
-                  }}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                >
-                  {isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); onNextTrack?.(); }}
-                  style={iconBtnStyle}
-                  aria-label="Next"
-                >
-                  <SkipForward size={13} />
-                </button>
-              </div>
-            </>
-          )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onPrevTrack?.(); }}
+                style={iconBtnStyle}
+                aria-label="Previous"
+                tabIndex={showPlaylistView ? -1 : 0}
+              >
+                <SkipBack size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onTogglePlay?.(); }}
+                style={{
+                  ...iconBtnStyle,
+                  width: 28,
+                  height: 28,
+                  background: '#a3e635',
+                  color: '#052e16',
+                }}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                tabIndex={showPlaylistView ? -1 : 0}
+              >
+                {isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onNextTrack?.(); }}
+                style={iconBtnStyle}
+                aria-label="Next"
+                tabIndex={showPlaylistView ? -1 : 0}
+              >
+                <SkipForward size={13} />
+              </button>
+            </div>
+          </div>
         </div>
           );
         })()}
