@@ -190,11 +190,48 @@ const TOUR_STEPS_BY_SCENE = {
       title: 'Interactive Vibe Cards',
       description: 'Center carousel — swipe, scroll, or click a card to jump directly into that mood or playlist.'
     }
+  ],
+  mosswood: [
+    {
+      id: 'mosswood-frog',
+      selector: '[data-tour="mosswood-frog"]',
+      title: 'Interactive Canopy Frog',
+      description: 'Click anywhere to shoot its tapered tongue to your cursor, double-click the frog to hide or show it, right-click its eyes for natural blinking, or double right-click to keep them still.'
+    },
+    {
+      id: 'mosswood-player',
+      selector: '[data-tour="mosswood-player"]',
+      title: 'Draggable Music Player',
+      description: 'Drag anywhere with live X/Y symmetry guides, click or drag the progress bar to seek, and enjoy equalizer bars that auto-hide when paused.'
+    },
+    {
+      id: 'mosswood-clock',
+      selector: '[data-tour="mosswood-clock"]',
+      title: 'Customizable Clock',
+      description: 'Click to toggle 12h/24h, drag anywhere to place symmetrically, or right-click to adjust transparency, size, rotation & color (double-click any slider to reset it).'
+    },
+    {
+      id: 'mosswood-tickets',
+      selector: '[data-tour="mosswood-tickets"]',
+      title: 'Weather, Calc & Notes',
+      description: 'All three perforated glass cards are draggable and remembered. Choose Live GPS or Nearby Auto weather, and type 0–9 keys straight into the Calculator.'
+    },
+    {
+      id: 'mosswood-menu',
+      selector: '[data-tour="mosswood-menu"]',
+      title: 'Hidden Edge Menu & Settings',
+      description: 'Hover the edge to slide in the menu button — drag vertically or across to dock left/right. Click to open Scene, Library, Settings & Exit.'
+    }
   ]
 };
 
 function getTourKeyForScene(sceneId) {
-  if (sceneId === 'minimal_studio' || sceneId === 'vinyl' || sceneId === 'vibe_carousel') {
+  if (
+    sceneId === 'minimal_studio' ||
+    sceneId === 'vinyl' ||
+    sceneId === 'vibe_carousel' ||
+    sceneId === 'mosswood'
+  ) {
     return sceneId;
   }
   return 'default';

@@ -563,6 +563,7 @@ export default function MosswoodTicketWidgets({
       <div
         ref={weatherRef}
         data-mosswood-ui="true"
+        data-tour="mosswood-tickets"
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={() => setHoveredId('weather')}
         onMouseLeave={() => setHoveredId((prev) => (prev === 'weather' ? null : prev))}

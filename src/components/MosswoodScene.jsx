@@ -1156,6 +1156,7 @@ export default function MosswoodScene({
 
         {/* Invisible double-tap / double-click hitbox right over the frog's hiding spot */}
         <div
+          data-tour="mosswood-frog"
           onDoubleClick={handleFrogZoneDoubleClick}
           onTouchEnd={handleFrogZoneClick}
           style={{
@@ -1488,6 +1489,7 @@ export default function MosswoodScene({
       {/* Dockable Hamburger Slide-Out Menu (left or right edge, drag vertically & slightly horizontally) */}
       <div
         data-mosswood-ui="true"
+        data-tour="mosswood-menu"
         onMouseEnter={handleMenuMouseEnter}
         onMouseLeave={handleMenuMouseLeave}
         style={{
@@ -1750,6 +1752,7 @@ export default function MosswoodScene({
       <div
         ref={playerRef}
         data-mosswood-ui="true"
+        data-tour="mosswood-player"
         onPointerDown={(e) => startDrag('player', e, true)}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -1953,6 +1956,7 @@ export default function MosswoodScene({
         ref={clockRef}
         type="button"
         data-mosswood-ui="true"
+        data-tour="mosswood-clock"
         onContextMenu={handleClockContextMenu}
         onPointerDown={(e) => startDrag('clock', e, false)}
         onPointerMove={moveDrag}
