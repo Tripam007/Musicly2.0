@@ -347,13 +347,13 @@ export default function MosswoodScene({
     }
     setMenuClosing(true);
     if (onAction) {
-      setTimeout(() => onAction(), 220);
+      setTimeout(() => onAction(), 360);
     }
     menuCloseAnimRef.current = setTimeout(() => {
       setMenuOpen(false);
       setMenuClosing(false);
       menuCloseAnimRef.current = null;
-    }, 620);
+    }, 1020);
   }, []);
 
   useEffect(() => {
@@ -1019,21 +1019,20 @@ export default function MosswoodScene({
         }
         @keyframes mwMenuSpinRollRight {
           0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
-          32% { transform: translateX(0) rotate(130deg) scale(1.12); opacity: 1; }
-          100% { transform: translateX(72px) rotate(420deg) scale(0.5); opacity: 0; }
+          28% { transform: translateX(0) rotate(95deg) scale(1.08); opacity: 1; }
+          55% { transform: translateX(12px) rotate(210deg) scale(0.95); opacity: 0.92; }
+          100% { transform: translateX(74px) rotate(360deg) scale(0.55); opacity: 0; }
         }
         @keyframes mwMenuSpinRollLeft {
           0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
-          32% { transform: translateX(0) rotate(-130deg) scale(1.12); opacity: 1; }
-          100% { transform: translateX(-72px) rotate(-420deg) scale(0.5); opacity: 0; }
+          28% { transform: translateX(0) rotate(-95deg) scale(1.08); opacity: 1; }
+          55% { transform: translateX(-12px) rotate(-210deg) scale(0.95); opacity: 0.92; }
+          100% { transform: translateX(-74px) rotate(-360deg) scale(0.55); opacity: 0; }
         }
-        @keyframes mwPillWrapRight {
+        @keyframes mwPillWrap {
           0% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
-          100% { transform: translateX(120px) scale(0.15) rotate(18deg); opacity: 0; }
-        }
-        @keyframes mwPillWrapLeft {
-          0% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
-          100% { transform: translateX(-120px) scale(0.15) rotate(-18deg); opacity: 0; }
+          70% { opacity: 0.7; }
+          100% { transform: translateX(var(--mw-wrap-dx, 120px)) scale(0.18) rotate(var(--mw-wrap-rot, 16deg)); opacity: 0; }
         }
         .mw-clock-slider {
           -webkit-appearance: none;
@@ -1541,51 +1540,61 @@ export default function MosswoodScene({
               label: 'Scene',
               icon: <ImageIcon size={14} />,
               delay: '0ms',
+              dist: 248,
               action: () => onOpenSceneModal?.(),
             },
             {
               key: 'library',
               label: 'Library',
               icon: <Music size={14} />,
-              delay: '35ms',
+              delay: '45ms',
+              dist: 170,
               action: () => onOpenPlaylistDrawer?.(),
             },
             {
               key: 'settings',
               label: 'Settings',
               icon: <Settings size={14} />,
-              delay: '70ms',
+              delay: '90ms',
+              dist: 92,
               action: () => setSettingsOpen((v) => !v),
             },
             {
               key: 'exit',
               label: 'Exit',
               icon: <LogOut size={13} />,
-              delay: '105ms',
+              delay: '135ms',
+              dist: 22,
               ariaLabel: 'Exit Mosswood Scene',
               action: () => onClose?.(),
             },
-          ].map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-label={item.ariaLabel}
-              onClick={(e) => {
-                e.stopPropagation();
-                closeMenuAnimated(item.action);
-              }}
-              style={{
-                ...pillBtnStyle,
-                transformOrigin: menuDock.side === 'left' ? '0% 50%' : '100% 50%',
-                animation: menuClosing
-                  ? `${menuDock.side === 'left' ? 'mwPillWrapLeft' : 'mwPillWrapRight'} 0.26s cubic-bezier(0.55, 0, 0.85, 0.35) ${item.delay} forwards`
-                  : 'none',
-              }}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          ].map((item) => {
+            const dir = menuDock.side === 'left' ? -1 : 1;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-label={item.ariaLabel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeMenuAnimated(item.action);
+                }}
+                style={{
+                  ...pillBtnStyle,
+                  '--mw-wrap-dx': `${dir * item.dist}px`,
+                  '--mw-wrap-rot': `${dir * 14}deg`,
+                  transformOrigin: menuDock.side === 'left' ? '0% 50%' : '100% 50%',
+                  willChange: 'transform, opacity',
+                  animation: menuClosing
+                    ? `mwPillWrap 0.44s cubic-bezier(0.32, 0, 0.2, 1) ${item.delay} both`
+                    : 'none',
+                }}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Circular Hamburger Toggle Button (wraps pills inside, then spins & rolls away on close) */}
@@ -1627,8 +1636,9 @@ export default function MosswoodScene({
                 : menuDock.side === 'left'
                 ? 'translateX(-60px)'
                 : 'translateX(60px)',
+            willChange: 'transform, opacity',
             animation: menuClosing
-              ? `${menuDock.side === 'left' ? 'mwMenuSpinRollLeft' : 'mwMenuSpinRollRight'} 0.56s cubic-bezier(0.32, 0, 0.2, 1) 0.08s forwards`
+              ? `${menuDock.side === 'left' ? 'mwMenuSpinRollLeft' : 'mwMenuSpinRollRight'} 0.78s cubic-bezier(0.28, 0, 0.2, 1) 0.18s both`
               : 'none',
             transition: menuDragging || menuClosing
               ? 'none'
