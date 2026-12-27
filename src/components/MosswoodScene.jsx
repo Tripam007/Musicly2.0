@@ -1068,6 +1068,7 @@ export default function MosswoodScene({
         html[data-mw-tour-step="mosswood-tickets"] [data-tour="mosswood-tickets"],
         html[data-mw-tour-step="mosswood-tickets"] [data-mosswood-ticket="true"] {
           opacity: 1 !important;
+          transform: translateX(0) !important;
         }
         html[data-mw-tour-step="mosswood-menu"] [data-tour="mosswood-menu"] button {
           opacity: 1 !important;

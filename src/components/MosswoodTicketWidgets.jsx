@@ -448,8 +448,26 @@ export default function MosswoodTicketWidgets({
   /* ---------------- Calculator ---------------- */
   const [calcExpr, setCalcExpr] = useState('');
   const [calcResult, setCalcResult] = useState('0');
+  const [calcPeek, setCalcPeek] = useState(false);
+  const calcPeekTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (calcPeekTimerRef.current) clearTimeout(calcPeekTimerRef.current);
+    };
+  }, []);
+
+  const triggerCalcPeek = useCallback(() => {
+    setCalcPeek(true);
+    if (calcPeekTimerRef.current) clearTimeout(calcPeekTimerRef.current);
+    calcPeekTimerRef.current = setTimeout(() => {
+      setCalcPeek(false);
+      calcPeekTimerRef.current = null;
+    }, 2800);
+  }, []);
 
   const handleCalcKey = useCallback((key) => {
+    triggerCalcPeek();
     if (key === 'C') {
       setCalcExpr('');
       setCalcResult('0');
@@ -472,7 +490,7 @@ export default function MosswoodTicketWidgets({
       return;
     }
     setCalcExpr((prev) => (prev.length < 18 ? prev + key : prev));
-  }, [calcResult]);
+  }, [calcResult, triggerCalcPeek]);
 
   // Route number keys (0-9) and math operators exclusively to the Calculator when enabled
   useEffect(() => {
@@ -542,6 +560,35 @@ export default function MosswoodTicketWidgets({
 
   const { label: wxLabel, Icon: WxIcon } = describeWeatherCode(weather.code);
 
+  // Compute slide-in-from-edge transform when visibilityMode === 'hover' and card sits near left/right edge
+  const getEdgeRevealStyle = (id, width, defaultLeft) => {
+    const isShown =
+      visibilityMode !== 'hover' ||
+      hoveredId === id ||
+      draggingId === id ||
+      (id === 'calc' && calcPeek);
+
+    const saved = ticketPos[id];
+    const leftPx = saved ? saved.left : defaultLeft;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const EDGE_THRESHOLD = 110;
+    const nearLeft = leftPx <= EDGE_THRESHOLD;
+    const nearRight = vw - (leftPx + width) <= EDGE_THRESHOLD;
+
+    let hiddenTransform = 'translateX(0)';
+    if (nearLeft) hiddenTransform = 'translateX(-58%)';
+    else if (nearRight) hiddenTransform = 'translateX(58%)';
+
+    return {
+      opacity: isShown ? 1 : 0.04,
+      transform: isShown ? 'translateX(0)' : hiddenTransform,
+      transition:
+        draggingId === id
+          ? 'none'
+          : 'opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)',
+    };
+  };
+
   return (
     <>
       <style>{`
@@ -581,11 +628,7 @@ export default function MosswoodTicketWidgets({
           zIndex: draggingId === 'weather' ? 20 : 11,
           cursor: draggingId === 'weather' ? 'grabbing' : 'default',
           touchAction: 'none',
-          opacity:
-            visibilityMode === 'hover' && hoveredId !== 'weather' && draggingId !== 'weather'
-              ? 0.04
-              : 1,
-          transition: 'opacity 0.24s ease',
+          ...getEdgeRevealStyle('weather', 204, 24),
           background:
             'linear-gradient(145deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.38) 100%)',
           border: '1px solid rgba(110, 231, 183, 0.34)',
@@ -792,11 +835,7 @@ export default function MosswoodTicketWidgets({
           zIndex: draggingId === 'calc' ? 20 : 11,
           cursor: draggingId === 'calc' ? 'grabbing' : 'default',
           touchAction: 'none',
-          opacity:
-            visibilityMode === 'hover' && hoveredId !== 'calc' && draggingId !== 'calc'
-              ? 0.04
-              : 1,
-          transition: 'opacity 0.24s ease',
+          ...getEdgeRevealStyle('calc', 196, 240),
           width: 196,
           background:
             'linear-gradient(145deg, rgba(251, 191, 36, 0.22) 0%, rgba(120, 53, 15, 0.34) 100%)',
@@ -913,11 +952,7 @@ export default function MosswoodTicketWidgets({
           zIndex: draggingId === 'notes' ? 20 : 11,
           cursor: draggingId === 'notes' ? 'grabbing' : 'default',
           touchAction: 'none',
-          opacity:
-            visibilityMode === 'hover' && hoveredId !== 'notes' && draggingId !== 'notes'
-              ? 0.04
-              : 1,
-          transition: 'opacity 0.24s ease',
+          ...getEdgeRevealStyle('notes', 222, 448),
           width: 222,
           background:
             'linear-gradient(145deg, rgba(192, 132, 252, 0.24) 0%, rgba(59, 7, 100, 0.36) 100%)',
