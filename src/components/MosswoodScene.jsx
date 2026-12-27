@@ -189,7 +189,51 @@ export default function MosswoodScene({
   const [is24Hour, setIs24Hour] = useState(true);
   const [clockStyle, setClockStyle] = useState(() => loadClockStyle());
   const [clockMenu, setClockMenu] = useState(null); // { left, top } | null
+  const [clockMenuDragging, setClockMenuDragging] = useState(false);
+  const clockMenuDragRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleClockMenuPointerDown = useCallback((e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button, input')) return;
+    e.stopPropagation();
+    if (!clockMenu) return;
+    clockMenuDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originLeft: clockMenu.left,
+      originTop: clockMenu.top,
+      width: e.currentTarget.offsetWidth || 248,
+      height: e.currentTarget.offsetHeight || 240,
+    };
+    setClockMenuDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+  }, [clockMenu]);
+
+  const handleClockMenuPointerMove = useCallback((e) => {
+    const st = clockMenuDragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    const pad = 8;
+    const maxLeft = Math.max(pad, window.innerWidth - st.width - pad);
+    const maxTop = Math.max(pad, window.innerHeight - st.height - pad);
+    const left = Math.min(maxLeft, Math.max(pad, st.originLeft + (e.clientX - st.startX)));
+    const top = Math.min(maxTop, Math.max(pad, st.originTop + (e.clientY - st.startY)));
+    setClockMenu({ left, top });
+  }, []);
+
+  const handleClockMenuPointerUp = useCallback((e) => {
+    const st = clockMenuDragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    clockMenuDragRef.current = null;
+    setClockMenuDragging(false);
+  }, []);
 
   useEffect(() => {
     try {
@@ -1827,31 +1871,35 @@ export default function MosswoodScene({
         {displayHour}:{displayMin}
       </button>
 
-      {/* Matching Right-Click Clock Style Popover (Transparency, Size, Rotation & Color) */}
+      {/* Frameless Draggable Right-Click Clock Style Controls (Transparency, Size, Rotation & Color) */}
       {clockMenu && (
         <div
           data-mosswood-ui="true"
           data-clock-menu="true"
           onClick={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
+          onPointerDown={handleClockMenuPointerDown}
+          onPointerMove={handleClockMenuPointerMove}
+          onPointerUp={handleClockMenuPointerUp}
+          onPointerCancel={handleClockMenuPointerUp}
           onContextMenu={(e) => e.preventDefault()}
           style={{
             position: 'fixed',
             left: clockMenu.left,
             top: clockMenu.top,
-            width: 248,
-            padding: '14px 16px',
-            borderRadius: 18,
-            background: 'rgba(8, 28, 14, 0.86)',
-            backdropFilter: 'blur(22px) saturate(150%)',
-            WebkitBackdropFilter: 'blur(22px) saturate(150%)',
-            border: '1px solid rgba(134, 239, 172, 0.28)',
-            boxShadow: '0 18px 44px rgba(0, 0, 0, 0.55)',
+            width: 244,
+            padding: '4px 6px',
+            background: 'transparent',
+            border: 'none',
+            boxShadow: 'none',
             color: '#ecfdf5',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.85)',
             zIndex: 30,
             display: 'flex',
             flexDirection: 'column',
             gap: 12,
+            cursor: clockMenuDragging ? 'grabbing' : 'default',
+            touchAction: 'none',
+            userSelect: 'none',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
