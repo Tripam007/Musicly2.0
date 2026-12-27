@@ -439,6 +439,18 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
     return () => clearTimeout(t);
   }, [isOpen, stepIndex]);
 
+  // Measure real TourBot card height whenever open/step/viewport changes to prevent overlap
+  useEffect(() => {
+    if (!isOpen) return;
+    const raf = requestAnimationFrame(() => {
+      const h = cardRef.current?.offsetHeight;
+      if (h && h > 0) {
+        setMeasuredCardH((prev) => (Math.abs(prev - h) > 1 ? h : prev));
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, stepIndex, viewport.w, viewport.h]);
+
   if (!isReady || typeof document === 'undefined') return null;
 
   if (showFarewell && !isOpen) {
@@ -464,18 +476,6 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
 
   const step = steps[stepIndex] || steps[0];
   const isLast = stepIndex >= steps.length - 1;
-
-  // Measure real TourBot card height whenever open/step/viewport changes to prevent overlap
-  useEffect(() => {
-    if (!isOpen) return;
-    const raf = requestAnimationFrame(() => {
-      const h = cardRef.current?.offsetHeight;
-      if (h && h > 0) {
-        setMeasuredCardH((prev) => (Math.abs(prev - h) > 1 ? h : prev));
-      }
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [isOpen, stepIndex, viewport.w, viewport.h]);
 
   // Compute clean non-overlapping card coordinates using real measured height + 4-side fallback
   const cardWidth = Math.min(310, viewport.w - 24);
