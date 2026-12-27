@@ -242,6 +242,8 @@ export default function MosswoodTicketWidgets({
       startY: e.clientY,
       originLeft: rect.left,
       originTop: rect.top,
+      lastSafeLeft: rect.left,
+      lastSafeTop: rect.top,
       width: rect.width,
       height: rect.height,
       otherRects,
@@ -319,6 +321,31 @@ export default function MosswoodTicketWidgets({
       }
     }
     if (snappedY) top = Math.min(maxTop, Math.max(pad, snappedY.target + snappedY.offset));
+
+    // Prevent dragging/dropping on top of any existing box (slide cleanly along its edge)
+    const GAP = 8;
+    const collidesAt = (candLeft, candTop) =>
+      st.otherRects.some(
+        (o) =>
+          candLeft < o.right + GAP &&
+          candLeft + st.width + GAP > o.left &&
+          candTop < o.bottom + GAP &&
+          candTop + st.height + GAP > o.top
+      );
+
+    if (collidesAt(left, top)) {
+      if (!collidesAt(left, st.lastSafeTop)) {
+        top = st.lastSafeTop;
+      } else if (!collidesAt(st.lastSafeLeft, top)) {
+        left = st.lastSafeLeft;
+      } else {
+        left = st.lastSafeLeft;
+        top = st.lastSafeTop;
+      }
+    } else {
+      st.lastSafeLeft = left;
+      st.lastSafeTop = top;
+    }
 
     onGuidesChange?.({
       vX: snappedX ? snappedX.target : null,
