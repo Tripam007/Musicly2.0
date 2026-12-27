@@ -1063,6 +1063,15 @@ export default function MosswoodScene({
           box-shadow: 0 0 8px rgba(163, 230, 53, 0.7);
           cursor: pointer;
         }
+        /* Reveal on-hover ticket cards and edge-hidden hamburger button during TourBot spotlight */
+        html[data-mw-tour-step="mosswood-tickets"] [data-tour="mosswood-tickets"],
+        html[data-mw-tour-step="mosswood-tickets"] [data-mosswood-ticket="true"] {
+          opacity: 1 !important;
+        }
+        html[data-mw-tour-step="mosswood-menu"] [data-tour="mosswood-menu"] button {
+          opacity: 1 !important;
+          transform: translateX(0) !important;
+        }
       `}</style>
 
       {/* Locked 16:9 cover stage so frog, leaves, background & mouth stay pixel-aligned at every viewport */}

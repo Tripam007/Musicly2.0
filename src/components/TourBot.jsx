@@ -256,6 +256,19 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
     h: typeof window !== 'undefined' ? window.innerHeight : 800
   }));
 
+  // Expose active step id on <html> so hidden/on-hover Mosswood widgets reveal while spotlighted
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isOpen && steps[stepIndex]?.id) {
+      document.documentElement.dataset.mwTourStep = steps[stepIndex].id;
+    } else {
+      delete document.documentElement.dataset.mwTourStep;
+    }
+    return () => {
+      delete document.documentElement.dataset.mwTourStep;
+    };
+  }, [isOpen, stepIndex, steps]);
+
   // Filter steps to elements that currently exist & are visible in the active scene
   const resolveAvailableSteps = useCallback(() => {
     if (typeof document === 'undefined') return rawSteps;

@@ -563,6 +563,7 @@ export default function MosswoodTicketWidgets({
       <div
         ref={weatherRef}
         data-mosswood-ui="true"
+        data-mosswood-ticket="true"
         data-tour="mosswood-tickets"
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={() => setHoveredId('weather')}
@@ -774,6 +775,7 @@ export default function MosswoodTicketWidgets({
       <div
         ref={calcRef}
         data-mosswood-ui="true"
+        data-mosswood-ticket="true"
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={() => setHoveredId('calc')}
         onMouseLeave={() => setHoveredId((prev) => (prev === 'calc' ? null : prev))}
@@ -894,6 +896,7 @@ export default function MosswoodTicketWidgets({
       <div
         ref={notesRef}
         data-mosswood-ui="true"
+        data-mosswood-ticket="true"
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={() => setHoveredId('notes')}
         onMouseLeave={() => setHoveredId((prev) => (prev === 'notes' ? null : prev))}
