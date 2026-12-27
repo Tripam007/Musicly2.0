@@ -251,6 +251,8 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
   const [isBlinking, setIsBlinking] = useState(false);
   const [isHopping, setIsHopping] = useState(false);
   const robotBtnRef = useRef(null);
+  const cardRef = useRef(null);
+  const [measuredCardH, setMeasuredCardH] = useState(210);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1200,
     h: typeof window !== 'undefined' ? window.innerHeight : 800
@@ -463,25 +465,60 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
   const step = steps[stepIndex] || steps[0];
   const isLast = stepIndex >= steps.length - 1;
 
-  // Compute clean non-clipping card coordinates
+  // Measure real TourBot card height whenever open/step/viewport changes to prevent overlap
+  useEffect(() => {
+    if (!isOpen) return;
+    const raf = requestAnimationFrame(() => {
+      const h = cardRef.current?.offsetHeight;
+      if (h && h > 0) {
+        setMeasuredCardH((prev) => (Math.abs(prev - h) > 1 ? h : prev));
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, stepIndex, viewport.w, viewport.h]);
+
+  // Compute clean non-overlapping card coordinates using real measured height + 4-side fallback
   const cardWidth = Math.min(310, viewport.w - 24);
-  const estimatedCardHeight = 165;
+  const cardHeight = measuredCardH;
   let cardLeft = Math.round((viewport.w - cardWidth) / 2);
-  let cardTop = Math.round((viewport.h - estimatedCardHeight) / 2);
+  let cardTop = Math.round((viewport.h - cardHeight) / 2);
 
   if (targetRect) {
+    const pad = 12;
+    const gap = 18;
+    const spotTop = Math.max(4, targetRect.top - 5);
+    const spotLeft = Math.max(4, targetRect.left - 5);
+    const spotRight = spotLeft + targetRect.width + 10;
+    const spotBottom = spotTop + targetRect.height + 10;
     const centerX = targetRect.left + targetRect.width / 2;
-    cardLeft = Math.max(12, Math.min(centerX - cardWidth / 2, viewport.w - cardWidth - 12));
+    const centerY = targetRect.top + targetRect.height / 2;
 
-    const spaceBelow = viewport.h - targetRect.bottom;
-    const spaceAbove = targetRect.top;
+    const spaceBelow = viewport.h - spotBottom - pad;
+    const spaceAbove = spotTop - pad;
+    const spaceRight = viewport.w - spotRight - pad;
+    const spaceLeft = spotLeft - pad;
 
-    if (spaceBelow >= estimatedCardHeight + 18) {
-      cardTop = targetRect.bottom + 14;
-    } else if (spaceAbove >= estimatedCardHeight + 18) {
-      cardTop = targetRect.top - estimatedCardHeight - 14;
+    const clampX = (x) => Math.max(pad, Math.min(x, viewport.w - cardWidth - pad));
+    const clampY = (y) => Math.max(pad, Math.min(y, viewport.h - cardHeight - pad));
+
+    if (spaceBelow >= cardHeight + gap) {
+      cardLeft = clampX(centerX - cardWidth / 2);
+      cardTop = spotBottom + gap;
+    } else if (spaceAbove >= cardHeight + gap) {
+      cardLeft = clampX(centerX - cardWidth / 2);
+      cardTop = spotTop - cardHeight - gap;
+    } else if (spaceRight >= cardWidth + gap) {
+      cardLeft = spotRight + gap;
+      cardTop = clampY(centerY - cardHeight / 2);
+    } else if (spaceLeft >= cardWidth + gap) {
+      cardLeft = spotLeft - cardWidth - gap;
+      cardTop = clampY(centerY - cardHeight / 2);
+    } else if (spaceAbove >= spaceBelow) {
+      cardLeft = clampX(centerX - cardWidth / 2);
+      cardTop = Math.max(pad, spotTop - cardHeight - gap);
     } else {
-      cardTop = Math.max(12, Math.min(viewport.h - estimatedCardHeight - 12, targetRect.top + 12));
+      cardLeft = clampX(centerX - cardWidth / 2);
+      cardTop = Math.min(viewport.h - cardHeight - pad, spotBottom + gap);
     }
   }
 
@@ -502,6 +539,7 @@ export function TourBot({ isReady = false, sceneId = 'default', forceOpen = fals
 
       {/* Minimal TourBot Card */}
       <div
+        ref={cardRef}
         className="tourbot-card"
         style={{
           width: `${cardWidth}px`,
