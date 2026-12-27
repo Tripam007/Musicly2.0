@@ -12,10 +12,22 @@ import {
   Trash2,
   Check,
   Delete,
+  MapPin,
+  Navigation,
 } from 'lucide-react';
 
 const TODOS_KEY = 'musicly_mosswood_todos_v1';
 const TICKET_POS_KEY = 'musicly_mosswood_ticket_pos_v1';
+const WEATHER_MODE_KEY = 'musicly_mosswood_weather_mode_v1';
+
+function loadWeatherMode() {
+  try {
+    const v = localStorage.getItem(WEATHER_MODE_KEY);
+    return v === 'live' || v === 'auto' ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 function clampTicketPos(pos, width = 204, height = 152) {
   if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
@@ -330,60 +342,102 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
     }
   }, [onGuidesChange]);
 
-  /* ---------------- Live Weather ---------------- */
+  /* ---------------- Live Weather (Live GPS vs Nearby Auto choice) ---------------- */
+  const [weatherMode, setWeatherMode] = useState(() => loadWeatherMode());
+  const [showLocationPicker, setShowLocationPicker] = useState(() => !loadWeatherMode());
   const [weather, setWeather] = useState({
-    loading: true,
+    loading: false,
     temp: null,
     code: 0,
     humidity: null,
     wind: null,
-    city: 'Local',
+    city: 'Choose',
   });
 
-  const fetchWeather = useCallback(async () => {
-    setWeather((prev) => ({ ...prev, loading: true }));
-    const loadForCoords = async (lat, lon, cityLabel) => {
-      try {
-        const res = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`
-        );
-        const data = await res.json();
-        const cur = data?.current;
-        if (!cur) throw new Error('no weather data');
-        setWeather({
-          loading: false,
-          temp: Math.round(cur.temperature_2m),
-          code: cur.weather_code ?? 0,
-          humidity: Math.round(cur.relative_humidity_2m ?? 0),
-          wind: Math.round(cur.wind_speed_10m ?? 0),
-          city: cityLabel,
-        });
-      } catch {
-        setWeather({
-          loading: false,
-          temp: 24,
-          code: 1,
-          humidity: 58,
-          wind: 8,
-          city: cityLabel,
-        });
-      }
-    };
-
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => loadForCoords(pos.coords.latitude, pos.coords.longitude, 'Here'),
-        () => loadForCoords(22.5726, 88.3639, 'Kolkata'),
-        { timeout: 5000 }
+  const loadForCoords = useCallback(async (lat, lon, cityLabel) => {
+    try {
+      const res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`
       );
-    } else {
-      loadForCoords(22.5726, 88.3639, 'Kolkata');
+      const data = await res.json();
+      const cur = data?.current;
+      if (!cur) throw new Error('no weather data');
+      setWeather({
+        loading: false,
+        temp: Math.round(cur.temperature_2m),
+        code: cur.weather_code ?? 0,
+        humidity: Math.round(cur.relative_humidity_2m ?? 0),
+        wind: Math.round(cur.wind_speed_10m ?? 0),
+        city: cityLabel,
+      });
+    } catch {
+      setWeather({
+        loading: false,
+        temp: 24,
+        code: 1,
+        humidity: 58,
+        wind: 8,
+        city: cityLabel,
+      });
     }
   }, []);
 
-  useEffect(() => {
-    fetchWeather();
+  const fetchNearbyAuto = useCallback(async () => {
+    setWeather((prev) => ({ ...prev, loading: true, city: 'Finding...' }));
+    try {
+      const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+      const data = await res.json();
+      const lat = parseFloat(data?.latitude);
+      const lon = parseFloat(data?.longitude);
+      const city = data?.city || data?.region || 'Nearby';
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        await loadForCoords(lat, lon, city);
+        return;
+      }
+    } catch {
+      // fall through to default nearby city
+    }
+    await loadForCoords(22.5726, 88.3639, 'Kolkata');
+  }, [loadForCoords]);
+
+  const fetchWeather = useCallback(async (modeOverride) => {
+    const mode = modeOverride ?? weatherMode;
+    if (!mode) return;
+    setWeather((prev) => ({ ...prev, loading: true }));
+
+    if (mode === 'live' && typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          await loadForCoords(pos.coords.latitude, pos.coords.longitude, 'Live');
+        },
+        () => {
+          // User denied or unavailable -> smoothly fall back to nearby IP city
+          fetchNearbyAuto();
+        },
+        { timeout: 6000 }
+      );
+      return;
+    }
+
+    await fetchNearbyAuto();
+  }, [weatherMode, loadForCoords, fetchNearbyAuto]);
+
+  const chooseWeatherMode = useCallback((mode) => {
+    setWeatherMode(mode);
+    setShowLocationPicker(false);
+    try {
+      localStorage.setItem(WEATHER_MODE_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+    fetchWeather(mode);
   }, [fetchWeather]);
+
+  useEffect(() => {
+    if (weatherMode) {
+      fetchWeather(weatherMode);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------------- Calculator ---------------- */
   const [calcExpr, setCalcExpr] = useState('');
@@ -484,7 +538,7 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           border: '1px solid rgba(110, 231, 183, 0.34)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <span
             style={{
               fontSize: 10.5,
@@ -492,80 +546,174 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               color: '#a7f3d0',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
             }}
           >
-            Weather • {weather.city}
+            {showLocationPicker ? 'Weather Location' : `Weather • ${weather.city}`}
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              fetchWeather();
-            }}
-            aria-label="Refresh weather"
-            style={{
-              background: 'rgba(255,255,255,0.1)',
-              border: 'none',
-              borderRadius: '50%',
-              width: 22,
-              height: 22,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#d1fae5',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            <RefreshCw size={11} style={{ animation: weather.loading ? 'spin 0.8s linear infinite' : 'none' }} />
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-          <div>
-            <div
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowLocationPicker((v) => !v);
+              }}
+              aria-label="Change location mode"
+              title="Choose Live GPS or Nearby Auto"
               style={{
-                fontFamily: "'Fredoka', 'Outfit', sans-serif",
-                fontSize: 38,
-                fontWeight: 700,
-                lineHeight: 1,
-                color: '#ecfdf5',
-                fontVariantNumeric: 'tabular-nums',
+                background: showLocationPicker ? 'rgba(167, 243, 208, 0.28)' : 'rgba(255,255,255,0.1)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 22,
+                height: 22,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#d1fae5',
+                cursor: 'pointer',
+                padding: 0,
               }}
             >
-              {weather.temp !== null ? `${weather.temp}°` : '--°'}
-            </div>
-            <div style={{ fontSize: 11.5, color: 'rgba(209, 250, 229, 0.88)', marginTop: 3 }}>
-              {wxLabel}
-            </div>
-          </div>
-          <div
-            style={{
-              width: 46,
-              height: 46,
-              borderRadius: '50%',
-              background: 'rgba(167, 243, 208, 0.2)',
-              border: '1px solid rgba(167, 243, 208, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#d1fae5',
-            }}
-          >
-            <WxIcon size={22} />
+              <MapPin size={11} />
+            </button>
+            {!showLocationPicker && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fetchWeather();
+                }}
+                aria-label="Refresh weather"
+                style={{
+                  background: 'rgba(255,255,255,0.1)',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 22,
+                  height: 22,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#d1fae5',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              >
+                <RefreshCw size={11} style={{ animation: weather.loading ? 'spin 0.8s linear infinite' : 'none' }} />
+              </button>
+            )}
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={weatherPillStyle}>
-            <Droplets size={10} />
-            {weather.humidity !== null ? `${weather.humidity}%` : '--'}
-          </span>
-          <span style={weatherPillStyle}>
-            <Wind size={10} />
-            {weather.wind !== null ? `${weather.wind} km/h` : '--'}
-          </span>
-        </div>
+        {showLocationPicker ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4, flex: 1, justifyContent: 'center' }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                chooseWeatherMode('live');
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '7px 10px',
+                borderRadius: 10,
+                border: weatherMode === 'live'
+                  ? '1px solid rgba(110, 231, 183, 0.7)'
+                  : '1px solid rgba(167, 243, 208, 0.25)',
+                background: weatherMode === 'live'
+                  ? 'rgba(16, 185, 129, 0.34)'
+                  : 'rgba(0, 0, 0, 0.24)',
+                color: '#ecfdf5',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <Navigation size={12} />
+              <span>Use Live Location</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                chooseWeatherMode('auto');
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '7px 10px',
+                borderRadius: 10,
+                border: weatherMode === 'auto'
+                  ? '1px solid rgba(110, 231, 183, 0.7)'
+                  : '1px solid rgba(167, 243, 208, 0.25)',
+                background: weatherMode === 'auto'
+                  ? 'rgba(16, 185, 129, 0.34)'
+                  : 'rgba(0, 0, 0, 0.24)',
+                color: '#ecfdf5',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <MapPin size={12} />
+              <span>Nearby Place (Auto)</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+              <div>
+                <div
+                  style={{
+                    fontFamily: "'Fredoka', 'Outfit', sans-serif",
+                    fontSize: 38,
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    color: '#ecfdf5',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {weather.temp !== null ? `${weather.temp}°` : '--°'}
+                </div>
+                <div style={{ fontSize: 11.5, color: 'rgba(209, 250, 229, 0.88)', marginTop: 3 }}>
+                  {wxLabel}
+                </div>
+              </div>
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: '50%',
+                  background: 'rgba(167, 243, 208, 0.2)',
+                  border: '1px solid rgba(167, 243, 208, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#d1fae5',
+                }}
+              >
+                <WxIcon size={22} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={weatherPillStyle}>
+                <Droplets size={10} />
+                {weather.humidity !== null ? `${weather.humidity}%` : '--'}
+              </span>
+              <span style={weatherPillStyle}>
+                <Wind size={10} />
+                {weather.wind !== null ? `${weather.wind} km/h` : '--'}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Card 2: Mini Calculator (Translucent Warm Amber Ticket) */}
