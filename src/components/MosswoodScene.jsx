@@ -350,10 +350,11 @@ export default function MosswoodScene({
       setTimeout(() => onAction(), 360);
     }
     menuCloseAnimRef.current = setTimeout(() => {
+      setMenuHovered(false);
       setMenuOpen(false);
       setMenuClosing(false);
       menuCloseAnimRef.current = null;
-    }, 1020);
+    }, 960);
   }, []);
 
   useEffect(() => {
@@ -1522,7 +1523,8 @@ export default function MosswoodScene({
           overflow: 'visible',
         }}
       >
-        {/* Sliding action pills (wrap right inside the cross icon on close) */}
+        {/* Sliding action pills (unmounted when closed so they can NEVER flash back after wrap animation) */}
+        {(menuOpen || menuClosing) && (
         <div
           style={{
             display: 'flex',
@@ -1538,9 +1540,7 @@ export default function MosswoodScene({
               : 'translateX(18px)',
             transition: menuClosing
               ? 'none'
-              : menuOpen
-              ? 'max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
-              : 'max-width 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease-in, transform 0.24s ease-in',
+              : 'max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)',
             pointerEvents: menuOpen && !menuClosing ? 'auto' : 'none',
             whiteSpace: 'nowrap',
           }}
@@ -1607,6 +1607,7 @@ export default function MosswoodScene({
             );
           })}
         </div>
+        )}
 
         {/* Circular Hamburger Toggle Button (wraps pills inside, then spins & rolls away on close) */}
         <button
