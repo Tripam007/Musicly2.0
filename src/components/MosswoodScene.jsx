@@ -242,6 +242,8 @@ export default function MosswoodScene({
   const [clockMenuDragging, setClockMenuDragging] = useState(false);
   const clockMenuDragRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
+  const menuCloseAnimRef = useRef(null);
 
   const handleClockMenuPointerDown = useCallback((e) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -330,7 +332,28 @@ export default function MosswoodScene({
   useEffect(() => {
     return () => {
       if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+      if (menuCloseAnimRef.current) clearTimeout(menuCloseAnimRef.current);
     };
+  }, []);
+
+  const closeMenuAnimated = useCallback((onAction) => {
+    if (menuAutoCloseRef.current) {
+      clearTimeout(menuAutoCloseRef.current);
+      menuAutoCloseRef.current = null;
+    }
+    if (menuCloseAnimRef.current) {
+      clearTimeout(menuCloseAnimRef.current);
+      menuCloseAnimRef.current = null;
+    }
+    setMenuClosing(true);
+    if (onAction) {
+      setTimeout(() => onAction(), 220);
+    }
+    menuCloseAnimRef.current = setTimeout(() => {
+      setMenuOpen(false);
+      setMenuClosing(false);
+      menuCloseAnimRef.current = null;
+    }, 620);
   }, []);
 
   useEffect(() => {
@@ -359,16 +382,15 @@ export default function MosswoodScene({
 
   const handleMenuMouseLeave = useCallback(() => {
     setMenuHovered(false);
-    if (menuDragging) return;
+    if (menuDragging || menuClosing) return;
     if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-    // If menu is open and user is not hovering, keep it open for 1s then close
+    // If menu is open and user is not hovering, keep it open for 1s then wrap-spin close
     if (menuOpen) {
       menuAutoCloseRef.current = setTimeout(() => {
-        setMenuOpen(false);
-        menuAutoCloseRef.current = null;
+        closeMenuAnimated();
       }, 1000);
     }
-  }, [menuOpen, menuDragging]);
+  }, [menuOpen, menuDragging, menuClosing, closeMenuAnimated]);
 
   const handleMenuBtnPointerDown = useCallback((e) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -995,6 +1017,24 @@ export default function MosswoodScene({
           0%, 100% { transform: scaleY(0.24); }
           50% { transform: scaleY(1); }
         }
+        @keyframes mwMenuSpinRollRight {
+          0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+          32% { transform: translateX(0) rotate(130deg) scale(1.12); opacity: 1; }
+          100% { transform: translateX(72px) rotate(420deg) scale(0.5); opacity: 0; }
+        }
+        @keyframes mwMenuSpinRollLeft {
+          0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+          32% { transform: translateX(0) rotate(-130deg) scale(1.12); opacity: 1; }
+          100% { transform: translateX(-72px) rotate(-420deg) scale(0.5); opacity: 0; }
+        }
+        @keyframes mwPillWrapRight {
+          0% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+          100% { transform: translateX(120px) scale(0.15) rotate(18deg); opacity: 0; }
+        }
+        @keyframes mwPillWrapLeft {
+          0% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+          100% { transform: translateX(-120px) scale(0.15) rotate(-18deg); opacity: 0; }
+        }
         .mw-clock-slider {
           -webkit-appearance: none;
           appearance: none;
@@ -1472,13 +1512,13 @@ export default function MosswoodScene({
           overflow: 'visible',
         }}
       >
-        {/* Sliding action pills */}
+        {/* Sliding action pills (wrap right inside the cross icon on close) */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            overflow: 'hidden',
+            overflow: menuClosing ? 'visible' : 'hidden',
             maxWidth: menuOpen ? 440 : 0,
             opacity: menuOpen ? 1 : 0,
             transform: menuOpen
@@ -1486,69 +1526,69 @@ export default function MosswoodScene({
               : menuDock.side === 'left'
               ? 'translateX(-18px)'
               : 'translateX(18px)',
-            transition: menuOpen
+            transition: menuClosing
+              ? 'none'
+              : menuOpen
               ? 'max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
               : 'max-width 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease-in, transform 0.24s ease-in',
-            pointerEvents: menuOpen ? 'auto' : 'none',
+            pointerEvents: menuOpen && !menuClosing ? 'auto' : 'none',
             whiteSpace: 'nowrap',
           }}
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              setMenuOpen(false);
-              onOpenSceneModal?.();
-            }}
-            style={pillBtnStyle}
-          >
-            <ImageIcon size={14} />
-            <span>Scene</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              setMenuOpen(false);
-              onOpenPlaylistDrawer?.();
-            }}
-            style={pillBtnStyle}
-          >
-            <Music size={14} />
-            <span>Library</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              setMenuOpen(false);
-              setSettingsOpen((v) => !v);
-            }}
-            style={pillBtnStyle}
-          >
-            <Settings size={14} />
-            <span>Settings</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-              setMenuOpen(false);
-              onClose?.();
-            }}
-            style={pillBtnStyle}
-            aria-label="Exit Mosswood Scene"
-          >
-            <LogOut size={13} />
-            <span>Exit</span>
-          </button>
+          {[
+            {
+              key: 'scene',
+              label: 'Scene',
+              icon: <ImageIcon size={14} />,
+              delay: '0ms',
+              action: () => onOpenSceneModal?.(),
+            },
+            {
+              key: 'library',
+              label: 'Library',
+              icon: <Music size={14} />,
+              delay: '35ms',
+              action: () => onOpenPlaylistDrawer?.(),
+            },
+            {
+              key: 'settings',
+              label: 'Settings',
+              icon: <Settings size={14} />,
+              delay: '70ms',
+              action: () => setSettingsOpen((v) => !v),
+            },
+            {
+              key: 'exit',
+              label: 'Exit',
+              icon: <LogOut size={13} />,
+              delay: '105ms',
+              ariaLabel: 'Exit Mosswood Scene',
+              action: () => onClose?.(),
+            },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-label={item.ariaLabel}
+              onClick={(e) => {
+                e.stopPropagation();
+                closeMenuAnimated(item.action);
+              }}
+              style={{
+                ...pillBtnStyle,
+                transformOrigin: menuDock.side === 'left' ? '0% 50%' : '100% 50%',
+                animation: menuClosing
+                  ? `${menuDock.side === 'left' ? 'mwPillWrapLeft' : 'mwPillWrapRight'} 0.26s cubic-bezier(0.55, 0, 0.85, 0.35) ${item.delay} forwards`
+                  : 'none',
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Circular Hamburger Toggle Button (slides in from docked edge on hover; drag to reposition or switch sides) */}
+        {/* Circular Hamburger Toggle Button (wraps pills inside, then spins & rolls away on close) */}
         <button
           type="button"
           onPointerDown={handleMenuBtnPointerDown}
@@ -1561,8 +1601,13 @@ export default function MosswoodScene({
               menuDidDragRef.current = false;
               return;
             }
+            if (menuClosing) return;
             if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
-            setMenuOpen((prev) => !prev);
+            if (menuOpen) {
+              closeMenuAnimated();
+            } else {
+              setMenuOpen(true);
+            }
           }}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
@@ -1582,7 +1627,10 @@ export default function MosswoodScene({
                 : menuDock.side === 'left'
                 ? 'translateX(-60px)'
                 : 'translateX(60px)',
-            transition: menuDragging
+            animation: menuClosing
+              ? `${menuDock.side === 'left' ? 'mwMenuSpinRollLeft' : 'mwMenuSpinRollRight'} 0.56s cubic-bezier(0.32, 0, 0.2, 1) 0.08s forwards`
+              : 'none',
+            transition: menuDragging || menuClosing
               ? 'none'
               : 'opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
             background: menuOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
