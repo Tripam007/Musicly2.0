@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut, Settings, Check, SlidersHorizontal } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut, Settings, Check, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import MosswoodTicketWidgets from './MosswoodTicketWidgets';
 
@@ -121,8 +121,10 @@ function loadSavedWidgetPositions() {
     const result = {};
     const player = clampPos(parsed.player, 280, 120);
     const clock = clampPos(parsed.clock, 220, 96);
+    const date = clampPos(parsed.date, 126, 40);
     if (player) result.player = player;
     if (clock) result.clock = clock;
+    if (date) result.date = date;
     return result;
   } catch {
     return {};
@@ -515,7 +517,30 @@ export default function MosswoodScene({
   const dragStateRef = useRef(null);
   const playerRef = useRef(null);
   const clockRef = useRef(null);
+  const dateRef = useRef(null);
   const clockDidDragRef = useRef(false);
+  const dateDidDragRef = useRef(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calViewDate, setCalViewDate] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setCalendarOpen(false);
+    };
+    const onOutside = (e) => {
+      if (!e.target.closest('[data-mw-calendar="true"]')) setCalendarOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    window.addEventListener('pointerdown', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('pointerdown', onOutside);
+    };
+  }, [calendarOpen]);
 
   const startDrag = useCallback((key, e, skipButtons = false) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -538,6 +563,7 @@ export default function MosswoodScene({
       moved: false,
     };
     if (key === 'clock') clockDidDragRef.current = false;
+    if (key === 'date') dateDidDragRef.current = false;
     setDraggingKey(key);
     try {
       target.setPointerCapture(e.pointerId);
@@ -554,6 +580,7 @@ export default function MosswoodScene({
     if (!st.moved && Math.hypot(dx, dy) > 5) {
       st.moved = true;
       if (st.key === 'clock') clockDidDragRef.current = true;
+      if (st.key === 'date') dateDidDragRef.current = true;
     }
     if (!st.moved) return;
 
@@ -659,6 +686,7 @@ export default function MosswoodScene({
         const next = {};
         if (prev.player) next.player = clampPos(prev.player, 280, 120);
         if (prev.clock) next.clock = clampPos(prev.clock, 220, 96);
+        if (prev.date) next.date = clampPos(prev.date, 126, 40);
         return next;
       });
     };
@@ -2385,36 +2413,188 @@ export default function MosswoodScene({
       {/* Transparent Perforated Ticket Cards: Weather, Calculator & Notes/To-Do */}
       <MosswoodTicketWidgets
         onGuidesChange={setGuides}
-        otherWidgetRefs={[playerRef, clockRef]}
+        otherWidgetRefs={[playerRef, clockRef, dateRef]}
         visibleCards={ticketPrefs.visibleCards}
         visibilityMode={ticketPrefs.visibilityMode}
       />
 
-      {/* Bottom-Right Compact Date Pill */}
-      <div
+      {/* Draggable Date Pill (click to open calendar • drag with X/Y symmetry axes) */}
+      <button
+        ref={dateRef}
+        type="button"
+        data-mosswood-ui="true"
+        data-mw-calendar="true"
+        onPointerDown={(e) => startDrag('date', e, false)}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (dateDidDragRef.current) {
+            dateDidDragRef.current = false;
+            return;
+          }
+          setCalendarOpen((v) => !v);
+        }}
         style={{
-          position: 'absolute',
-          bottom: 24,
-          right: 24,
+          position: 'fixed',
+          ...(widgetPos.date
+            ? { left: widgetPos.date.left, top: widgetPos.date.top }
+            : { bottom: 24, right: 24 }),
           padding: '9px 14px',
           borderRadius: 14,
-          background: 'rgba(8, 28, 14, 0.72)',
+          background: calendarOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          border: '1px solid rgba(134, 239, 172, 0.22)',
+          border: calendarOpen
+            ? '1px solid rgba(163, 230, 53, 0.6)'
+            : '1px solid rgba(134, 239, 172, 0.22)',
           color: '#dcfce7',
           fontSize: 12,
           fontWeight: 600,
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          zIndex: 10,
+          zIndex: draggingKey === 'date' ? 20 : 12,
+          cursor: draggingKey === 'date' ? 'grabbing' : 'default',
+          touchAction: 'none',
         }}
       >
         <span style={{ color: '#a3e635', fontWeight: 700 }}>{dayLabel}</span>
         <span style={{ opacity: 0.45 }}>•</span>
         <span>{dateLabel}</span>
-      </div>
+      </button>
+
+      {/* Matching Frosted Forest-Glass Calendar Popover */}
+      {calendarOpen && (() => {
+        const year = calViewDate.getFullYear();
+        const month = calViewDate.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const monthTitle = calViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        const cells = [
+          ...Array.from({ length: firstDay }, () => null),
+          ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+        ];
+
+        // Position near the date pill, safely clamped inside viewport
+        const pillRect = dateRef.current?.getBoundingClientRect();
+        const calW = 264;
+        const calH = 278;
+        const pad = 12;
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+        const rawLeft = pillRect ? pillRect.right - calW : vw - calW - 24;
+        const rawTop = pillRect
+          ? pillRect.top > calH + 18
+            ? pillRect.top - calH - 10
+            : pillRect.bottom + 10
+          : vh - calH - 72;
+        const left = Math.min(Math.max(pad, rawLeft), Math.max(pad, vw - calW - pad));
+        const top = Math.min(Math.max(pad, rawTop), Math.max(pad, vh - calH - pad));
+
+        const isToday = (day) =>
+          day === now.getDate() && month === now.getMonth() && year === now.getFullYear();
+
+        return (
+          <div
+            data-mosswood-ui="true"
+            data-mw-calendar="true"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              left,
+              top,
+              width: calW,
+              padding: '14px 14px 12px',
+              borderRadius: 18,
+              background: 'rgba(8, 28, 14, 0.88)',
+              backdropFilter: 'blur(24px) saturate(150%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+              border: '1px solid rgba(134, 239, 172, 0.28)',
+              boxShadow: '0 22px 54px rgba(0, 0, 0, 0.58)',
+              color: '#ecfdf5',
+              zIndex: 32,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#d9f99d' }}>
+                {monthTitle}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  type="button"
+                  onClick={() => setCalViewDate(new Date(year, month - 1, 1))}
+                  aria-label="Previous month"
+                  style={iconBtnStyle}
+                >
+                  <ChevronLeft size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalViewDate(new Date(now.getFullYear(), now.getMonth(), 1))}
+                  style={{
+                    background: 'rgba(132, 204, 22, 0.16)',
+                    border: '1px solid rgba(163, 230, 53, 0.35)',
+                    borderRadius: 999,
+                    padding: '2px 8px',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: '#d9f99d',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalViewDate(new Date(year, month + 1, 1))}
+                  aria-label="Next month"
+                  style={iconBtnStyle}
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, textAlign: 'center' }}>
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                <span key={d} style={{ fontSize: 10, fontWeight: 700, color: 'rgba(187, 247, 208, 0.65)', paddingBottom: 2 }}>
+                  {d}
+                </span>
+              ))}
+              {cells.map((day, idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    height: 28,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: day && isToday(day) ? 800 : 500,
+                    background: day && isToday(day) ? '#a3e635' : 'transparent',
+                    color: day
+                      ? isToday(day)
+                        ? '#052e16'
+                        : '#ecfdf5'
+                      : 'transparent',
+                    boxShadow: day && isToday(day) ? '0 0 12px rgba(163, 230, 53, 0.5)' : 'none',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {day ?? ''}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
