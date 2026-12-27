@@ -1914,164 +1914,164 @@ export default function MosswoodScene({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
-            padding: '10px 12px',
+            justifyContent: showPlaylistView ? 'center' : 'flex-start',
+            gap: showPlaylistView ? 0 : 10,
+            padding: showPlaylistView ? '14px 16px' : '10px 12px',
             borderRadius: 16,
             background: 'rgba(8, 28, 14, 0.72)',
             backdropFilter: 'blur(18px) saturate(140%)',
             WebkitBackdropFilter: 'blur(18px) saturate(140%)',
             border: '1px solid rgba(134, 239, 172, 0.24)',
             boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
-            transition: 'border-color 0.2s ease',
+            transition: 'padding 0.2s ease, border-color 0.2s ease',
           }}
         >
           {showPlaylistView ? (
             <div
-              aria-hidden="true"
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'linear-gradient(135deg, rgba(132, 204, 22, 0.28), rgba(22, 101, 52, 0.55))',
-                border: '1px solid rgba(163, 230, 53, 0.35)',
-                color: '#bef264',
+                width: '100%',
+                textAlign: 'center',
+                fontSize: 15,
+                fontWeight: 700,
+                letterSpacing: '0.02em',
+                color: '#d9f99d',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              <Music size={18} />
+              {cleanPlaylistName}
             </div>
           ) : (
-            <img
-              src={getSafeTrackCover(currentTrack?.cover)}
-              alt={currentTrack?.title || 'Now Playing'}
-              onLoad={handleTrackCoverLoad}
-              onError={handleTrackCoverError}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                objectFit: 'cover',
-                flexShrink: 0,
-              }}
-            />
-          )}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                color: showPlaylistView ? '#d9f99d' : '#ecfdf5',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                transition: 'color 0.18s ease',
-              }}
-            >
-              {showPlaylistView ? cleanPlaylistName : (currentTrack?.title || 'Mosswood')}
-            </div>
-            <div
-              style={{
-                fontSize: 11,
-                color: 'rgba(187, 247, 208, 0.78)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {showPlaylistView ? 'Playlist • hover for song' : (currentTrack?.artist || 'Select a track')}
-            </div>
-            <div
-              ref={seekBarRef}
-              role="slider"
-              aria-label="Seek track"
-              aria-valuemin={0}
-              aria-valuemax={Math.round(effectiveDuration)}
-              aria-valuenow={Math.round((pct / 100) * effectiveDuration)}
-              tabIndex={0}
-              onPointerDown={handleSeekPointerDown}
-              onPointerMove={handleSeekPointerMove}
-              onPointerUp={handleSeekPointerUp}
-              onPointerCancel={handleSeekPointerUp}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                marginTop: 2,
-                padding: '6px 0',
-                cursor: onSeek ? 'pointer' : 'default',
-                touchAction: 'none',
-              }}
-            >
-              <div
+            <>
+              <img
+                src={getSafeTrackCover(currentTrack?.cover)}
+                alt={currentTrack?.title || 'Now Playing'}
+                onLoad={handleTrackCoverLoad}
+                onError={handleTrackCoverError}
                 style={{
-                  position: 'relative',
-                  height: 5,
-                  borderRadius: 999,
-                  background: 'rgba(255, 255, 255, 0.18)',
-                  overflow: 'visible',
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                  objectFit: 'cover',
+                  flexShrink: 0,
                 }}
-              >
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    height: '100%',
-                    width: `${pct}%`,
-                    borderRadius: 999,
-                    background: '#86efac',
-                    transition: scrubPct !== null ? 'none' : 'width 0.18s linear',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: '#ecfdf5',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
                   }}
-                />
-                <span
-                  aria-hidden="true"
+                >
+                  {currentTrack?.title || 'Mosswood'}
+                </div>
+                <div
                   style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: `${pct}%`,
-                    width: scrubPct !== null ? 11 : 0,
-                    height: scrubPct !== null ? 11 : 0,
-                    borderRadius: '50%',
-                    background: '#d9f99d',
-                    boxShadow: '0 0 8px rgba(163, 230, 53, 0.8)',
-                    transform: 'translate(-50%, -50%)',
-                    transition: 'width 0.12s ease, height 0.12s ease',
-                    pointerEvents: 'none',
+                    fontSize: 11,
+                    color: 'rgba(187, 247, 208, 0.78)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
                   }}
-                />
+                >
+                  {currentTrack?.artist || 'Select a track'}
+                </div>
+                <div
+                  ref={seekBarRef}
+                  role="slider"
+                  aria-label="Seek track"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(effectiveDuration)}
+                  aria-valuenow={Math.round((pct / 100) * effectiveDuration)}
+                  tabIndex={0}
+                  onPointerDown={handleSeekPointerDown}
+                  onPointerMove={handleSeekPointerMove}
+                  onPointerUp={handleSeekPointerUp}
+                  onPointerCancel={handleSeekPointerUp}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    marginTop: 2,
+                    padding: '6px 0',
+                    cursor: onSeek ? 'pointer' : 'default',
+                    touchAction: 'none',
+                  }}
+                >
+                  <div
+                    style={{
+                      position: 'relative',
+                      height: 5,
+                      borderRadius: 999,
+                      background: 'rgba(255, 255, 255, 0.18)',
+                      overflow: 'visible',
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${pct}%`,
+                        borderRadius: 999,
+                        background: '#86efac',
+                        transition: scrubPct !== null ? 'none' : 'width 0.18s linear',
+                      }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: `${pct}%`,
+                        width: scrubPct !== null ? 11 : 0,
+                        height: scrubPct !== null ? 11 : 0,
+                        borderRadius: '50%',
+                        background: '#d9f99d',
+                        boxShadow: '0 0 8px rgba(163, 230, 53, 0.8)',
+                        transform: 'translate(-50%, -50%)',
+                        transition: 'width 0.12s ease, height 0.12s ease',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onPrevTrack?.(); }}
-              style={iconBtnStyle}
-              aria-label="Previous"
-            >
-              <SkipBack size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onTogglePlay?.(); }}
-              style={{
-                ...iconBtnStyle,
-                width: 28,
-                height: 28,
-                background: '#a3e635',
-                color: '#052e16',
-              }}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onNextTrack?.(); }}
-              style={iconBtnStyle}
-              aria-label="Next"
-            >
-              <SkipForward size={13} />
-            </button>
-          </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onPrevTrack?.(); }}
+                  style={iconBtnStyle}
+                  aria-label="Previous"
+                >
+                  <SkipBack size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onTogglePlay?.(); }}
+                  style={{
+                    ...iconBtnStyle,
+                    width: 28,
+                    height: 28,
+                    background: '#a3e635',
+                    color: '#052e16',
+                  }}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                >
+                  {isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onNextTrack?.(); }}
+                  style={iconBtnStyle}
+                  aria-label="Next"
+                >
+                  <SkipForward size={13} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
           );
         })()}
