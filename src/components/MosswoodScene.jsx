@@ -18,6 +18,7 @@ const DEFAULT_CLOCK_STYLE = { opacity: 1, scale: 1, rotate: 0, hue: null };
 const DEFAULT_TICKET_PREFS = {
   visibleCards: { weather: true, calc: true, notes: true },
   visibilityMode: 'permanent', // 'permanent' | 'hover'
+  playerDisplayMode: 'playlist_hover', // 'playlist_hover' | 'song_always'
 };
 
 function loadTicketPrefs() {
@@ -32,6 +33,7 @@ function loadTicketPrefs() {
         notes: p?.visibleCards?.notes !== false,
       },
       visibilityMode: p?.visibilityMode === 'hover' ? 'hover' : 'permanent',
+      playerDisplayMode: p?.playerDisplayMode === 'song_always' ? 'song_always' : 'playlist_hover',
     };
   } catch {
     return DEFAULT_TICKET_PREFS;
@@ -197,6 +199,7 @@ function buildTaperedTonguePath(x1, y1, cx, cy, x2, y2, progress = 1, baseHalfW 
 export default function MosswoodScene({
   currentScene,
   currentTrack,
+  activePlaylistName = '',
   isPlaying,
   currentTime = 0,
   duration = 0,
@@ -219,6 +222,7 @@ export default function MosswoodScene({
   const [clockStyle, setClockStyle] = useState(() => loadClockStyle());
   const [ticketPrefs, setTicketPrefs] = useState(() => loadTicketPrefs());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [playerHovered, setPlayerHovered] = useState(false);
   const [clockMenu, setClockMenu] = useState(null); // { left, top } | null
 
   useEffect(() => {
@@ -1897,7 +1901,16 @@ export default function MosswoodScene({
         </div>
 
         {/* Translucent Forest Player Card */}
+        {(() => {
+          const cleanPlaylistName = typeof activePlaylistName === 'string' ? activePlaylistName.trim() : '';
+          const showPlaylistView =
+            ticketPrefs.playerDisplayMode !== 'song_always' &&
+            Boolean(cleanPlaylistName) &&
+            !playerHovered;
+          return (
         <div
+          onMouseEnter={() => setPlayerHovered(true)}
+          onMouseLeave={() => setPlayerHovered(false)}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -1909,33 +1922,55 @@ export default function MosswoodScene({
             WebkitBackdropFilter: 'blur(18px) saturate(140%)',
             border: '1px solid rgba(134, 239, 172, 0.24)',
             boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
+            transition: 'border-color 0.2s ease',
           }}
         >
-          <img
-            src={getSafeTrackCover(currentTrack?.cover)}
-            alt={currentTrack?.title || 'Now Playing'}
-            onLoad={handleTrackCoverLoad}
-            onError={handleTrackCoverError}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              objectFit: 'cover',
-              flexShrink: 0,
-            }}
-          />
+          {showPlaylistView ? (
+            <div
+              aria-hidden="true"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, rgba(132, 204, 22, 0.28), rgba(22, 101, 52, 0.55))',
+                border: '1px solid rgba(163, 230, 53, 0.35)',
+                color: '#bef264',
+              }}
+            >
+              <Music size={18} />
+            </div>
+          ) : (
+            <img
+              src={getSafeTrackCover(currentTrack?.cover)}
+              alt={currentTrack?.title || 'Now Playing'}
+              onLoad={handleTrackCoverLoad}
+              onError={handleTrackCoverError}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                objectFit: 'cover',
+                flexShrink: 0,
+              }}
+            />
+          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
                 fontSize: 13,
                 fontWeight: 700,
-                color: '#ecfdf5',
+                color: showPlaylistView ? '#d9f99d' : '#ecfdf5',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                transition: 'color 0.18s ease',
               }}
             >
-              {currentTrack?.title || 'Mosswood'}
+              {showPlaylistView ? cleanPlaylistName : (currentTrack?.title || 'Mosswood')}
             </div>
             <div
               style={{
@@ -1946,7 +1981,7 @@ export default function MosswoodScene({
                 textOverflow: 'ellipsis',
               }}
             >
-              {currentTrack?.artist || 'Select a track'}
+              {showPlaylistView ? 'Playlist • hover for song' : (currentTrack?.artist || 'Select a track')}
             </div>
             <div
               ref={seekBarRef}
@@ -2038,6 +2073,8 @@ export default function MosswoodScene({
             </button>
           </div>
         </div>
+          );
+        })()}
       </div>
 
       {/* Draggable Playful Clock (right-click to customize transparency, size, rotation & color) */}
@@ -2456,6 +2493,50 @@ export default function MosswoodScene({
                 );
               })}
             </div>
+          </div>
+
+          {/* Player card title display mode */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(187, 247, 208, 0.75)' }}>
+              Player Title
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {[
+                { key: 'playlist_hover', label: 'Playlist Name' },
+                { key: 'song_always', label: 'Always Song' },
+              ].map((opt) => {
+                const active = (ticketPrefs.playerDisplayMode || 'playlist_hover') === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() =>
+                      setTicketPrefs((prev) => ({
+                        ...prev,
+                        playerDisplayMode: opt.key,
+                      }))
+                    }
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 10,
+                      border: active
+                        ? '1px solid #a3e635'
+                        : '1px solid rgba(255, 255, 255, 0.14)',
+                      background: active ? 'rgba(132, 204, 22, 0.24)' : 'rgba(255, 255, 255, 0.05)',
+                      color: active ? '#ecfccb' : 'rgba(236, 253, 245, 0.7)',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span style={{ fontSize: 10, color: 'rgba(187, 247, 208, 0.62)', lineHeight: 1.35 }}>
+              Shows the current playlist at rest and reveals song details on hover, or always shows the song.
+            </span>
           </div>
         </div>
       )}

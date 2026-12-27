@@ -4243,6 +4243,7 @@ export default function App() {
           <MosswoodScene
             currentScene={currentScene}
             currentTrack={currentTrack}
+            activePlaylistName={activePlayingPlaylist?.title || activePlayingPlaylist?.name || ''}
             isPlaying={isPlaying}
             currentTime={currentTime}
             duration={duration}
