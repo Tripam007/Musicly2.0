@@ -1146,6 +1146,11 @@ export default function MosswoodScene({
           box-shadow: 0 0 8px rgba(163, 230, 53, 0.7);
           cursor: pointer;
         }
+        .mw-clock-btn:focus,
+        .mw-clock-btn:focus-visible {
+          outline: none !important;
+          box-shadow: none !important;
+        }
         /* Reveal on-hover ticket cards and edge-hidden hamburger button during TourBot spotlight */
         html[data-mw-tour-step="mosswood-tickets"] [data-tour="mosswood-tickets"],
         html[data-mw-tour-step="mosswood-tickets"] [data-mosswood-ticket="true"] {
@@ -2133,6 +2138,7 @@ export default function MosswoodScene({
       <button
         ref={clockRef}
         type="button"
+        className="mw-clock-btn"
         data-mosswood-ui="true"
         data-tour="mosswood-clock"
         onContextMenu={handleClockContextMenu}
@@ -2154,6 +2160,8 @@ export default function MosswoodScene({
             : { top: '20%', right: '17%' }),
           background: 'transparent',
           border: 'none',
+          outline: 'none',
+          boxShadow: 'none',
           padding: 0,
           cursor: draggingKey === 'clock' ? 'grabbing' : 'default',
           touchAction: 'none',
