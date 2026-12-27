@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Music, Image as ImageIcon, X, Menu, LogOut, Settings, Check, SlidersHorizontal } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import MosswoodTicketWidgets from './MosswoodTicketWidgets';
 
@@ -13,7 +13,30 @@ const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v2';
 const MENU_DOCK_KEY = 'musicly_mosswood_menu_dock_v1';
 const FROG_PREFS_KEY = 'musicly_mosswood_frog_prefs_v1';
 const CLOCK_STYLE_KEY = 'musicly_mosswood_clock_style_v1';
+const TICKET_PREFS_KEY = 'musicly_mosswood_ticket_prefs_v1';
 const DEFAULT_CLOCK_STYLE = { opacity: 1, scale: 1, rotate: 0, hue: null };
+const DEFAULT_TICKET_PREFS = {
+  visibleCards: { weather: true, calc: true, notes: true },
+  visibilityMode: 'permanent', // 'permanent' | 'hover'
+};
+
+function loadTicketPrefs() {
+  try {
+    const raw = localStorage.getItem(TICKET_PREFS_KEY);
+    if (!raw) return DEFAULT_TICKET_PREFS;
+    const p = JSON.parse(raw);
+    return {
+      visibleCards: {
+        weather: p?.visibleCards?.weather !== false,
+        calc: p?.visibleCards?.calc !== false,
+        notes: p?.visibleCards?.notes !== false,
+      },
+      visibilityMode: p?.visibilityMode === 'hover' ? 'hover' : 'permanent',
+    };
+  } catch {
+    return DEFAULT_TICKET_PREFS;
+  }
+}
 
 function loadClockStyle() {
   try {
@@ -181,6 +204,7 @@ export default function MosswoodScene({
   onPrevTrack,
   onOpenPlaylistDrawer,
   onOpenSceneModal,
+  onOpenAudioSettings,
   onClose,
   isFavorite = false,
   onToggleFavorite,
@@ -188,7 +212,33 @@ export default function MosswoodScene({
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
   const [clockStyle, setClockStyle] = useState(() => loadClockStyle());
+  const [ticketPrefs, setTicketPrefs] = useState(() => loadTicketPrefs());
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [clockMenu, setClockMenu] = useState(null); // { left, top } | null
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TICKET_PREFS_KEY, JSON.stringify(ticketPrefs));
+    } catch {
+      // ignore storage errors
+    }
+  }, [ticketPrefs]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    const onOutside = (e) => {
+      if (!e.target.closest('[data-mw-settings="true"]')) setSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    window.addEventListener('pointerdown', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('pointerdown', onOutside);
+    };
+  }, [settingsOpen]);
   const [clockMenuDragging, setClockMenuDragging] = useState(false);
   const clockMenuDragRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1429,7 +1479,7 @@ export default function MosswoodScene({
             alignItems: 'center',
             gap: 8,
             overflow: 'hidden',
-            maxWidth: menuOpen ? 320 : 0,
+            maxWidth: menuOpen ? 440 : 0,
             opacity: menuOpen ? 1 : 0,
             transform: menuOpen
               ? 'translateX(0)'
@@ -1468,6 +1518,19 @@ export default function MosswoodScene({
           >
             <Music size={14} />
             <span>Library</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (menuAutoCloseRef.current) clearTimeout(menuAutoCloseRef.current);
+              setMenuOpen(false);
+              setSettingsOpen((v) => !v);
+            }}
+            style={pillBtnStyle}
+          >
+            <Settings size={14} />
+            <span>Settings</span>
           </button>
           <button
             type="button"
@@ -2066,10 +2129,192 @@ export default function MosswoodScene({
         </div>
       )}
 
+      {/* Mosswood Settings Panel (Widgets, Hover/Permanent mode & Audio/Tactile Settings) */}
+      {settingsOpen && (
+        <div
+          data-mosswood-ui="true"
+          data-mw-settings="true"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            top: 64,
+            right: 24,
+            width: 280,
+            maxWidth: 'calc(100vw - 32px)',
+            padding: '16px',
+            borderRadius: 20,
+            background: 'rgba(8, 28, 14, 0.88)',
+            backdropFilter: 'blur(24px) saturate(150%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+            border: '1px solid rgba(134, 239, 172, 0.28)',
+            boxShadow: '0 22px 54px rgba(0, 0, 0, 0.58)',
+            color: '#ecfdf5',
+            zIndex: 35,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#bbf7d0' }}>
+              Mosswood Settings
+            </span>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              aria-label="Close Mosswood settings"
+              style={{ ...iconBtnStyle, width: 24, height: 24 }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          {/* Open full Audio Equalizer / Data & Streaming / Tactile Feedback settings */}
+          {onOpenAudioSettings && (
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                onOpenAudioSettings();
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 9,
+                padding: '9px 12px',
+                borderRadius: 12,
+                background: 'rgba(132, 204, 22, 0.16)',
+                border: '1px solid rgba(163, 230, 53, 0.36)',
+                color: '#ecfccb',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <SlidersHorizontal size={14} color="#a3e635" />
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span>Audio &amp; Tactile Settings</span>
+                <span style={{ fontSize: 10, color: 'rgba(217, 249, 157, 0.72)', fontWeight: 500 }}>
+                  Equalizer • Data &amp; Streaming • Feedback
+                </span>
+              </div>
+            </button>
+          )}
+
+          {/* Tick options for which ticket cards to show */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(187, 247, 208, 0.75)' }}>
+              Visible Boxes
+            </span>
+            {[
+              { key: 'weather', label: 'Weather' },
+              { key: 'calc', label: 'Calculator (0–9 keys)' },
+              { key: 'notes', label: 'Notes & To-Do' },
+            ].map((item) => {
+              const checked = Boolean(ticketPrefs.visibleCards[item.key]);
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() =>
+                    setTicketPrefs((prev) => ({
+                      ...prev,
+                      visibleCards: {
+                        ...prev.visibleCards,
+                        [item.key]: !prev.visibleCards[item.key],
+                      },
+                    }))
+                  }
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '7px 10px',
+                    borderRadius: 10,
+                    border: checked
+                      ? '1px solid rgba(163, 230, 53, 0.45)'
+                      : '1px solid rgba(255, 255, 255, 0.12)',
+                    background: checked ? 'rgba(132, 204, 22, 0.14)' : 'rgba(255, 255, 255, 0.04)',
+                    color: checked ? '#ecfccb' : 'rgba(236, 253, 245, 0.65)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 16,
+                      height: 16,
+                      borderRadius: 5,
+                      border: checked ? '1px solid #a3e635' : '1px solid rgba(255,255,255,0.3)',
+                      background: checked ? '#a3e635' : 'transparent',
+                      color: '#052e16',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {checked && <Check size={11} strokeWidth={3} />}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Permanent vs Transparent (Hover Only) mode */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(187, 247, 208, 0.75)' }}>
+              Box Visibility
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {[
+                { key: 'permanent', label: 'Permanent' },
+                { key: 'hover', label: 'On Hover' },
+              ].map((opt) => {
+                const active = ticketPrefs.visibilityMode === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() =>
+                      setTicketPrefs((prev) => ({
+                        ...prev,
+                        visibilityMode: opt.key,
+                      }))
+                    }
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 10,
+                      border: active
+                        ? '1px solid #a3e635'
+                        : '1px solid rgba(255, 255, 255, 0.14)',
+                      background: active ? 'rgba(132, 204, 22, 0.24)' : 'rgba(255, 255, 255, 0.05)',
+                      color: active ? '#ecfccb' : 'rgba(236, 253, 245, 0.7)',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Transparent Perforated Ticket Cards: Weather, Calculator & Notes/To-Do */}
       <MosswoodTicketWidgets
         onGuidesChange={setGuides}
         otherWidgetRefs={[playerRef, clockRef]}
+        visibleCards={ticketPrefs.visibleCards}
+        visibilityMode={ticketPrefs.visibilityMode}
       />
 
       {/* Bottom-Right Compact Date Pill */}

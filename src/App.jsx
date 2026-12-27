@@ -4255,6 +4255,7 @@ export default function App() {
               setIsDrawerOpen(true);
             }}
             onOpenSceneModal={() => setIsSceneOpen(true)}
+            onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
             onClose={handleReturnToHomeScene}
             isFavorite={favorites.includes(currentTrack?.id)}
             onToggleFavorite={handleToggleFavorite}

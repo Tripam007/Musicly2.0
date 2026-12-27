@@ -183,10 +183,16 @@ const baseCardStyle = {
   overflow: 'hidden',
 };
 
-export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs = [] }) {
+export default function MosswoodTicketWidgets({
+  onGuidesChange,
+  otherWidgetRefs = [],
+  visibleCards = { weather: true, calc: true, notes: true },
+  visibilityMode = 'permanent', // 'permanent' | 'hover'
+}) {
   /* ---------------- Draggable Positions + Symmetry Guides ---------------- */
   const [ticketPos, setTicketPos] = useState(() => loadTicketPositions());
   const [draggingId, setDraggingId] = useState(null);
+  const [hoveredId, setHoveredId] = useState(null);
   const dragRef = useRef(null);
   const weatherRef = useRef(null);
   const calcRef = useRef(null);
@@ -443,7 +449,7 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
   const [calcExpr, setCalcExpr] = useState('');
   const [calcResult, setCalcResult] = useState('0');
 
-  const handleCalcKey = (key) => {
+  const handleCalcKey = useCallback((key) => {
     if (key === 'C') {
       setCalcExpr('');
       setCalcResult('0');
@@ -454,17 +460,54 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
       return;
     }
     if (key === '=') {
-      const val = safeEvaluate(calcExpr || calcResult);
-      if (val !== null) {
-        setCalcResult(val);
-        setCalcExpr(val);
-      } else {
+      setCalcExpr((prevExpr) => {
+        const val = safeEvaluate(prevExpr || calcResult);
+        if (val !== null) {
+          setCalcResult(val);
+          return val;
+        }
         setCalcResult('Err');
-      }
+        return prevExpr;
+      });
       return;
     }
     setCalcExpr((prev) => (prev.length < 18 ? prev + key : prev));
-  };
+  }, [calcResult]);
+
+  // Route number keys (0-9) and math operators exclusively to the Calculator when enabled
+  useEffect(() => {
+    if (!visibleCards.calc) return;
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+
+      const k = e.key;
+      if (/^[0-9]$/.test(k) || k === '.' || k === '+' || k === '-') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCalcKey(k);
+      } else if (k === '*') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCalcKey('×');
+      } else if (k === '/') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCalcKey('÷');
+      } else if (k === 'Enter' || k === '=') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCalcKey('=');
+      } else if (k === 'Backspace') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCalcKey('DEL');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [visibleCards.calc, handleCalcKey]);
 
   /* ---------------- Notes / To-Do List ---------------- */
   const [todos, setTodos] = useState(() => loadTodos());
@@ -516,10 +559,13 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
       `}</style>
 
       {/* Card 1: Current Weather (Translucent Emerald-Teal Ticket) */}
+      {visibleCards.weather && (
       <div
         ref={weatherRef}
         data-mosswood-ui="true"
         onClick={(e) => e.stopPropagation()}
+        onMouseEnter={() => setHoveredId('weather')}
+        onMouseLeave={() => setHoveredId((prev) => (prev === 'weather' ? null : prev))}
         onPointerDown={(e) => startCardDrag('weather', e)}
         onPointerMove={moveCardDrag}
         onPointerUp={endCardDrag}
@@ -533,6 +579,11 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           zIndex: draggingId === 'weather' ? 20 : 11,
           cursor: draggingId === 'weather' ? 'grabbing' : 'default',
           touchAction: 'none',
+          opacity:
+            visibilityMode === 'hover' && hoveredId !== 'weather' && draggingId !== 'weather'
+              ? 0.04
+              : 1,
+          transition: 'opacity 0.24s ease',
           background:
             'linear-gradient(145deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.38) 100%)',
           border: '1px solid rgba(110, 231, 183, 0.34)',
@@ -715,12 +766,16 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           </>
         )}
       </div>
+      )}
 
       {/* Card 2: Mini Calculator (Translucent Warm Amber Ticket) */}
+      {visibleCards.calc && (
       <div
         ref={calcRef}
         data-mosswood-ui="true"
         onClick={(e) => e.stopPropagation()}
+        onMouseEnter={() => setHoveredId('calc')}
+        onMouseLeave={() => setHoveredId((prev) => (prev === 'calc' ? null : prev))}
         onPointerDown={(e) => startCardDrag('calc', e)}
         onPointerMove={moveCardDrag}
         onPointerUp={endCardDrag}
@@ -734,6 +789,11 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           zIndex: draggingId === 'calc' ? 20 : 11,
           cursor: draggingId === 'calc' ? 'grabbing' : 'default',
           touchAction: 'none',
+          opacity:
+            visibilityMode === 'hover' && hoveredId !== 'calc' && draggingId !== 'calc'
+              ? 0.04
+              : 1,
+          transition: 'opacity 0.24s ease',
           width: 196,
           background:
             'linear-gradient(145deg, rgba(251, 191, 36, 0.22) 0%, rgba(120, 53, 15, 0.34) 100%)',
@@ -826,12 +886,16 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           })}
         </div>
       </div>
+      )}
 
       {/* Card 3: Notes / To-Do List (Translucent Lavender-Violet Ticket) */}
+      {visibleCards.notes && (
       <div
         ref={notesRef}
         data-mosswood-ui="true"
         onClick={(e) => e.stopPropagation()}
+        onMouseEnter={() => setHoveredId('notes')}
+        onMouseLeave={() => setHoveredId((prev) => (prev === 'notes' ? null : prev))}
         onPointerDown={(e) => startCardDrag('notes', e)}
         onPointerMove={moveCardDrag}
         onPointerUp={endCardDrag}
@@ -845,6 +909,11 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           zIndex: draggingId === 'notes' ? 20 : 11,
           cursor: draggingId === 'notes' ? 'grabbing' : 'default',
           touchAction: 'none',
+          opacity:
+            visibilityMode === 'hover' && hoveredId !== 'notes' && draggingId !== 'notes'
+              ? 0.04
+              : 1,
+          transition: 'opacity 0.24s ease',
           width: 222,
           background:
             'linear-gradient(145deg, rgba(192, 132, 252, 0.24) 0%, rgba(59, 7, 100, 0.36) 100%)',
@@ -1022,6 +1091,7 @@ export default function MosswoodTicketWidgets({ onGuidesChange, otherWidgetRefs 
           </button>
         </form>
       </div>
+      )}
     </>
   );
 }
