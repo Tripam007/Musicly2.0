@@ -207,6 +207,9 @@ export default function MosswoodScene({
   onOpenPlaylistDrawer,
   onOpenSceneModal,
   onOpenAudioSettings,
+  onOpenCoffeeModal,
+  isCoffeeOpen = false,
+  isAdmin = false,
   onClose,
   isFavorite = false,
   onToggleFavorite,
@@ -2487,7 +2490,7 @@ export default function MosswoodScene({
           position: 'fixed',
           ...(widgetPos.date
             ? { left: widgetPos.date.left, top: widgetPos.date.top }
-            : { bottom: 24, right: 24 }),
+            : { bottom: 24, right: 92 }),
           padding: '9px 14px',
           borderRadius: 14,
           background: calendarOpen ? 'rgba(132, 204, 22, 0.24)' : 'rgba(8, 28, 14, 0.72)',
@@ -2642,6 +2645,39 @@ export default function MosswoodScene({
           </div>
         );
       })()}
+      {/* Steaming Coffee Cup Button in Bottom-Right Corner */}
+      {onOpenCoffeeModal && (
+        <button
+          type="button"
+          data-mosswood-ui="true"
+          className={`corner-coffee-cup-btn ${isCoffeeOpen ? 'cup-active' : ''} ${isAdmin ? 'admin-coffee-cup' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenCoffeeModal();
+          }}
+          aria-label={isAdmin ? 'Coffee Earnings & Received Ledger' : 'Buy me a coffee'}
+          style={{
+            position: 'fixed',
+            bottom: 18,
+            right: 20,
+            zIndex: 14,
+          }}
+        >
+          <div className="realistic-cup-container">
+            <div className="cup-smoke-stream" aria-hidden="true">
+              <span className="cup-smoke-wisp wisp-1"></span>
+              <span className="cup-smoke-wisp wisp-2"></span>
+              <span className="cup-smoke-wisp wisp-3"></span>
+              <span className="cup-smoke-wisp wisp-4"></span>
+            </div>
+            <img
+              src="/assets/images/coffee_cup_real.jpg"
+              alt="Steaming Coffee Cup"
+              className="borderless-coffee-img"
+            />
+          </div>
+        </button>
+      )}
     </div>
   );
 }

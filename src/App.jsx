@@ -4256,6 +4256,9 @@ export default function App() {
             }}
             onOpenSceneModal={() => setIsSceneOpen(true)}
             onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
+            onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
+            isCoffeeOpen={isCoffeeOpen}
+            isAdmin={isAdmin}
             onClose={handleReturnToHomeScene}
             isFavorite={favorites.includes(currentTrack?.id)}
             onToggleFavorite={handleToggleFavorite}
