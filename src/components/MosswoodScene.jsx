@@ -680,18 +680,65 @@ export default function MosswoodScene({
     }
   }, []);
 
+  const lastViewportRef = useRef({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 720,
+  });
+
   useEffect(() => {
-    const handleResize = () => {
+    const rescaleAllWidgets = () => {
+      const newW = window.innerWidth;
+      const newH = window.innerHeight;
+      const oldW = lastViewportRef.current.w;
+      const oldH = lastViewportRef.current.h;
+      if (newW === oldW && newH === oldH) return;
+
+      const scalePos = (pos, el, fallbackW, fallbackH) => {
+        if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
+        const rect = el?.getBoundingClientRect();
+        const w = rect?.width || fallbackW;
+        const h = rect?.height || fallbackH;
+        const pad = 8;
+        const oldSpanX = Math.max(1, oldW - w - pad * 2);
+        const oldSpanY = Math.max(1, oldH - h - pad * 2);
+        const newSpanX = Math.max(1, newW - w - pad * 2);
+        const newSpanY = Math.max(1, newH - h - pad * 2);
+        const rx = Math.min(1, Math.max(0, (pos.left - pad) / oldSpanX));
+        const ry = Math.min(1, Math.max(0, (pos.top - pad) / oldSpanY));
+        return {
+          left: Math.round(pad + rx * newSpanX),
+          top: Math.round(pad + ry * newSpanY),
+        };
+      };
+
       setWidgetPos((prev) => {
         const next = {};
-        if (prev.player) next.player = clampPos(prev.player, 280, 120);
-        if (prev.clock) next.clock = clampPos(prev.clock, 220, 96);
-        if (prev.date) next.date = clampPos(prev.date, 126, 40);
+        if (prev.player) next.player = scalePos(prev.player, playerRef.current, 280, 120);
+        if (prev.clock) next.clock = scalePos(prev.clock, clockRef.current, 220, 96);
+        if (prev.date) next.date = scalePos(prev.date, dateRef.current, 126, 40);
         return next;
       });
+
+      setMenuDock((prev) => {
+        const maxOldTop = Math.max(1, oldH - 62 - 8);
+        const maxNewTop = Math.max(1, newH - 62 - 8);
+        const ry = Math.min(1, Math.max(0, (prev.top - 8) / maxOldTop));
+        return {
+          ...prev,
+          top: Math.round(8 + ry * maxNewTop),
+          offset: Math.min(110, Math.max(8, prev.offset)),
+        };
+      });
+
+      lastViewportRef.current = { w: newW, h: newH };
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+
+    window.addEventListener('resize', rescaleAllWidgets);
+    document.addEventListener('fullscreenchange', rescaleAllWidgets);
+    return () => {
+      window.removeEventListener('resize', rescaleAllWidgets);
+      document.removeEventListener('fullscreenchange', rescaleAllWidgets);
+    };
   }, []);
 
   // Interactive frog + tongue + eye-tracking state (persisted in localStorage)

@@ -203,18 +203,54 @@ export default function MosswoodTicketWidgets({
     saveTicketPositions(ticketPos);
   }, [ticketPos]);
 
+  const lastTicketViewportRef = useRef({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 720,
+  });
+
   useEffect(() => {
-    const handleResize = () => {
+    const rescaleTickets = () => {
+      const newW = window.innerWidth;
+      const newH = window.innerHeight;
+      const oldW = lastTicketViewportRef.current.w;
+      const oldH = lastTicketViewportRef.current.h;
+      if (newW === oldW && newH === oldH) return;
+
+      const scaleCard = (pos, el, fallbackW, fallbackH) => {
+        if (!pos || !Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
+        const rect = el?.getBoundingClientRect();
+        const w = rect?.width || fallbackW;
+        const h = rect?.height || fallbackH;
+        const pad = 8;
+        const oldSpanX = Math.max(1, oldW - w - pad * 2);
+        const oldSpanY = Math.max(1, oldH - h - pad * 2);
+        const newSpanX = Math.max(1, newW - w - pad * 2);
+        const newSpanY = Math.max(1, newH - h - pad * 2);
+        const rx = Math.min(1, Math.max(0, (pos.left - pad) / oldSpanX));
+        const ry = Math.min(1, Math.max(0, (pos.top - pad) / oldSpanY));
+        return {
+          left: Math.round(pad + rx * newSpanX),
+          top: Math.round(pad + ry * newSpanY),
+        };
+      };
+
       setTicketPos((prev) => {
         const next = {};
-        if (prev.weather) next.weather = clampTicketPos(prev.weather, 204, 152);
-        if (prev.calc) next.calc = clampTicketPos(prev.calc, 196, 152);
-        if (prev.notes) next.notes = clampTicketPos(prev.notes, 222, 152);
+        if (prev.weather) next.weather = scaleCard(prev.weather, weatherRef.current, 204, 152);
+        if (prev.calc) next.calc = scaleCard(prev.calc, calcRef.current, 196, 152);
+        if (prev.notes) next.notes = scaleCard(prev.notes, notesRef.current, 222, 152);
         return next;
       });
+
+      lastTicketViewportRef.current = { w: newW, h: newH };
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+
+    window.addEventListener('resize', rescaleTickets);
+    document.addEventListener('fullscreenchange', rescaleTickets);
+    return () => {
+      window.removeEventListener('resize', rescaleTickets);
+      document.removeEventListener('fullscreenchange', rescaleTickets);
+    };
   }, []);
 
   const startCardDrag = useCallback((id, e) => {
