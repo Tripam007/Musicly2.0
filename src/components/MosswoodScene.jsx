@@ -1939,7 +1939,13 @@ export default function MosswoodScene({
           </div>
 
           {/* Transparency */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <label
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setClockStyle((s) => ({ ...s, opacity: DEFAULT_CLOCK_STYLE.opacity }));
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 5 }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
               <span>Transparency</span>
               <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
@@ -1960,7 +1966,13 @@ export default function MosswoodScene({
           </label>
 
           {/* Size */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <label
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setClockStyle((s) => ({ ...s, scale: DEFAULT_CLOCK_STYLE.scale }));
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 5 }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
               <span>Size</span>
               <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
@@ -1981,7 +1993,13 @@ export default function MosswoodScene({
           </label>
 
           {/* Rotation */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <label
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setClockStyle((s) => ({ ...s, rotate: DEFAULT_CLOCK_STYLE.rotate }));
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 5 }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
               <span>Rotation</span>
               <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
@@ -2002,7 +2020,13 @@ export default function MosswoodScene({
           </label>
 
           {/* Color Hue Bar + White reset swatch */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <label
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setClockStyle((s) => ({ ...s, hue: DEFAULT_CLOCK_STYLE.hue }));
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 5 }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#dcfce7' }}>
               <span>Color</span>
               <button
