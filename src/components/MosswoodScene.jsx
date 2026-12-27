@@ -12,6 +12,28 @@ const BAR_CONFIG = Array.from({ length: BARS }, (_, i) => ({
 const WIDGET_POS_KEY = 'musicly_mosswood_widget_pos_v2';
 const MENU_DOCK_KEY = 'musicly_mosswood_menu_dock_v1';
 const FROG_PREFS_KEY = 'musicly_mosswood_frog_prefs_v1';
+const CLOCK_STYLE_KEY = 'musicly_mosswood_clock_style_v1';
+const DEFAULT_CLOCK_STYLE = { opacity: 1, scale: 1, rotate: 0, hue: null };
+
+function loadClockStyle() {
+  try {
+    const raw = localStorage.getItem(CLOCK_STYLE_KEY);
+    if (!raw) return DEFAULT_CLOCK_STYLE;
+    const p = JSON.parse(raw);
+    return {
+      opacity: Number.isFinite(p?.opacity) ? Math.min(1, Math.max(0.15, p.opacity)) : 1,
+      scale: Number.isFinite(p?.scale) ? Math.min(1.8, Math.max(0.5, p.scale)) : 1,
+      rotate: Number.isFinite(p?.rotate) ? Math.min(180, Math.max(-180, p.rotate)) : 0,
+      hue: p?.hue === null || p?.hue === undefined
+        ? null
+        : Number.isFinite(p.hue)
+        ? Math.min(360, Math.max(0, p.hue))
+        : null,
+    };
+  } catch {
+    return DEFAULT_CLOCK_STYLE;
+  }
+}
 
 function loadFrogPrefs() {
   try {
@@ -165,7 +187,44 @@ export default function MosswoodScene({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [is24Hour, setIs24Hour] = useState(true);
+  const [clockStyle, setClockStyle] = useState(() => loadClockStyle());
+  const [clockMenu, setClockMenu] = useState(null); // { left, top } | null
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLOCK_STYLE_KEY, JSON.stringify(clockStyle));
+    } catch {
+      // ignore storage errors
+    }
+  }, [clockStyle]);
+
+  useEffect(() => {
+    if (!clockMenu) return;
+    const closeOnEsc = (e) => {
+      if (e.key === 'Escape') setClockMenu(null);
+    };
+    const closeOnOutside = (e) => {
+      if (!e.target.closest('[data-clock-menu="true"]')) setClockMenu(null);
+    };
+    window.addEventListener('keydown', closeOnEsc);
+    window.addEventListener('pointerdown', closeOnOutside);
+    return () => {
+      window.removeEventListener('keydown', closeOnEsc);
+      window.removeEventListener('pointerdown', closeOnOutside);
+    };
+  }, [clockMenu]);
+
+  const handleClockContextMenu = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const menuW = 248;
+    const menuH = 264;
+    const pad = 12;
+    const left = Math.min(Math.max(pad, e.clientX), Math.max(pad, window.innerWidth - menuW - pad));
+    const top = Math.min(Math.max(pad, e.clientY), Math.max(pad, window.innerHeight - menuH - pad));
+    setClockMenu({ left, top });
+  }, []);
   const [menuHovered, setMenuHovered] = useState(false);
   const [menuDock, setMenuDock] = useState(() => loadMenuDock());
   const [menuDragging, setMenuDragging] = useState(false);
@@ -841,6 +900,35 @@ export default function MosswoodScene({
         @keyframes mwEqBounce {
           0%, 100% { transform: scaleY(0.24); }
           50% { transform: scaleY(1); }
+        }
+        .mw-clock-slider {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          height: 6px;
+          border-radius: 999px;
+          outline: none;
+          cursor: pointer;
+        }
+        .mw-clock-slider::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background: #ecfccb;
+          border: 2px solid #4d7c0f;
+          box-shadow: 0 0 8px rgba(163, 230, 53, 0.7);
+          cursor: pointer;
+        }
+        .mw-clock-slider::-moz-range-thumb {
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background: #ecfccb;
+          border: 2px solid #4d7c0f;
+          box-shadow: 0 0 8px rgba(163, 230, 53, 0.7);
+          cursor: pointer;
         }
       `}</style>
 
@@ -1695,11 +1783,12 @@ export default function MosswoodScene({
         </div>
       </div>
 
-      {/* Draggable Playful Bold White Clock (matching the Mosswood canopy aesthetic) */}
+      {/* Draggable Playful Clock (right-click to customize transparency, size, rotation & color) */}
       <button
         ref={clockRef}
         type="button"
         data-mosswood-ui="true"
+        onContextMenu={handleClockContextMenu}
         onPointerDown={(e) => startDrag('clock', e, false)}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -1725,7 +1814,10 @@ export default function MosswoodScene({
           fontSize: 'clamp(3.6rem, 8.6vw, 6.8rem)',
           fontWeight: 700,
           letterSpacing: '0.03em',
-          color: '#ffffff',
+          color: clockStyle.hue === null ? '#ffffff' : `hsl(${clockStyle.hue}, 92%, 76%)`,
+          opacity: clockStyle.opacity,
+          transform: `scale(${clockStyle.scale}) rotate(${clockStyle.rotate}deg)`,
+          transformOrigin: '50% 50%',
           fontVariantNumeric: 'tabular-nums',
           textShadow: '0 8px 26px rgba(2, 20, 8, 0.72), 0 3px 0 rgba(20, 83, 45, 0.65)',
           lineHeight: 1,
@@ -1734,6 +1826,173 @@ export default function MosswoodScene({
       >
         {displayHour}:{displayMin}
       </button>
+
+      {/* Matching Right-Click Clock Style Popover (Transparency, Size, Rotation & Color) */}
+      {clockMenu && (
+        <div
+          data-mosswood-ui="true"
+          data-clock-menu="true"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+          style={{
+            position: 'fixed',
+            left: clockMenu.left,
+            top: clockMenu.top,
+            width: 248,
+            padding: '14px 16px',
+            borderRadius: 18,
+            background: 'rgba(8, 28, 14, 0.86)',
+            backdropFilter: 'blur(22px) saturate(150%)',
+            WebkitBackdropFilter: 'blur(22px) saturate(150%)',
+            border: '1px solid rgba(134, 239, 172, 0.28)',
+            boxShadow: '0 18px 44px rgba(0, 0, 0, 0.55)',
+            color: '#ecfdf5',
+            zIndex: 30,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#bbf7d0' }}>
+              Clock Style
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => setClockStyle(DEFAULT_CLOCK_STYLE)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(134, 239, 172, 0.22)',
+                  borderRadius: 999,
+                  padding: '2px 9px',
+                  color: '#d9f99d',
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setClockMenu(null)}
+                aria-label="Close clock style menu"
+                style={{
+                  ...iconBtnStyle,
+                  width: 22,
+                  height: 22,
+                }}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Transparency */}
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
+              <span>Transparency</span>
+              <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                {Math.round(clockStyle.opacity * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={15}
+              max={100}
+              value={Math.round(clockStyle.opacity * 100)}
+              onChange={(e) => setClockStyle((s) => ({ ...s, opacity: Number(e.target.value) / 100 }))}
+              className="mw-clock-slider"
+              style={{
+                background: `linear-gradient(90deg, rgba(163,230,53,0.18) 0%, #a3e635 ${((clockStyle.opacity * 100 - 15) / 85) * 100}%, rgba(255,255,255,0.16) ${((clockStyle.opacity * 100 - 15) / 85) * 100}%)`,
+              }}
+            />
+          </label>
+
+          {/* Size */}
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
+              <span>Size</span>
+              <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                {Math.round(clockStyle.scale * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={50}
+              max={180}
+              value={Math.round(clockStyle.scale * 100)}
+              onChange={(e) => setClockStyle((s) => ({ ...s, scale: Number(e.target.value) / 100 }))}
+              className="mw-clock-slider"
+              style={{
+                background: `linear-gradient(90deg, #86efac 0%, #a3e635 ${((clockStyle.scale * 100 - 50) / 130) * 100}%, rgba(255,255,255,0.16) ${((clockStyle.scale * 100 - 50) / 130) * 100}%)`,
+              }}
+            />
+          </label>
+
+          {/* Rotation */}
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#dcfce7' }}>
+              <span>Rotation</span>
+              <span style={{ color: '#a3e635', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                {clockStyle.rotate}°
+              </span>
+            </div>
+            <input
+              type="range"
+              min={-180}
+              max={180}
+              value={clockStyle.rotate}
+              onChange={(e) => setClockStyle((s) => ({ ...s, rotate: Number(e.target.value) }))}
+              className="mw-clock-slider"
+              style={{
+                background: `linear-gradient(90deg, rgba(163,230,53,0.4) 0%, #a3e635 ${((clockStyle.rotate + 180) / 360) * 100}%, rgba(255,255,255,0.16) ${((clockStyle.rotate + 180) / 360) * 100}%)`,
+              }}
+            />
+          </label>
+
+          {/* Color Hue Bar + White reset swatch */}
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#dcfce7' }}>
+              <span>Color</span>
+              <button
+                type="button"
+                onClick={() => setClockStyle((s) => ({ ...s, hue: null }))}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  background: clockStyle.hue === null ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
+                  border: clockStyle.hue === null ? '1px solid #fff' : '1px solid rgba(255,255,255,0.22)',
+                  borderRadius: 999,
+                  padding: '2px 8px',
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  color: '#fff',
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ffffff' }} />
+                White
+              </button>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={360}
+              value={clockStyle.hue ?? 120}
+              onChange={(e) => setClockStyle((s) => ({ ...s, hue: Number(e.target.value) }))}
+              className="mw-clock-slider"
+              style={{
+                background:
+                  'linear-gradient(90deg, hsl(0,92%,70%), hsl(60,92%,70%), hsl(120,92%,70%), hsl(180,92%,70%), hsl(240,92%,70%), hsl(300,92%,70%), hsl(360,92%,70%))',
+              }}
+            />
+          </label>
+        </div>
+      )}
 
       {/* Transparent Perforated Ticket Cards: Weather, Calculator & Notes/To-Do */}
       <MosswoodTicketWidgets
