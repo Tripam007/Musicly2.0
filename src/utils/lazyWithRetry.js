@@ -9,6 +9,9 @@ export function isChunkLoadError(err) {
     msg.includes('Importing a module script failed') ||
     msg.includes('error loading dynamically imported module') ||
     msg.includes('Loading chunk') ||
+    msg.includes('Unable to preload CSS') ||
+    msg.includes('Expected a JavaScript') ||
+    msg.includes('MIME type') ||
     err?.name === 'ChunkLoadError'
   );
 }
@@ -29,6 +32,7 @@ export function triggerSafeChunkReload() {
 /**
  * React.lazy wrapper that automatically recovers from stale chunk hashes
  * after a new Vercel deployment by performing a one-time safe page reload.
+ * Never hangs Suspense indefinitely if the browser delays or blocks the reload.
  */
 export function lazyWithRetry(importer) {
   return lazy(async () => {
@@ -36,7 +40,9 @@ export function lazyWithRetry(importer) {
       return await importer();
     } catch (err) {
       if (isChunkLoadError(err) && triggerSafeChunkReload()) {
-        return new Promise(() => {});
+        // Wait briefly for the page reload to take effect; if it doesn't, surface the error
+        // to ErrorBoundary (which shows a Reload button) instead of staying stuck on the skeleton.
+        await new Promise((resolve) => setTimeout(resolve, 4000));
       }
       throw err;
     }
