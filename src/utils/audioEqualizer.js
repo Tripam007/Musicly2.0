@@ -41,7 +41,7 @@ export const EQ_PRESETS = [
     id: 'vocal_only',
     name: 'Vocal Only',
     desc: 'Isolate singer voice & attenuate background music',
-    bands: { bass: -12, lowMid: -9, mid: 8, highMid: 10, treble: -10 }
+    bands: { bass: -10, lowMid: -6, mid: 6, highMid: 6, treble: -4 }
   },
   {
     id: 'electronic',
@@ -91,9 +91,11 @@ class AudioEqualizerManager {
           const parsed = JSON.parse(stored);
           return {
             enabled: parsed.enabled ?? DEFAULT_EQ_STATE.enabled,
-            vocalIsolate: Boolean(parsed.vocalIsolate),
-            preset: parsed.preset || 'flat',
-            bands: { ...DEFAULT_EQ_STATE.bands, ...(parsed.bands || {}) }
+            vocalIsolate: false,
+            preset: parsed.preset === 'vocal_only' ? 'flat' : (parsed.preset || 'flat'),
+            bands: parsed.preset === 'vocal_only'
+              ? { ...DEFAULT_EQ_STATE.bands }
+              : { ...DEFAULT_EQ_STATE.bands, ...(parsed.bands || {}) }
           };
         }
       }
@@ -185,7 +187,7 @@ class AudioEqualizerManager {
       this.nodes.normalPathGain.gain.value = this.state.vocalIsolate && this.state.enabled ? 0 : 1;
 
       this.nodes.vocalPathGain = this.ctx.createGain();
-      this.nodes.vocalPathGain.gain.value = this.state.vocalIsolate && this.state.enabled ? 1.25 : 0;
+      this.nodes.vocalPathGain.gain.value = this.state.vocalIsolate && this.state.enabled ? 1.0 : 0;
 
       // Mid-channel extraction (sums center L+R to attenuate panned stereo instruments)
       this.nodes.splitter = this.ctx.createChannelSplitter(2);
@@ -197,16 +199,16 @@ class AudioEqualizerManager {
       this.nodes.midBus.gain.value = 1.0;
       this.nodes.merger = this.ctx.createChannelMerger(2);
 
-      // Tight vocal frequency bandpass (cuts kick/bass < 260 Hz and cymbals/air > 4.4 kHz)
+      // Natural vocal frequency bandpass (cuts kick/bass < 180 Hz and harsh air > 6.5 kHz)
       this.nodes.vocalHighPass = this.ctx.createBiquadFilter();
       this.nodes.vocalHighPass.type = 'highpass';
-      this.nodes.vocalHighPass.frequency.value = 260;
-      this.nodes.vocalHighPass.Q.value = 0.9;
+      this.nodes.vocalHighPass.frequency.value = 180;
+      this.nodes.vocalHighPass.Q.value = 0.7;
 
       this.nodes.vocalLowPass = this.ctx.createBiquadFilter();
       this.nodes.vocalLowPass.type = 'lowpass';
-      this.nodes.vocalLowPass.frequency.value = 4400;
-      this.nodes.vocalLowPass.Q.value = 0.85;
+      this.nodes.vocalLowPass.frequency.value = 6500;
+      this.nodes.vocalLowPass.Q.value = 0.7;
 
       // Normal path: input -> normalPathGain -> bass
       this.nodes.input.connect(this.nodes.normalPathGain);
@@ -321,10 +323,10 @@ class AudioEqualizerManager {
         this.nodes.normalPathGain.gain.cancelScheduledValues(now);
         this.nodes.vocalPathGain.gain.cancelScheduledValues(now);
         this.nodes.normalPathGain.gain.setTargetAtTime(isolateActive ? 0 : 1, now, 0.04);
-        this.nodes.vocalPathGain.gain.setTargetAtTime(isolateActive ? 1.25 : 0, now, 0.04);
+        this.nodes.vocalPathGain.gain.setTargetAtTime(isolateActive ? 1.0 : 0, now, 0.04);
       } catch (e) {
         this.nodes.normalPathGain.gain.value = isolateActive ? 0 : 1;
-        this.nodes.vocalPathGain.gain.value = isolateActive ? 1.25 : 0;
+        this.nodes.vocalPathGain.gain.value = isolateActive ? 1.0 : 0;
       }
     }
   }
