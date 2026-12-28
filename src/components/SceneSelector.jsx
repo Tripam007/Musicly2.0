@@ -85,6 +85,8 @@ export default function SceneSelector({
   onChangeOpacity,
   scenes = SCENES,
   isAdmin = false,
+  hasDonatedCoffee = false,
+  onOpenCoffeeModal,
   onUpdateSceneImage,
   onResetSceneImage,
   sceneOverrides = {}
@@ -115,6 +117,14 @@ export default function SceneSelector({
   const [activeDrag, setActiveDrag] = useState(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [imgNaturalSize, setImgNaturalSize] = useState({ width: 0, height: 0 });
+  const [lockedToast, setLockedToast] = useState(null);
+  const lockedToastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (lockedToastTimerRef.current) clearTimeout(lockedToastTimerRef.current);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -591,18 +601,55 @@ export default function SceneSelector({
             {scenes.map((scene) => {
               const isSelected = currentScene?.id === scene.id;
               const hasOverride = !!(sceneOverrides && sceneOverrides[scene.id]);
+              const isLocked = Boolean(scene.requiresCoffeeDonation) && !isAdmin && !hasDonatedCoffee;
 
               return (
                 <div
                   key={scene.id}
-                  className={`scene-card apple-glass-scene-card ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => onSelectScene(scene)}
+                  className={`scene-card apple-glass-scene-card ${isSelected ? 'is-selected' : ''} ${isLocked ? 'is-locked-scene' : ''}`}
+                  onClick={() => {
+                    if (isLocked) {
+                      setLockedToast('Buy me a coffee 😊 to unlock');
+                      if (lockedToastTimerRef.current) clearTimeout(lockedToastTimerRef.current);
+                      lockedToastTimerRef.current = setTimeout(() => setLockedToast(null), 3200);
+                      return;
+                    }
+                    onSelectScene(scene);
+                  }}
                 >
                   {/* Full-bleed background image or live video */}
                   {isLiveVisual(scene.image) ? (
-                    <video src={scene.image} autoPlay loop muted playsInline className="scene-bg-cover-img" />
+                    <video
+                      src={scene.image}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="scene-bg-cover-img"
+                      style={isLocked ? { filter: 'blur(7px) saturate(0.82)', transform: 'scale(1.08)' } : undefined}
+                    />
                   ) : (
-                    <img src={scene.image} alt={scene.name} className="scene-bg-cover-img" />
+                    <img
+                      src={scene.image}
+                      alt={scene.name}
+                      className="scene-bg-cover-img"
+                      style={isLocked ? { filter: 'blur(7px) saturate(0.82)', transform: 'scale(1.08)' } : undefined}
+                    />
+                  )}
+
+                  {/* Subtle dark frosted veil over locked scenes */}
+                  {isLocked && (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: 'rgba(6, 18, 10, 0.34)',
+                        backdropFilter: 'blur(2px)',
+                        WebkitBackdropFilter: 'blur(2px)',
+                        pointerEvents: 'none',
+                      }}
+                    />
                   )}
 
                   {/* Live wallpaper indicator tag */}
@@ -630,15 +677,15 @@ export default function SceneSelector({
                   )}
 
                   {/* Premium Bookmark Ribbon Badge (Crown logo only) */}
-                  {(scene.isPremium || scene.id === 'vibe_carousel') && (
-                    <div className="scene-premium-bookmark" title="Premium 3D Experience">
+                  {scene.isPremium && (
+                    <div className="scene-premium-bookmark" title={isLocked ? 'Buy me a coffee 😊 to unlock' : 'Supporter Exclusive Scene'}>
                       <Crown size={13} strokeWidth={2.4} className="scene-premium-crown" />
                     </div>
                   )}
 
                   {/* Selection checkmark */}
                   {isSelected && (
-                    <div className={`scene-check-badge ${(scene.isPremium || scene.id === 'vibe_carousel') ? 'pos-left' : ''}`}>
+                    <div className={`scene-check-badge ${scene.isPremium ? 'pos-left' : ''}`}>
                       <Check size={13} strokeWidth={2.8} color="#000" />
                     </div>
                   )}
@@ -660,6 +707,40 @@ export default function SceneSelector({
           {/* Futuristic Apple Glass Pill Capsule Scrollbar */}
           <AppleGlassScrollbar targetRef={scenesGridRef} />
         </div>
+
+        {/* Locked supporter scene toast message */}
+        {lockedToast && (
+          <div
+            role="status"
+            onClick={() => {
+              setLockedToast(null);
+              if (lockedToastTimerRef.current) clearTimeout(lockedToastTimerRef.current);
+              onOpenCoffeeModal?.();
+            }}
+            style={{
+              position: 'absolute',
+              left: '50%',
+              bottom: 22,
+              transform: 'translateX(-50%)',
+              zIndex: 25,
+              padding: '10px 20px',
+              borderRadius: 999,
+              background: 'rgba(14, 24, 18, 0.9)',
+              backdropFilter: 'blur(18px) saturate(150%)',
+              WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+              border: '1px solid rgba(251, 191, 36, 0.5)',
+              boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(245, 158, 11, 0.18)',
+              color: '#fef3c7',
+              fontSize: 13.5,
+              fontWeight: 600,
+              letterSpacing: '0.01em',
+              whiteSpace: 'nowrap',
+              cursor: onOpenCoffeeModal ? 'pointer' : 'default',
+            }}
+          >
+            {lockedToast}
+          </div>
+        )}
       </div>
 
       {/* 🖼️ Admin Theme Image Editor Overlay Dialog (Admin Only) */}

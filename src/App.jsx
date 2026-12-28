@@ -1005,9 +1005,8 @@ export default function App() {
       }
       return sc;
     });
-    const combined = [...mergedDefault, ...mergedCustom];
-    return combined.filter((sc) => !sc.requiresCoffeeDonation || isAdmin || hasDonatedCoffee);
-  }, [customScenes, sceneOverrides, isAdmin, hasDonatedCoffee]);
+    return [...mergedDefault, ...mergedCustom];
+  }, [customScenes, sceneOverrides]);
 
   // Keep Cozy Bedroom Studio's main interactive home backdrop fixed to the original room
   // while preserving any custom Scene-box thumbnail override in sceneOverrides.cozy_bedroom
@@ -4563,6 +4562,11 @@ export default function App() {
         onChangeOpacity={setOverlayOpacity}
         scenes={allScenes}
         isAdmin={isAdmin}
+        hasDonatedCoffee={hasDonatedCoffee}
+        onOpenCoffeeModal={() => {
+          setIsSceneOpen(false);
+          setIsCoffeeOpen(true);
+        }}
         onUpdateSceneImage={handleUpdateSceneImage}
         onResetSceneImage={handleResetSceneImage}
         sceneOverrides={sceneOverrides}

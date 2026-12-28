@@ -1273,7 +1273,6 @@ export const SCENES = [
     desc: 'Where the old records meet a new rhythm.',
     isInteractive: true,
     isTheme: true,
-    isPremium: true,
     primaryColor: '#121214',
     secondaryColor: '#2b2b2f',
     glowColor: 'rgba(20, 20, 20, 0.35)'
@@ -1285,7 +1284,6 @@ export const SCENES = [
     desc: '3D cylindrical glass card gallery with reflections, vibe exploration & instant play',
     isInteractive: true,
     isTheme: true,
-    isPremium: true,
     primaryColor: '#f59e0b',
     secondaryColor: '#d97706',
     glowColor: 'rgba(245, 158, 11, 0.35)'
@@ -1297,7 +1295,6 @@ export const SCENES = [
     desc: 'Calm, architectural, editorial music workstation with tactile asymmetric composition',
     isInteractive: true,
     isTheme: true,
-    isPremium: true,
     primaryColor: '#f59e0b',
     secondaryColor: '#e0a96d',
     glowColor: 'rgba(245, 158, 11, 0.25)'
