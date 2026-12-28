@@ -13,7 +13,8 @@ import {
   Wifi,
   Zap,
   Gauge,
-  ShieldCheck
+  ShieldCheck,
+  Mic
 } from 'lucide-react';
 import { TourRobotIcon } from './TourBot';
 import { 
@@ -253,6 +254,46 @@ export default function AudioSettingsModal({
                   <RotateCcw size={14} />
                   <span>Reset to Flat</span>
                 </button>
+              </div>
+
+              {/* Vocal Only (Cut Background Music) Toggle */}
+              <div
+                className="eq-master-bar"
+                style={{
+                  marginTop: 10,
+                  border: eqState.vocalIsolate
+                    ? '1px solid rgba(163, 230, 53, 0.5)'
+                    : undefined,
+                  background: eqState.vocalIsolate
+                    ? 'rgba(132, 204, 22, 0.12)'
+                    : undefined,
+                }}
+              >
+                <div className="eq-master-left">
+                  <button
+                    className={`eq-toggle-switch ${eqState.vocalIsolate ? 'active' : ''}`}
+                    onClick={() => audioEqualizer.setVocalIsolate(!eqState.vocalIsolate)}
+                    role="switch"
+                    aria-checked={Boolean(eqState.vocalIsolate)}
+                    aria-label="Toggle Vocal Only mode"
+                  >
+                    <span className="eq-toggle-knob" />
+                  </button>
+                  <div className="eq-master-info">
+                    <span className="eq-master-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Mic size={14} style={{ color: eqState.vocalIsolate ? '#a3e635' : 'rgba(255,255,255,0.72)' }} />
+                      Vocal Only (Cut BG Music)
+                    </span>
+                    <span className="eq-master-state-text">
+                      {eqState.vocalIsolate
+                        ? 'Active • Isolating center vocals & cutting bass/highs'
+                        : 'Attenuates stereo instruments so the singer stands out'}
+                    </span>
+                    <span style={{ fontSize: 10, opacity: 0.62, marginTop: 2 }}>
+                      Best on uploaded MP3/audio tracks (YouTube streams restrict browser DSP isolation).
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* Presets Row */}

@@ -38,6 +38,12 @@ export const EQ_PRESETS = [
     bands: { bass: -8, lowMid: -4, mid: 7, highMid: 9, treble: 5 }
   },
   {
+    id: 'vocal_only',
+    name: 'Vocal Only',
+    desc: 'Isolate singer voice & attenuate background music',
+    bands: { bass: -12, lowMid: -9, mid: 8, highMid: 10, treble: -10 }
+  },
+  {
     id: 'electronic',
     name: 'Electronic / Synth',
     desc: 'Punchy kick, scooped mids & crisp treble',
@@ -61,6 +67,7 @@ export const EQ_BANDS_INFO = [
 
 const DEFAULT_EQ_STATE = {
   enabled: true,
+  vocalIsolate: false,
   preset: 'flat',
   bands: { bass: 0, lowMid: 0, mid: 0, highMid: 0, treble: 0 }
 };
@@ -84,6 +91,7 @@ class AudioEqualizerManager {
           const parsed = JSON.parse(stored);
           return {
             enabled: parsed.enabled ?? DEFAULT_EQ_STATE.enabled,
+            vocalIsolate: Boolean(parsed.vocalIsolate),
             preset: parsed.preset || 'flat',
             bands: { ...DEFAULT_EQ_STATE.bands, ...(parsed.bands || {}) }
           };
@@ -169,6 +177,54 @@ class AudioEqualizerManager {
       this.nodes.gain = this.ctx.createGain();
       this.nodes.gain.gain.value = 1.0;
 
+      // Crossfade routing nodes: Normal stereo path vs Vocal-Only (Mid-channel + bandpass) path
+      this.nodes.input = this.ctx.createGain();
+      this.nodes.input.gain.value = 1.0;
+
+      this.nodes.normalPathGain = this.ctx.createGain();
+      this.nodes.normalPathGain.gain.value = this.state.vocalIsolate && this.state.enabled ? 0 : 1;
+
+      this.nodes.vocalPathGain = this.ctx.createGain();
+      this.nodes.vocalPathGain.gain.value = this.state.vocalIsolate && this.state.enabled ? 1.25 : 0;
+
+      // Mid-channel extraction (sums center L+R to attenuate panned stereo instruments)
+      this.nodes.splitter = this.ctx.createChannelSplitter(2);
+      this.nodes.midL = this.ctx.createGain();
+      this.nodes.midL.gain.value = 0.5;
+      this.nodes.midR = this.ctx.createGain();
+      this.nodes.midR.gain.value = 0.5;
+      this.nodes.midBus = this.ctx.createGain();
+      this.nodes.midBus.gain.value = 1.0;
+      this.nodes.merger = this.ctx.createChannelMerger(2);
+
+      // Tight vocal frequency bandpass (cuts kick/bass < 260 Hz and cymbals/air > 4.4 kHz)
+      this.nodes.vocalHighPass = this.ctx.createBiquadFilter();
+      this.nodes.vocalHighPass.type = 'highpass';
+      this.nodes.vocalHighPass.frequency.value = 260;
+      this.nodes.vocalHighPass.Q.value = 0.9;
+
+      this.nodes.vocalLowPass = this.ctx.createBiquadFilter();
+      this.nodes.vocalLowPass.type = 'lowpass';
+      this.nodes.vocalLowPass.frequency.value = 4400;
+      this.nodes.vocalLowPass.Q.value = 0.85;
+
+      // Normal path: input -> normalPathGain -> bass
+      this.nodes.input.connect(this.nodes.normalPathGain);
+      this.nodes.normalPathGain.connect(this.nodes.bass);
+
+      // Vocal-only path: input -> splitter -> (0.5*L + 0.5*R) -> merger -> HPF -> LPF -> vocalPathGain -> bass
+      this.nodes.input.connect(this.nodes.splitter);
+      this.nodes.splitter.connect(this.nodes.midL, 0);
+      this.nodes.splitter.connect(this.nodes.midR, 1);
+      this.nodes.midL.connect(this.nodes.midBus);
+      this.nodes.midR.connect(this.nodes.midBus);
+      this.nodes.midBus.connect(this.nodes.merger, 0, 0);
+      this.nodes.midBus.connect(this.nodes.merger, 0, 1);
+      this.nodes.merger.connect(this.nodes.vocalHighPass);
+      this.nodes.vocalHighPass.connect(this.nodes.vocalLowPass);
+      this.nodes.vocalLowPass.connect(this.nodes.vocalPathGain);
+      this.nodes.vocalPathGain.connect(this.nodes.bass);
+
       // Connect: bass -> lowMid -> mid -> highMid -> treble -> compressor -> gain -> destination
       this.nodes.bass.connect(this.nodes.lowMid);
       this.nodes.lowMid.connect(this.nodes.mid);
@@ -187,6 +243,7 @@ class AudioEqualizerManager {
 
   hasActiveCustomEq() {
     if (!this.state.enabled) return false;
+    if (this.state.vocalIsolate) return true;
     return Object.values(this.state.bands || {}).some(v => Math.abs(Number(v) || 0) > 0.05);
   }
 
@@ -216,7 +273,7 @@ class AudioEqualizerManager {
     try {
       if (!this.mediaSource) {
         this.mediaSource = this.ctx.createMediaElementSource(audioElement);
-        this.mediaSource.connect(this.nodes.bass);
+        this.mediaSource.connect(this.nodes.input || this.nodes.bass);
         this.attachedElement = audioElement;
       }
     } catch (e) {
@@ -245,6 +302,43 @@ class AudioEqualizerManager {
         }
       }
     });
+
+    // Smooth click-free crossfade between Normal stereo and Vocal-Only isolation path
+    const isolateActive = Boolean(this.state.enabled && this.state.vocalIsolate);
+    if (this.nodes.normalPathGain && this.nodes.vocalPathGain) {
+      try {
+        this.nodes.normalPathGain.gain.cancelScheduledValues(now);
+        this.nodes.vocalPathGain.gain.cancelScheduledValues(now);
+        this.nodes.normalPathGain.gain.setTargetAtTime(isolateActive ? 0 : 1, now, 0.04);
+        this.nodes.vocalPathGain.gain.setTargetAtTime(isolateActive ? 1.25 : 0, now, 0.04);
+      } catch (e) {
+        this.nodes.normalPathGain.gain.value = isolateActive ? 0 : 1;
+        this.nodes.vocalPathGain.gain.value = isolateActive ? 1.25 : 0;
+      }
+    }
+  }
+
+  setVocalIsolate(enabled) {
+    this.state.vocalIsolate = Boolean(enabled);
+    if (this.state.vocalIsolate && !this.state.enabled) {
+      this.state.enabled = true;
+    }
+    if (this.state.vocalIsolate) {
+      const preset = EQ_PRESETS.find(p => p.id === 'vocal_only');
+      if (preset) {
+        this.state.preset = preset.id;
+        this.state.bands = { ...preset.bands };
+      }
+    } else if (this.state.preset === 'vocal_only') {
+      const flat = EQ_PRESETS.find(p => p.id === 'flat');
+      if (flat) {
+        this.state.preset = flat.id;
+        this.state.bands = { ...flat.bands };
+      }
+    }
+    this.resume();
+    this.applyGainsToGraph();
+    this.saveState();
   }
 
   setBandGain(bandKey, valueDb) {
@@ -273,6 +367,7 @@ class AudioEqualizerManager {
     this.resume();
     this.state.preset = preset.id;
     this.state.bands = { ...preset.bands };
+    this.state.vocalIsolate = preset.id === 'vocal_only';
     this.applyGainsToGraph();
     this.saveState();
   }
