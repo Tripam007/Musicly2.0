@@ -628,13 +628,11 @@ export default function CoffeeSupportModal({ isOpen, onClose, isAdmin = false, o
           id="btn-coffee-your-thoughts"
           className="coffee-floating-thoughts-btn"
           onClick={handleOpenThoughts}
-          title="Share your review & thoughts 💭"
+          title="Share your review & thoughts"
         >
           <span className="thoughts-ambient-halo" />
           <span className="thoughts-shimmer-sweep" />
-          <span className="thoughts-cloud-icon">💭</span>
           <span className="thoughts-btn-label">Your Thoughts</span>
-          <span className="thoughts-sparkle-dot">✨</span>
         </button>
       </div>
     </div>
