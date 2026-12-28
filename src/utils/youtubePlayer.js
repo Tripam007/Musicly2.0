@@ -99,6 +99,7 @@ class YouTubeAudioEngine {
     this.pendingVideoId = null;
     this.pendingStartTime = 0;
     this.pendingVolume = 1;
+    this.lastPlaybackRate = 1.0;
     this.isSeeking = false;
     this.isPaused = false;
     this.lastSeekTime = 0;
@@ -203,6 +204,9 @@ class YouTubeAudioEngine {
                       this._tempMutedForAutoplay = false;
                       if (this.lastVolume !== undefined) {
                         this.setVolume(this.lastVolume);
+                        if (this.lastPlaybackRate && this.lastPlaybackRate !== 1.0) {
+                          this.setPlaybackRate(this.lastPlaybackRate);
+                        }
                       }
                     } catch {}
                   }
@@ -504,6 +508,23 @@ class YouTubeAudioEngine {
       try {
         const ytVol = Math.max(0, Math.min(100, Math.round(vol * 100)));
         this.player.setVolume(ytVol);
+      } catch (e) {}
+    }
+  }
+
+  setPlaybackRate(rate) {
+    const safeRate = Math.max(0.5, Math.min(2.0, Number.isFinite(Number(rate)) ? Number(rate) : 1.0));
+    this.lastPlaybackRate = safeRate;
+    if (this.player && typeof this.player.setPlaybackRate === 'function') {
+      try {
+        const supported = (typeof this.player.getAvailablePlaybackRates === 'function'
+          ? this.player.getAvailablePlaybackRates()
+          : null) || [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+        // Snap smoothly to nearest supported YouTube IFrame rate
+        const closest = supported.reduce((prev, curr) =>
+          Math.abs(curr - safeRate) < Math.abs(prev - safeRate) ? curr : prev
+        , 1);
+        this.player.setPlaybackRate(closest);
       } catch (e) {}
     }
   }

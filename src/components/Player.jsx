@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
+import SpeedKnob from './SpeedKnob';
 import { 
   Play, 
   Pause, 
@@ -37,6 +38,8 @@ export default function Player({
   onSeek,
   volume,
   onVolumeChange,
+  playbackRate = 1.0,
+  onChangePlaybackRate,
   onOpenCoffeeModal,
   isCoffeeOpen = false,
   isAdmin = false,
@@ -450,8 +453,17 @@ export default function Player({
           </div>
         </div>
 
-        {/* Right: Volume & Playlist Drawer Toggle */}
+        {/* Right: Speed Wheel, Volume & Playlist Drawer Toggle */}
         <div className="player-right-section">
+
+          {/* Brushed-Metal Rotary Song Speed Wheel */}
+          {onChangePlaybackRate && (
+            <SpeedKnob
+              value={playbackRate}
+              onChange={onChangePlaybackRate}
+              size={34}
+            />
+          )}
 
           {/* Volume Control */}
           <div className="volume-control-wrapper" ref={mobileVolRef}>

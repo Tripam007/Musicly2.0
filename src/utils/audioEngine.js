@@ -120,8 +120,8 @@ class AudioEngine {
     if (audioEqualizer.hasActiveCustomEq()) {
       this.audio.crossOrigin = 'anonymous';
     }
-    this.audio.playbackRate = 1.0;
-    this.audio.defaultPlaybackRate = 1.0;
+    this.audio.playbackRate = this.playbackRate || 1.0;
+    this.audio.defaultPlaybackRate = this.playbackRate || 1.0;
     this.audio.volume = 1.0;
     this.audio.muted = false;
 
@@ -620,8 +620,8 @@ class AudioEngine {
     }
 
     // Explicitly enforce playback rates
-    audio.playbackRate = 1.0;
-    audio.defaultPlaybackRate = 1.0;
+    audio.playbackRate = this.playbackRate || 1.0;
+    audio.defaultPlaybackRate = this.playbackRate || 1.0;
     audio.volume = startMutedForCrossfade ? 0 : this.volume;
     audio.muted = false;
 
@@ -786,6 +786,22 @@ class AudioEngine {
     }
     ytEngine.setVolume(safeVol);
     this.notifyVolume(safeVol);
+  }
+
+  setPlaybackRate(rate) {
+    const safeRate = Math.max(0.5, Math.min(2.0, Number.isFinite(Number(rate)) ? Number(rate) : 1.0));
+    this.playbackRate = safeRate;
+
+    if (this.audio) {
+      try {
+        this.audio.defaultPlaybackRate = safeRate;
+        this.audio.playbackRate = safeRate;
+        if ('preservesPitch' in this.audio) this.audio.preservesPitch = true;
+        if ('mozPreservesPitch' in this.audio) this.audio.mozPreservesPitch = true;
+        if ('webkitPreservesPitch' in this.audio) this.audio.webkitPreservesPitch = true;
+      } catch (e) {}
+    }
+    ytEngine.setPlaybackRate(safeRate);
   }
 
   // Route audio output directly to a specific device (e.g. connected headphones)

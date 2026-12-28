@@ -108,6 +108,12 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(173);
+  const [playbackRate, setPlaybackRate] = useState(1.0);
+
+  useEffect(() => {
+    audioEngine.setPlaybackRate(playbackRate);
+  }, [playbackRate]);
+
   const [volume, setVolume] = useState(() => {
     try {
       const saved = localStorage.getItem('musicly_volume');
@@ -4420,6 +4426,8 @@ export default function App() {
           onSeek={handleSeek}
           volume={volume}
           onVolumeChange={setVolume}
+          playbackRate={playbackRate}
+          onChangePlaybackRate={setPlaybackRate}
           onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
           isCoffeeOpen={isCoffeeOpen}
           isAdmin={isAdmin}
