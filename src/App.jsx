@@ -2311,36 +2311,99 @@ export default function App() {
     }
   });
 
-  // 💬 Automatic Feedback Prompt Trigger (7th Song Played in Session)
+  // 💬 Automatic Feedback Prompt Trigger (4 songs OR 5 mins, then +3 mins each time if skipped; never again once submitted)
+  const FEEDBACK_TRACKER_KEY = 'musicly_feedback_tracker_v1';
+  const FEEDBACK_SONGS_TARGET = 4;
+  const feedbackPromptOpenRef = useRef(false);
+  feedbackPromptOpenRef.current = isFeedbackOpen;
+
+  const readFeedbackTracker = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(FEEDBACK_TRACKER_KEY);
+      if (!raw) return { submitted: false, dismissCount: 0, songsCount: 0, timeMs: 0 };
+      const parsed = JSON.parse(raw);
+      return {
+        submitted: Boolean(parsed?.submitted),
+        dismissCount: Number.isFinite(parsed?.dismissCount) && parsed.dismissCount >= 0 ? Math.floor(parsed.dismissCount) : 0,
+        songsCount: Number.isFinite(parsed?.songsCount) && parsed.songsCount >= 0 ? Math.floor(parsed.songsCount) : 0,
+        timeMs: Number.isFinite(parsed?.timeMs) && parsed.timeMs >= 0 ? parsed.timeMs : 0,
+      };
+    } catch {
+      return { submitted: false, dismissCount: 0, songsCount: 0, timeMs: 0 };
+    }
+  }, []);
+
+  const writeFeedbackTracker = useCallback((next) => {
+    try {
+      localStorage.setItem(FEEDBACK_TRACKER_KEY, JSON.stringify(next));
+    } catch {}
+  }, []);
+
+  const triggerFeedbackPrompt = useCallback(() => {
+    if (isAdmin || isAdminDashboardOpen || feedbackPromptOpenRef.current) return;
+    const tracker = readFeedbackTracker();
+    if (tracker.submitted) return;
+    // Mark prompt active and reset cycle counters when shown
+    feedbackPromptOpenRef.current = true;
+    setIsPlaying((prevPlaying) => {
+      if (prevPlaying) wasAutoPausedForFeedbackRef.current = true;
+      return false;
+    });
+    setIsFeedbackOpen(true);
+  }, [isAdmin, isAdminDashboardOpen, readFeedbackTracker]);
+
+  // Song counter trigger (every 4 songs played)
   useEffect(() => {
-    // Never prompt while in admin mode or if user is admin
     if (isAdmin || isAdminDashboardOpen) return;
-    // Only track when music is actively playing with a valid song
     if (!isPlaying || !currentTrack?.id) return;
 
     // Avoid double counting on re-renders/restarts of the same song
     if (lastCountedTrackIdRef.current === currentTrack.id) return;
     lastCountedTrackIdRef.current = currentTrack.id;
 
-    // Only prompt once per session
-    if (sessionStorage.getItem('musicly_feedback_prompted') === 'true') return;
+    const tracker = readFeedbackTracker();
+    if (tracker.submitted) return;
 
-    // Increment session song counter
-    const currentCount = parseInt(sessionStorage.getItem('musicly_session_songs_count') || '0', 10) + 1;
-    sessionStorage.setItem('musicly_session_songs_count', String(currentCount));
+    const nextCount = tracker.songsCount + 1;
+    writeFeedbackTracker({ ...tracker, songsCount: nextCount });
 
-    // After user finishes/plays their 7th song, pause and show feedback modal
-    if (currentCount >= 7) {
-      sessionStorage.setItem('musicly_feedback_prompted', 'true');
+    if (nextCount >= FEEDBACK_SONGS_TARGET) {
       const timer = setTimeout(() => {
-        if (isAdmin || isAdminDashboardOpen) return;
-        setIsPlaying(false);
-        wasAutoPausedForFeedbackRef.current = true;
-        setIsFeedbackOpen(true);
+        triggerFeedbackPrompt();
       }, 700);
       return () => clearTimeout(timer);
     }
-  }, [isPlaying, currentTrack?.id, isAdmin, isAdminDashboardOpen]);
+  }, [isPlaying, currentTrack?.id, isAdmin, isAdminDashboardOpen, readFeedbackTracker, writeFeedbackTracker, triggerFeedbackPrompt]);
+
+  // Active time counter trigger (5 mins initially, then 8, 11, 14... mins after each skip)
+  useEffect(() => {
+    if (isAdmin || isAdminDashboardOpen || isFeedbackOpen) return;
+    const initial = readFeedbackTracker();
+    if (initial.submitted) return;
+
+    const TICK_MS = 15000;
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (feedbackPromptOpenRef.current) return;
+
+      const tracker = readFeedbackTracker();
+      if (tracker.submitted) {
+        clearInterval(interval);
+        return;
+      }
+
+      const nextTimeMs = tracker.timeMs + TICK_MS;
+      const thresholdMs = (5 + tracker.dismissCount * 3) * 60 * 1000;
+      writeFeedbackTracker({ ...tracker, timeMs: nextTimeMs });
+
+      if (nextTimeMs >= thresholdMs) {
+        clearInterval(interval);
+        triggerFeedbackPrompt();
+      }
+    }, TICK_MS);
+
+    return () => clearInterval(interval);
+  }, [isAdmin, isAdminDashboardOpen, isFeedbackOpen, readFeedbackTracker, writeFeedbackTracker, triggerFeedbackPrompt]);
 
   // Immediately close feedback if admin dashboard is opened
   useEffect(() => {
@@ -2352,6 +2415,18 @@ export default function App() {
   // Handle closing / skipping / submitting feedback modal
   const handleCloseFeedback = ({ submitted = false } = {}) => {
     setIsFeedbackOpen(false);
+    const tracker = readFeedbackTracker();
+    if (submitted) {
+      writeFeedbackTracker({ ...tracker, submitted: true, songsCount: 0, timeMs: 0 });
+    } else if (!tracker.submitted) {
+      // Reset cycle counters and escalate time target by +3 mins (5 -> 8 -> 11...)
+      writeFeedbackTracker({
+        submitted: false,
+        dismissCount: tracker.dismissCount + 1,
+        songsCount: 0,
+        timeMs: 0,
+      });
+    }
     // If playback was paused for automatic feedback prompt, resume it
     if (wasAutoPausedForFeedbackRef.current) {
       wasAutoPausedForFeedbackRef.current = false;

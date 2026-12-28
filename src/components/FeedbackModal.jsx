@@ -192,6 +192,14 @@ export default function FeedbackModal({
     setErrorMsg('');
     // Instantly display the message without delay
     setIsSuccess(true);
+    try {
+      const raw = localStorage.getItem('musicly_feedback_tracker_v1');
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        'musicly_feedback_tracker_v1',
+        JSON.stringify({ ...prev, submitted: true, songsCount: 0, timeMs: 0 })
+      );
+    } catch {}
 
     try {
       submitFeedback({
