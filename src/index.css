@@ -27439,3 +27439,48 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* ============================================================================
+   MOBILE 60FPS GPU SMOOTHNESS (Reduce expensive blur passes & layer thrashing)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .scene-backdrop-layer {
+    transform: translateZ(0);
+    will-change: opacity;
+    contain: layout paint style;
+  }
+
+  .scene-dim-overlay,
+  .ambient-glow-layer {
+    transform: translateZ(0);
+    pointer-events: none;
+  }
+
+  /* Lightweight frosted glass on mobile GPUs (crisp & sleek without 15fps blur lag) */
+  .player-glass-card,
+  .top-bar-container,
+  .glass-action-btn,
+  .tuned-in-badge,
+  .genre-pill,
+  .drawer-panel,
+  .glass-modal-panel,
+  .modal-card,
+  .feedback-modal-card,
+  .coffee-modal-card {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+
+  .player-glass-card {
+    background: rgba(12, 16, 22, 0.78) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+    transform: translateZ(0);
+  }
+
+  /* Kill idle heavy shadow/blur animations on mobile so scrolling & tapping never jitter */
+  .ambient-particle,
+  .shooting-star,
+  .cup-smoke-wisp {
+    will-change: auto;
+  }
+}

@@ -3878,8 +3878,10 @@ export default function App() {
       {/* Ambient Vignette Overlay */}
       <div className="ambient-glow-layer" />
 
-      {/* 🌠 Interactive Shooting Star Sky (Flyout on hover & click) */}
-      {!showCinematicIntro && <ShootingStarSky activeBackdrop={backdropImage} />}
+      {/* 🌠 Interactive Shooting Star Sky (desktop only to keep mobile locked at 60fps) */}
+      {!showCinematicIntro && typeof window !== 'undefined' && window.innerWidth > 820 && (
+        <ShootingStarSky activeBackdrop={backdropImage} />
+      )}
 
       {/* ❄️ Click-activated snowfall effect exclusively for the Indie sunset background */}
       {!showCinematicIntro && (
