@@ -27787,3 +27787,32 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     bottom: calc(188px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* ============================================================================
+   ADMIN DASHBOARD READABILITY OVER LIGHT SCENES (e.g. Vinyl cream backdrop)
+   ============================================================================ */
+.admin-modal-overlay {
+  background: rgba(6, 9, 14, 0.74) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(120%) !important;
+}
+
+.admin-dashboard-panel {
+  background: rgba(11, 15, 23, 0.92) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72) !important;
+  color: #f8fafc !important;
+}
+
+.admin-submodal-overlay {
+  background: rgba(4, 7, 12, 0.76) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+.admin-submodal-panel {
+  background: rgba(14, 18, 28, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
