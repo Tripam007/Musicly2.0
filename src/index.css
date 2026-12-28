@@ -27816,3 +27816,25 @@ body:has(.vinyl-scene-active-shell) .admin-submodal-panel {
   background: rgba(12, 14, 20, 0.68) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
 }
+
+/* Music Library (PlaylistDrawer) transparent black glass — Vinyl scene ONLY */
+body:has(.vinyl-scene-active-shell) .playlist-drawer-backdrop {
+  background: rgba(0, 0, 0, 0.42) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+
+body:has(.vinyl-scene-active-shell) .playlist-floating-popover {
+  background: rgba(10, 12, 16, 0.56) !important;
+  backdrop-filter: blur(24px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(135%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55) !important;
+  color: #f8fafc !important;
+}
+
+body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-track-card,
+body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-box {
+  background: rgba(14, 16, 22, 0.46) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
