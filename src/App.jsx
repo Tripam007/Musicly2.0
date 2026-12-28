@@ -968,11 +968,15 @@ export default function App() {
   const [overlayOpacity, setOverlayOpacity] = useState(0.45);
   const [isLightBackdrop, setIsLightBackdrop] = useState(false);
 
-  // 🎬 Cinematic Opening Screen (Appears whenever website is opened or refreshed on home)
+  // 🎬 Cinematic Opening Screen (Skip automatically on mobile & Capacitor APK for instant startup)
   const [showCinematicIntro, setShowCinematicIntro] = useState(() => {
-    if (typeof window === 'undefined') return true;
+    if (typeof window === 'undefined') return false;
     const p = window.location.pathname;
-    return p !== '/about-us' && !p.startsWith('/admin/air-ai');
+    if (p === '/about-us' || p.startsWith('/admin/air-ai')) return false;
+    const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+    const isCompactViewport = window.innerWidth <= 820 || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+    if (isNativeApp || isCompactViewport) return false;
+    return true;
   });
 
   // Automatically detect light/bright backgrounds after intro closes so startup stays 60fps
@@ -1147,9 +1151,15 @@ export default function App() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isAudioSettingsOpen, setIsAudioSettingsOpen] = useState(false);
 
-  // Defer heavy asset & scene chunk preloading until after the opening intro finishes so animations stay 60fps
+  // Defer heavy asset & scene chunk preloading until after the opening intro finishes
+  // Skip aggressive background downloads on mobile/APK/save-data so startup & playback stay instant
   useEffect(() => {
     if (typeof window === 'undefined' || showCinematicIntro) return;
+    const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+    const isCompactViewport = window.innerWidth <= 820;
+    const saveData = Boolean(navigator.connection?.saveData);
+    if (isNativeApp || isCompactViewport || saveData) return;
+
     const warmUp = () => {
       preloadMusiclyAssets();
       import('./components/MinimalStudioScene').catch(() => {});
