@@ -280,18 +280,7 @@ export default function AudioSettingsModal({
                     <span className="eq-toggle-knob" />
                   </button>
                   <div className="eq-master-info">
-                    <span className="eq-master-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <Mic size={14} style={{ color: eqState.vocalIsolate ? '#a3e635' : 'rgba(255,255,255,0.72)' }} />
-                      Vocal Only (Cut BG Music)
-                    </span>
-                    <span className="eq-master-state-text">
-                      {eqState.vocalIsolate
-                        ? 'Active • Isolating center vocals & cutting bass/highs'
-                        : 'Attenuates stereo instruments so the singer stands out'}
-                    </span>
-                    <span style={{ fontSize: 10, opacity: 0.62, marginTop: 2 }}>
-                      Best on uploaded MP3/audio tracks (YouTube streams restrict browser DSP isolation).
-                    </span>
+                    <span className="eq-master-label">Vocals Only</span>
                   </div>
                 </div>
               </div>
