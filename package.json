@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@mediapipe/tasks-vision": "^1.0.1",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
@@ -29,6 +31,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.20.2",
     "@types/react": "^19.2.18",

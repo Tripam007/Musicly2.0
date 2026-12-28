@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Musicly</string>
+    <string name="title_activity_main">Musicly</string>
+    <string name="package_name">com.musicly.app</string>
+    <string name="custom_url_scheme">com.musicly.app</string>
+</resources>

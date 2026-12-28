@@ -5,6 +5,7 @@
 <br /><br />
 
 [![Live on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://musicly2-0.vercel.app/)
+[![Download Android APK](https://img.shields.io/badge/Android%20APK-Download-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Tripam007/Musicly2.0/releases/latest/download/Musicly.apk)
 [![React](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-Bundler-646CFF?style=for-the-badge&logo=vite&logoColor=FFD62E)](https://vitejs.dev/)
 [![Firebase](https://img.shields.io/badge/Firebase-Backend-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/)
@@ -20,6 +21,8 @@ An immersive music experience where sound, atmosphere, and visual storytelling c
 <br />
 
 <a href="https://musicly2-0.vercel.app/">🌐 **EXPLORE LIVE MUSICLY APP**</a>
+&nbsp; · &nbsp;
+<a href="https://github.com/Tripam007/Musicly2.0/releases/latest/download/Musicly.apk">📱 **DOWNLOAD ANDROID APK**</a>
 &nbsp; · &nbsp;
 <a href="https://github.com/Tripam007/Musicly2.0">💻 **SOURCE CODE ON GITHUB**</a>
 

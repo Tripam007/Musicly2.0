@@ -1,0 +1,23 @@
+{
+  "appId": "com.musicly.app",
+  "appName": "Musicly",
+  "webDir": "dist",
+  "server": {
+    "url": "https://musicly2-0.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "musicly2-0.vercel.app",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.google.com",
+      "*.youtube.com",
+      "*.ytimg.com",
+      "*.googlevideo.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#090b10",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
