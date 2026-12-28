@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { filterAndRankTracks } from '../utils/fuzzySearch';
 import { 
   Grid, 
   ChevronLeft, 
@@ -128,15 +129,10 @@ export default function VisionSpatialGallery({
     toastTimerRef.current = setTimeout(() => setToastMsg(null), 2500);
   }, []);
 
-  // Filtered tracks when user searches
+  // Filtered tracks when user searches (fuzzy + phonetic + weighted ranking)
   const displaySongs = useMemo(() => {
     if (!searchQuery.trim()) return songPool;
-    const q = searchQuery.toLowerCase();
-    return songPool.filter(t => 
-      (t.title && t.title.toLowerCase().includes(q)) || 
-      (t.artist && t.artist.toLowerCase().includes(q)) ||
-      (t.genre && t.genre.toLowerCase().includes(q))
-    );
+    return filterAndRankTracks(songPool, searchQuery);
   }, [songPool, searchQuery]);
 
   const totalSongs = displaySongs.length || 1;

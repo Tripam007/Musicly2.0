@@ -2,6 +2,7 @@ import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom';
 import { LyricsSkeleton } from './LoadingSkeletons';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
+import { filterAndRankTracks } from '../utils/fuzzySearch';
 import {
   Home,
   Star,
@@ -829,17 +830,9 @@ export default function MinimalStudioScene({
   const studioSearchRef = useRef(null);
 
   const studioSearchResults = useMemo(() => {
-    const q = studioSearchQuery.trim().toLowerCase();
+    const q = studioSearchQuery.trim();
     if (!q) return [];
-    return (allTracks || [])
-      .filter((t) => {
-        const title = (t.title || t.name || '').toLowerCase();
-        const artist = (t.artist || '').toLowerCase();
-        const genre = (t.genre || '').toLowerCase();
-        const lang = (t.language || '').toLowerCase();
-        return title.includes(q) || artist.includes(q) || genre.includes(q) || lang.includes(q);
-      })
-      .slice(0, 8);
+    return filterAndRankTracks(allTracks || [], q).slice(0, 8);
   }, [allTracks, studioSearchQuery]);
 
   useEffect(() => {

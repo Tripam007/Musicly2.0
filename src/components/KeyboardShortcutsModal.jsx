@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { filterAndRankItems } from '../utils/fuzzySearch';
 import { 
   Keyboard, 
   X, 
@@ -93,16 +94,15 @@ export default function KeyboardShortcutsModal({
     ];
   }, [allScenes]);
 
-  // Filter groups by search query
+  // Filter and rank shortcut groups using fuzzy + phonetic matching
   const filteredGroups = useMemo(() => {
     if (!search.trim()) return groups;
-    const q = search.toLowerCase().trim();
     return groups.map(group => ({
       ...group,
-      shortcuts: group.shortcuts.filter(s => 
-        s.label.toLowerCase().includes(q) || 
-        s.key.toLowerCase().includes(q)
-      )
+      shortcuts: filterAndRankItems(group.shortcuts, search, (s) => [
+        { value: s.label, weight: 1.5 },
+        { value: s.key, weight: 1.0 },
+      ])
     })).filter(g => g.shortcuts.length > 0);
   }, [groups, search]);
 

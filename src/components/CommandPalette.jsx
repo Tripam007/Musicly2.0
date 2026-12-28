@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { filterAndRankItems } from '../utils/fuzzySearch';
 import { 
   Search, 
   Play, 
@@ -385,16 +386,15 @@ export default function CommandPalette({
     onOpenShortcutsModal
   ]);
 
-  // Filter actions based on query
+  // Filter and rank actions based on query (fuzzy + phonetic + weighted matching)
   const filteredActions = useMemo(() => {
     if (!query.trim()) return actions;
-    const q = query.toLowerCase().trim();
-    return actions.filter(item => 
-      item.title.toLowerCase().includes(q) || 
-      (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
-      item.category.toLowerCase().includes(q) ||
-      (item.shortcut && item.shortcut.toLowerCase().includes(q))
-    );
+    return filterAndRankItems(actions, query, (item) => [
+      { value: item.title, weight: 1.5 },
+      { value: item.subtitle, weight: 1.0 },
+      { value: item.category, weight: 0.9 },
+      { value: item.shortcut, weight: 0.8 },
+    ]);
   }, [actions, query]);
 
   // Keep selected index in bounds

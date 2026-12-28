@@ -142,19 +142,28 @@ export function scoreSearchMatch(query, targetText) {
   const wordPrefixMatch = targetWords.some(w => w.startsWith(q));
   if (wordPrefixMatch) totalScore += 3500;
 
-  // 3. Multi-token Query Matching
+  // 3. Multi-token Query Matching (exact, prefix, phonetic, and fuzzy per token)
   const queryTokens = q.split(/\s+/).filter(Boolean);
   if (queryTokens.length > 1) {
     let tokensMatched = 0;
     for (const tok of queryTokens) {
       if (t.includes(tok) || targetWords.some(w => w.startsWith(tok))) {
         tokensMatched++;
+      } else if (tok.length >= 3) {
+        const tokPh = phoneticSoundKey(tok);
+        const maxD = tok.length <= 4 ? 1 : tok.length <= 8 ? 2 : 3;
+        const fuzzyHit = targetWords.some(w => {
+          if (tokPh && phoneticSoundKey(w).startsWith(tokPh)) return true;
+          if (Math.abs(w.length - tok.length) > maxD) return false;
+          return levenshteinDistance(tok, w, maxD) <= maxD;
+        });
+        if (fuzzyHit) tokensMatched += 0.85;
       }
     }
-    if (tokensMatched === queryTokens.length) {
-      totalScore += 4000;
+    if (tokensMatched >= queryTokens.length) {
+      totalScore += 4200;
     } else if (tokensMatched > 0) {
-      totalScore += tokensMatched * 800;
+      totalScore += Math.round(tokensMatched * 900);
     }
   }
 
@@ -230,41 +239,60 @@ export function scoreSearchMatch(query, targetText) {
 }
 
 /**
+ * Generic weighted fuzzy, phonetic, and multi-token search & rank helper.
+ * `getFields(item)` returns an array of `{ value: string, weight?: number }`.
+ */
+export function filterAndRankItems(items, searchQuery, getFields) {
+  if (!items || !Array.isArray(items)) return [];
+  const cleanQ = (searchQuery || '').trim();
+  if (!cleanQ) return items;
+
+  const scored = [];
+  for (const item of items) {
+    if (!item) continue;
+    const fields = getFields(item) || [];
+    let bestScore = 0;
+    let matchedFields = 0;
+    let totalWeighted = 0;
+
+    for (const field of fields) {
+      const value = field?.value;
+      if (!value) continue;
+      const weight = Number.isFinite(field?.weight) ? field.weight : 1;
+      const s = scoreSearchMatch(cleanQ, String(value)) * weight;
+      if (s > 0) {
+        matchedFields++;
+        if (s > bestScore) bestScore = s;
+        totalWeighted += s * 0.2;
+      }
+    }
+
+    if (bestScore > 0) {
+      const bonus = matchedFields > 1 ? 600 * (matchedFields - 1) : 0;
+      scored.push({ item, score: bestScore + totalWeighted + bonus });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map(entry => entry.item);
+}
+
+/**
  * Search and rank a list of track objects.
  * Matches across title, artist, genre, genres, rawTitle, channelName, and language.
  */
 export function filterAndRankTracks(tracks, searchQuery) {
-  if (!tracks || !Array.isArray(tracks)) return [];
-  const cleanQ = (searchQuery || '').trim();
-  if (!cleanQ) return tracks;
-
-  const scoredList = [];
-
-  for (const track of tracks) {
-    if (!track) continue;
-
+  return filterAndRankItems(tracks, searchQuery, (track) => {
     const title = track.title || track.name || '';
     const artist = track.artist || '';
     const genre = track.genre || '';
     const genres = Array.isArray(track.genres) ? track.genres.join(' ') : '';
     const extra = `${track.rawTitle || ''} ${track.channelName || ''} ${track.language || ''}`;
-
-    // Score components with weighted importance
-    const titleScore = scoreSearchMatch(cleanQ, title) * 1.5;
-    const artistScore = scoreSearchMatch(cleanQ, artist) * 1.2;
-    const genreScore = scoreSearchMatch(cleanQ, `${genre} ${genres}`) * 0.8;
-    const extraScore = scoreSearchMatch(cleanQ, extra) * 0.6;
-
-    const combinedScore = Math.max(titleScore, artistScore, genreScore, extraScore) +
-      (titleScore > 0 && artistScore > 0 ? 1000 : 0);
-
-    if (combinedScore > 0) {
-      scoredList.push({ track, score: combinedScore });
-    }
-  }
-
-  // Sort descending by score
-  scoredList.sort((a, b) => b.score - a.score);
-
-  return scoredList.map(s => s.track);
+    return [
+      { value: title, weight: 1.5 },
+      { value: artist, weight: 1.2 },
+      { value: `${genre} ${genres}`, weight: 0.8 },
+      { value: extra, weight: 0.6 },
+    ];
+  });
 }
