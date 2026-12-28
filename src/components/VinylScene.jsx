@@ -836,19 +836,21 @@ export default function VinylScene({
   const waveformTrackRef = useRef(null);
   const faderGrooveRef = useRef(null);
 
-  // Modern Clay Turntable Pitch & Knob Drag States
-  const [pitchValue, setPitchValue] = useState(9.661);
+  // Modern Clay Turntable Playback Speed & Volume Knob Drag States
+  const [pitchValue, setPitchValue] = useState(1.0);
   const [isDraggingTopKnob, setIsDraggingTopKnob] = useState(false);
   const [isDraggingBottomKnob, setIsDraggingBottomKnob] = useState(false);
 
   const updatePitch = useCallback((val) => {
-    const clamped = Math.max(0.001, Math.min(33.333, val));
+    const clamped = Math.round(Math.max(0.5, Math.min(2.0, Number(val) || 1.0)) * 100) / 100;
     setPitchValue(clamped);
+    try {
+      audioEngine.setPlaybackRate(clamped);
+    } catch { }
     if (audioElement) {
-      // Subtle realistic pitch calibration from 0.88x to 1.12x (1.0x around 9.661)
-      const rate = 0.88 + (clamped / 33.333) * 0.24;
       try {
-        audioElement.playbackRate = Math.max(0.5, Math.min(2.0, rate));
+        audioElement.defaultPlaybackRate = clamped;
+        audioElement.playbackRate = clamped;
       } catch { }
     }
   }, [audioElement]);
@@ -862,8 +864,8 @@ export default function VinylScene({
 
     const onPointerMove = (moveEvent) => {
       moveEvent.preventDefault();
-      const deltaY = startY - moveEvent.clientY; // upward drag increases
-      const newVal = Math.max(0.001, Math.min(33.333, startVal + (deltaY * 0.08)));
+      const deltaY = startY - moveEvent.clientY; // upward drag = faster, downward = slower
+      const newVal = Math.max(0.5, Math.min(2.0, startVal + (deltaY * 0.006)));
       updatePitch(newVal);
     };
 
@@ -881,8 +883,14 @@ export default function VinylScene({
   const handleTopKnobWheel = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const step = e.deltaY < 0 ? 0.35 : -0.35;
+    const step = e.deltaY < 0 ? 0.05 : -0.05;
     updatePitch(pitchValue + step);
+  };
+
+  const handleTopKnobDoubleClick = (e) => {
+    e.stopPropagation();
+    updatePitch(1.0);
+    playClickSound('light');
   };
 
   // Format seconds to mm:ss
@@ -2651,21 +2659,22 @@ export default function VinylScene({
 
                         {/* Right: Elevated Clay Rotary Controls Module */}
                         <div className="modern-rotary-controls-card">
-                          {/* Top Knob: Numeric Readout Calibration Knob */}
+                          {/* Top Knob: Playback Speed Changer (0.50x – 2.00x) */}
                           <div
                             className={`modern-knob-unit ${isDraggingTopKnob ? 'is-dragging' : ''}`}
                             onPointerDown={handleTopKnobPointerDown}
                             onWheel={handleTopKnobWheel}
-                            title={`Pitch Calibration: ${pitchValue.toFixed(3)} (Click & drag up/down or scroll wheel to adjust)`}
+                            onDoubleClick={handleTopKnobDoubleClick}
+                            title={`Song Speed: ${pitchValue.toFixed(2)}× (Drag up/down or scroll • Double-click to reset to 1.00×)`}
                           >
                             <div
                               className="modern-conical-knob knob-top"
-                              style={{ transform: `rotate(${((pitchValue / 33.333) * 270) - 135}deg)` }}
+                              style={{ transform: `rotate(${(((pitchValue - 0.5) / 1.5) * 270) - 135}deg)` }}
                             >
                               <div className="modern-knob-indicator" />
                             </div>
                             <div className="modern-knob-readout">
-                              {pitchValue.toFixed(3)}
+                              {pitchValue.toFixed(2)}×
                             </div>
                           </div>
 
