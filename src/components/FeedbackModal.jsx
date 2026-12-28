@@ -262,7 +262,17 @@ export default function FeedbackModal({
                 <span>LISTENER REVIEW</span>
               </div>
               <h3 id="feedback-modal-title" className="feedback-title">
-                How's your vibe so far? ✨
+                How's your vibe so far?{' '}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-block',
+                    filter: 'grayscale(1) brightness(1.25)',
+                    opacity: 0.88,
+                  }}
+                >
+                  ✨
+                </span>
               </h3>
               <p className="feedback-subtitle">
                 Your ratings and thoughts directly shape the soundscapes, themes, and tracks we add next.
