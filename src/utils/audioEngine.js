@@ -117,9 +117,8 @@ class AudioEngine {
 
     this.audio = new Audio();
     this.audio.preload = 'auto';
-    if (audioEqualizer.hasActiveCustomEq()) {
-      this.audio.crossOrigin = 'anonymous';
-    }
+    // Do NOT force crossOrigin='anonymous' globally, because non-CORS remote MP3 servers fail to load
+    // and trigger the synth fallback hymn when Vocal Only / EQ is enabled.
     this.audio.playbackRate = this.playbackRate || 1.0;
     this.audio.defaultPlaybackRate = this.playbackRate || 1.0;
     this.audio.volume = 1.0;

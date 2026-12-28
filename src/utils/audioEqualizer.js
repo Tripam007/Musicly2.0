@@ -255,15 +255,26 @@ class AudioEqualizerManager {
     }
   }
 
+  canSafelyAttachElement(audioElement) {
+    if (!audioElement) return false;
+    const src = audioElement.currentSrc || audioElement.src || '';
+    if (!src) return false;
+    if (src.startsWith('blob:') || src.startsWith('data:')) return true;
+    try {
+      const url = new URL(src, window.location.origin);
+      if (url.origin === window.location.origin) return true;
+    } catch {}
+    // Never hijack an already-playing cross-origin <audio> without CORS or the browser outputs silence
+    return audioElement.crossOrigin === 'anonymous';
+  }
+
   attachMediaElement(audioElement) {
     if (!audioElement) return;
     this.candidateElement = audioElement;
     if (!this.hasActiveCustomEq() && this.attachedElement !== audioElement) return;
-    try {
-      if (!audioElement.crossOrigin && audioElement.src && !audioElement.src.startsWith('blob:') && !audioElement.src.startsWith('/')) {
-        audioElement.crossOrigin = 'anonymous';
-      }
-    } catch (e) {}
+    if (this.attachedElement !== audioElement && !this.canSafelyAttachElement(audioElement)) {
+      return;
+    }
     this.initAudioGraph();
     this.resume();
 
