@@ -27838,3 +27838,20 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   background: rgba(14, 16, 22, 0.46) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
+
+/* ============================================================================
+   VINYL PLAYLIST & NESTED SUB-MODALS (Blur backdrop + crisp opaque frost so text never bleeds through)
+   ============================================================================ */
+.vinyl-playlist-modal-backdrop {
+  background: rgba(15, 17, 22, 0.38) !important;
+  backdrop-filter: blur(20px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(120%) !important;
+}
+
+.vinyl-playlist-modal {
+  background: rgba(248, 246, 241, 0.96) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+}
