@@ -27484,3 +27484,306 @@ body.voice-settings-active .app-viewport .vision-spatial-viewport,
     will-change: auto;
   }
 }
+
+/* ============================================================================
+   MODERN MOBILE LAYOUT SYSTEM (Clean spacing, thumb-friendly targets, zero overlap)
+   ============================================================================ */
+@media (max-width: 768px) {
+  /* --- Top Bar: Crisp 2-Row Grid (Row 1: Status + Actions, Row 2: Full-width Pills) --- */
+  .top-bar-container {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "left right"
+      "nav nav" !important;
+    align-items: center !important;
+    gap: 10px 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .top-left-section {
+    grid-area: left !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+  }
+
+  .tuned-in-wrapper {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .side-quick-controls {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-top: 0 !important;
+  }
+
+  .tuned-in-badge {
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+
+  .air-btn-below-tuned {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .clock-badge {
+    display: none !important;
+  }
+
+  .top-right-section {
+    grid-area: right !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0 !important;
+  }
+
+  .top-right-section::-webkit-scrollbar {
+    display: none;
+  }
+
+  .glass-action-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .glass-action-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .user-profile-btn {
+    height: 32px !important;
+    padding: 2px 6px 2px 2px !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    border-radius: 999px !important;
+  }
+
+  /* Row 2: Centered full-width horizontally scrollable Language / Genre pills */
+  .topbar-nav-flip-container {
+    grid-area: nav !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .topbar-nav-face {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  .topbar-nav-face::-webkit-scrollbar {
+    display: none;
+  }
+
+  .genre-pill {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    padding: 6px 13px !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.03em !important;
+  }
+
+  /* --- Player Glass Card: Balanced, Airy Spotify-Style Mobile Layout --- */
+  .player-glass-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 14px 12px !important;
+    border-radius: 22px !important;
+  }
+
+  .player-track-info {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .album-art-wrapper {
+    width: 46px !important;
+    height: 46px !important;
+    flex-shrink: 0 !important;
+    border-radius: 12px !important;
+  }
+
+  .track-meta {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+  }
+
+  .track-title {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+  }
+
+  .track-artist {
+    font-size: 12px !important;
+    opacity: 0.78 !important;
+  }
+
+  .favorite-btn,
+  .player-download-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+  }
+
+  .player-center-controls {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .progress-bar-container {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .progress-hit-area {
+    flex: 1 1 auto !important;
+    min-height: 28px !important;
+  }
+
+  .time-display {
+    font-size: 10.5px !important;
+    min-width: 32px !important;
+    text-align: center !important;
+  }
+
+  .playback-buttons-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+  }
+
+  .playback-buttons-row .ctrl-icon-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .primary-play-btn {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    border-radius: 50% !important;
+  }
+
+  .player-right-section {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding-top: 2px !important;
+  }
+
+  .player-right-section .volume-slider {
+    display: none !important;
+  }
+
+  /* Keep floating coffee cup comfortably clear of the taller player card */
+  .corner-coffee-cup-btn {
+    width: 42px !important;
+    height: 42px !important;
+    right: 14px !important;
+    bottom: calc(194px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .tuned-in-badge .listeners-text {
+    font-size: 10.5px !important;
+  }
+
+  .playback-buttons-row {
+    gap: 10px !important;
+  }
+
+  .player-glass-card {
+    padding: 11px 12px !important;
+    gap: 8px !important;
+  }
+
+  .corner-coffee-cup-btn {
+    width: 38px !important;
+    height: 38px !important;
+    bottom: calc(188px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
