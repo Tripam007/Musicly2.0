@@ -240,9 +240,6 @@ export default function AudioSettingsModal({
                   </button>
                   <div className="eq-master-info">
                     <span className="eq-master-label">Equalizer DSP</span>
-                    <span className="eq-master-state-text">
-                      {eqState.enabled ? 'Active • Real-time processing' : 'Bypassed (Original Audio)'}
-                    </span>
                   </div>
                 </div>
 
