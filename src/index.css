@@ -27941,7 +27941,8 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
 }
 
 /* ============================================================================
-   MOBILE-ONLY BATTERY & GPU MODE (No backdrop-filter blur • Minimal obsidian palette)
+   MOBILE-ONLY GREIGE PALETTE & BATTERY/GPU MODE (No backdrop-filter blur)
+   Matches reference card: warm greige (#e5dfd5), espresso ink (#2b2520), amber (#e09a13)
    Desktop (> 768px) keeps the full frosted glass UI untouched.
    ============================================================================ */
 @media (max-width: 768px) {
@@ -27952,17 +27953,17 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
     -webkit-backdrop-filter: none !important;
   }
 
-  /* Modal & drawer backdrops: clean matte dark veil */
+  /* Modal & drawer backdrops: soft warm dim veil */
   .modal-overlay,
   .playlist-drawer-backdrop,
   .audio-settings-modal-backdrop,
   .admin-modal-overlay,
   .admin-submodal-overlay,
   .vinyl-playlist-modal-backdrop {
-    background: rgba(6, 7, 10, 0.86) !important;
+    background: rgba(24, 20, 16, 0.56) !important;
   }
 
-  /* Primary elevated surfaces: sleek matte obsidian charcoal */
+  /* Primary elevated surfaces: warm matte greige */
   .player-glass-card,
   .playlist-floating-popover,
   .audio-settings-modal-container,
@@ -27973,13 +27974,125 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .admin-dashboard-panel,
   .admin-submodal-panel,
   .scene-selector-panel,
-  .drawer-panel {
-    background: #111318 !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  .drawer-panel,
+  .vinyl-playlist-modal {
+    background: #e5dfd5 !important;
+    border: 1px solid rgba(60, 52, 42, 0.14) !important;
+    box-shadow: 0 14px 36px rgba(28, 22, 16, 0.24) !important;
+    color: #2b2520 !important;
   }
 
-  /* Top bar buttons, pills, and compact controls */
+  /* Player card structure matching reference screenshot */
+  .player-glass-card {
+    border-radius: 24px !important;
+    padding: 16px 18px 12px !important;
+    gap: 12px !important;
+  }
+
+  .player-glass-card .album-art-wrapper {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba(60, 52, 42, 0.1) !important;
+    box-shadow: 0 3px 8px rgba(32, 26, 18, 0.14) !important;
+  }
+
+  .player-glass-card .track-title,
+  .playlist-floating-popover h2,
+  .playlist-floating-popover h3,
+  .audio-settings-modal-container .audio-settings-title,
+  .audio-settings-modal-container .eq-master-label,
+  .audio-settings-modal-container .eq-band-title,
+  .audio-settings-modal-container .streaming-mode-title,
+  .audio-settings-modal-container .streaming-card-title,
+  .audio-settings-modal-container .tactile-card-title,
+  .drawer-header,
+  .admin-dashboard-panel h2,
+  .admin-dashboard-panel h3 {
+    color: #2b2520 !important;
+  }
+
+  .player-glass-card .track-artist,
+  .player-glass-card .time-display,
+  .audio-settings-modal-container .audio-settings-subtitle,
+  .audio-settings-modal-container .eq-band-sublabel,
+  .audio-settings-modal-container .eq-scale-label,
+  .audio-settings-modal-container .eq-section-label,
+  .audio-settings-modal-container .streaming-card-desc,
+  .audio-settings-modal-container .tactile-card-desc,
+  .drawer-track-artist {
+    color: #6b6157 !important;
+  }
+
+  /* Progress bar: warm amber fill on soft sand track */
+  .player-glass-card .progress-track {
+    height: 4px !important;
+    background: #cfc6b8 !important;
+    border-radius: 999px !important;
+  }
+
+  .player-glass-card .progress-fill {
+    background: #e09a13 !important;
+    box-shadow: none !important;
+  }
+
+  .player-glass-card .progress-thumb {
+    background: #e09a13 !important;
+    border-color: #e5dfd5 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  /* Player icons: crisp espresso charcoal */
+  .player-glass-card .ctrl-icon-btn,
+  .player-glass-card .favorite-btn:not(.is-fav),
+  .player-glass-card .player-download-btn {
+    color: #4a4138 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+
+  .player-glass-card .ctrl-icon-btn svg,
+  .player-glass-card .favorite-btn:not(.is-fav) svg,
+  .player-glass-card .player-download-btn svg {
+    color: #4a4138 !important;
+    stroke: #4a4138 !important;
+  }
+
+  /* Active Shuffle / Repeat button: soft warm amber circle matching reference */
+  .player-glass-card .ctrl-icon-btn.active-ctrl {
+    background: rgba(224, 154, 19, 0.24) !important;
+    border: 1px solid rgba(224, 154, 19, 0.65) !important;
+    color: #8a5600 !important;
+  }
+
+  .player-glass-card .ctrl-icon-btn.active-ctrl svg {
+    color: #8a5600 !important;
+    stroke: #8a5600 !important;
+  }
+
+  /* Primary Play / Pause circular amber button */
+  .player-glass-card .primary-play-btn {
+    width: 50px !important;
+    height: 50px !important;
+    background: #e09a13 !important;
+    color: #231d16 !important;
+    border: none !important;
+    box-shadow: 0 6px 16px rgba(224, 154, 19, 0.36) !important;
+  }
+
+  .player-glass-card .primary-play-btn svg {
+    color: #231d16 !important;
+    fill: #231d16 !important;
+  }
+
+  /* Subtle hairline divider above bottom utility row */
+  .player-glass-card .player-right-section {
+    border-top: 1px solid rgba(60, 52, 42, 0.12) !important;
+    padding-top: 8px !important;
+    justify-content: space-between !important;
+  }
+
+  /* Top bar buttons, pills, and floating controls in matching greige */
   .tuned-in-badge,
   .glass-action-btn,
   .air-btn-below-tuned,
@@ -27987,40 +28100,77 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .genre-pill,
   .topbar-nav-face,
   .coffee-floating-thoughts-btn {
-    background: #161922 !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    box-shadow: none !important;
+    background: #e2dbd0 !important;
+    border: 1px solid rgba(60, 52, 42, 0.14) !important;
+    color: #2b2520 !important;
+    box-shadow: 0 2px 8px rgba(32, 26, 18, 0.12) !important;
+  }
+
+  .glass-action-btn svg,
+  .air-btn-below-tuned svg,
+  .tuned-in-badge .listeners-text,
+  .user-profile-btn span {
+    color: #2b2520 !important;
   }
 
   .genre-pill.active,
   .genre-pill.is-active {
-    background: #232836 !important;
-    border-color: rgba(255, 183, 3, 0.45) !important;
-    color: #fff8e7 !important;
+    background: #e09a13 !important;
+    border-color: #c9860a !important;
+    color: #231d16 !important;
+    font-weight: 700 !important;
   }
 
-  /* Secondary inner cards & search inputs */
+  /* Secondary inner cards, tabs, and inputs in slightly deeper greige */
   .drawer-track-card,
   .drawer-search-box,
   .eq-master-bar,
   .streaming-mode-card,
   .streaming-master-card,
-  .tactile-master-card {
-    background: #171a23 !important;
-    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  .tactile-master-card,
+  .eq-band-freq-tag,
+  .eq-band-value-box,
+  .audio-settings-tab-btn,
+  .eq-preset-chip,
+  .eq-reset-btn {
+    background: #dad2c6 !important;
+    border: 1px solid rgba(60, 52, 42, 0.12) !important;
+    color: #2b2520 !important;
     box-shadow: none !important;
   }
 
-  /* Subtle active accent border without heavy glow passes */
-  .streaming-mode-card.active {
-    background: #1c2230 !important;
-    border-color: rgba(56, 189, 248, 0.55) !important;
+  .drawer-track-title,
+  .drawer-search-box input,
+  .audio-settings-tab-btn span,
+  .eq-preset-chip span {
+    color: #2b2520 !important;
   }
 
-  /* Keep Vinyl playlist light sub-modals minimal warm-ivory matte on mobile */
-  .vinyl-playlist-modal {
-    background: #f5f2eb !important;
-    border: 1px solid rgba(15, 17, 22, 0.1) !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32) !important;
+  .audio-settings-tab-btn.active,
+  .eq-preset-chip.active,
+  .streaming-mode-card.active {
+    background: rgba(224, 154, 19, 0.24) !important;
+    border-color: rgba(224, 154, 19, 0.7) !important;
+    color: #2b2520 !important;
+  }
+
+  .coffee-modal-card,
+  .coffee-modal-card h1,
+  .coffee-modal-card h2,
+  .coffee-modal-card h3,
+  .coffee-modal-card p,
+  .feedback-modal-card h3,
+  .feedback-modal-card p,
+  .feedback-modal-card label {
+    color: #2b2520 !important;
+  }
+
+  .coffee-floating-thoughts-btn .thoughts-btn-label {
+    color: #2b2520 !important;
+  }
+
+  .audio-settings-modal-container .audio-settings-footer {
+    background: #d8d0c3 !important;
+    border-top: 1px solid rgba(60, 52, 42, 0.12) !important;
   }
 }
