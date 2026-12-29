@@ -618,8 +618,11 @@ export default function UploadModal({
           </div>
 
           {/* Song Language Selector */}
-          <div className="form-group">
-            <label className="section-select-label">
+          <div className="form-group" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <label
+              className="section-select-label"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: 0, lineHeight: 1.2 }}
+            >
               <Globe size={14} /> Song Language
             </label>
             <div className="section-select-chips lang-select-chips">
