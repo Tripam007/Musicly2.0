@@ -27897,3 +27897,45 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   background: rgba(255, 255, 255, 0.1) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
 }
+
+/* ============================================================================
+   COFFEE SUPPORT MODAL — MOBILE BOTTOM BUTTON PAIR (Side-by-side & centered)
+   ============================================================================ */
+@media (max-width: 640px) {
+  .premium-bottom-about-us-btn {
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: translateX(calc(-100% - 7px)) !important;
+    height: 40px !important;
+    padding: 0 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+
+  .coffee-below-box-container,
+  .coffee-below-box-container.admin-below-box {
+    left: 50% !important;
+    right: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: translateX(7px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+  }
+
+  .coffee-below-box-container .coffee-floating-thoughts-btn {
+    height: 40px !important;
+    padding: 0 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+}
