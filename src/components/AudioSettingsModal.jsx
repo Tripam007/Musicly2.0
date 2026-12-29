@@ -414,7 +414,7 @@ export default function AudioSettingsModal({
                 </div>
               </div>
 
-              {/* Data Usage Modes Grid */}
+              {/* Data Usage Modes Grid (Compact) */}
               <div className="streaming-modes-grid">
                 {DATA_USAGE_OPTIONS.map((opt) => {
                   const isSelected = streamingState.dataUsage === opt.id;
@@ -425,36 +425,25 @@ export default function AudioSettingsModal({
                       type="button"
                       className={`streaming-mode-card ${isSelected ? 'active' : ''} ${isLow ? 'mode-low' : 'mode-high'}`}
                       onClick={() => handleDataUsageChange(opt.id)}
+                      style={{ padding: '14px 16px', gap: 10, minHeight: 0 }}
                     >
                       <div className="streaming-card-top">
-                        <div className="streaming-mode-badges">
-                          <span className={`streaming-badge ${isLow ? 'badge-recommended' : 'badge-standard'}`}>
-                            {opt.tag}
-                          </span>
-                          <span className="streaming-subbadge">{opt.badge}</span>
-                        </div>
-
+                        <span className={`streaming-badge ${isLow ? 'badge-recommended' : 'badge-standard'}`}>
+                          {opt.tag}
+                        </span>
                         <div className="streaming-radio-circle">
                           {isSelected && <span className="streaming-radio-inner" />}
                         </div>
                       </div>
 
-                      <div className="streaming-card-main">
-                        <h4 className="streaming-mode-title">{opt.name}</h4>
-                        <p className="streaming-mode-desc">{opt.desc}</p>
-                      </div>
-
-                      <div className="streaming-card-footer">
-                        <ShieldCheck size={14} className="streaming-benefit-icon" />
-                        <span>{opt.benefit}</span>
-                      </div>
+                      <h4 className="streaming-mode-title" style={{ margin: 0 }}>{opt.name}</h4>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Song Transition / Crossfade (2s Blend vs Normal) */}
-              <div className="streaming-modes-grid" style={{ marginTop: 14 }}>
+              {/* Song Transition / Crossfade Grid (Compact) */}
+              <div className="streaming-modes-grid" style={{ marginTop: 10 }}>
                 {CROSSFADE_OPTIONS.map((opt) => {
                   const isSelected = Boolean(streamingState.crossfadeEnabled) === opt.enabled;
                   return (
@@ -463,39 +452,21 @@ export default function AudioSettingsModal({
                       type="button"
                       className={`streaming-mode-card ${isSelected ? 'active' : ''} ${opt.enabled ? 'mode-low' : 'mode-high'}`}
                       onClick={() => handleCrossfadeChange(opt.enabled)}
+                      style={{ padding: '14px 16px', gap: 10, minHeight: 0 }}
                     >
                       <div className="streaming-card-top">
-                        <div className="streaming-mode-badges">
-                          <span className={`streaming-badge ${opt.enabled ? 'badge-recommended' : 'badge-standard'}`}>
-                            {opt.tag}
-                          </span>
-                          <span className="streaming-subbadge">{opt.badge}</span>
-                        </div>
-
+                        <span className={`streaming-badge ${opt.enabled ? 'badge-recommended' : 'badge-standard'}`}>
+                          {opt.tag}
+                        </span>
                         <div className="streaming-radio-circle">
                           {isSelected && <span className="streaming-radio-inner" />}
                         </div>
                       </div>
 
-                      <div className="streaming-card-main">
-                        <h4 className="streaming-mode-title">{opt.name}</h4>
-                        <p className="streaming-mode-desc">{opt.desc}</p>
-                      </div>
-
-                      <div className="streaming-card-footer">
-                        <span>{opt.benefit}</span>
-                      </div>
+                      <h4 className="streaming-mode-title" style={{ margin: 0 }}>{opt.name}</h4>
                     </button>
                   );
                 })}
-              </div>
-
-              {/* Pro-Tip Box */}
-              <div className="streaming-protip-box">
-                <Zap size={16} className="streaming-protip-icon" />
-                <div className="streaming-protip-text">
-                  <strong>Smooth Playback Guarantee:</strong> When set to <em>Low Internet Usage</em>, Musicly streams lightweight audio-first resolution. Songs buffer ahead instantly without stops, pauses, or jitter even on mobile hotspots.
-                </div>
               </div>
             </div>
           ) : (
