@@ -13,7 +13,8 @@ import {
   Volume1, 
   ListMusic, 
   Heart,
-  Download
+  Download,
+  Coffee
 } from 'lucide-react';
 import { playPeacefulLikeSound } from '../utils/audioSynth';
 import { formatGenrePill } from '../data/tracks';
@@ -454,9 +455,22 @@ export default function Player({
 
         {/* Right: Volume & Playlist Drawer Toggle */}
         <div className="player-right-section">
+          {/* Mobile-only inline Coffee icon right beside Volume (Volume sits to the right of it) */}
+          <div className="mobile-left-utility-group">
+            {onOpenCoffeeModal && (
+              <button
+                type="button"
+                className={`ctrl-icon-btn mobile-inline-coffee-btn ${isCoffeeOpen ? 'active-ctrl' : ''}`}
+                onClick={onOpenCoffeeModal}
+                title={isAdmin ? 'Coffee Earnings & Received Ledger' : 'Buy me a coffee'}
+                aria-label={isAdmin ? 'Coffee Earnings & Received Ledger' : 'Buy me a coffee'}
+              >
+                <Coffee size={18} />
+              </button>
+            )}
 
-          {/* Volume Control */}
-          <div className="volume-control-wrapper" ref={mobileVolRef}>
+            {/* Volume Control */}
+            <div className="volume-control-wrapper" ref={mobileVolRef}>
             <button 
               id="btn-mute-toggle"
               className="ctrl-icon-btn vol-btn" 
@@ -519,6 +533,7 @@ export default function Player({
               className="volume-slider"
               title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
             />
+          </div>
           </div>
 
           {/* Playlist Drawer Button */}

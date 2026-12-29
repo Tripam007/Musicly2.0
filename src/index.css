@@ -28302,3 +28302,45 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
     height: 42px !important;
   }
 }
+
+/* ============================================================================
+   MOBILE INLINE COFFEE + VOLUME ORDER ([☕] [🔊]  ...  [🎵])
+   Desktop keeps the steaming corner coffee cup unchanged.
+   ============================================================================ */
+.mobile-left-utility-group {
+  display: contents;
+}
+
+.mobile-inline-coffee-btn {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  /* Hide floating steaming cup on mobile since Coffee sits cleanly inside the bottom utility row */
+  html body .player-floating-wrapper > .corner-coffee-cup-btn {
+    display: none !important;
+  }
+
+  html body .player-glass-card .player-right-section {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+  }
+
+  html body .player-glass-card .mobile-left-utility-group {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  html body .player-glass-card .mobile-inline-coffee-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+}
