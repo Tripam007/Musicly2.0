@@ -27963,7 +27963,7 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
     background: rgba(24, 20, 16, 0.56) !important;
   }
 
-  /* Primary elevated surfaces: warm matte greige */
+  /* Primary elevated surfaces: true warm stone greige (not white) */
   .player-glass-card,
   .playlist-floating-popover,
   .audio-settings-modal-container,
@@ -27976,10 +27976,10 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .scene-selector-panel,
   .drawer-panel,
   .vinyl-playlist-modal {
-    background: #e5dfd5 !important;
-    border: 1px solid rgba(60, 52, 42, 0.14) !important;
-    box-shadow: 0 14px 36px rgba(28, 22, 16, 0.24) !important;
-    color: #2b2520 !important;
+    background: #b8b0a4 !important;
+    border: 1px solid rgba(36, 30, 24, 0.18) !important;
+    box-shadow: 0 14px 36px rgba(20, 16, 12, 0.3) !important;
+    color: #1f1a15 !important;
   }
 
   /* Player card structure matching reference screenshot */
@@ -28009,7 +28009,7 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .drawer-header,
   .admin-dashboard-panel h2,
   .admin-dashboard-panel h3 {
-    color: #2b2520 !important;
+    color: #1f1a15 !important;
   }
 
   .player-glass-card .track-artist,
@@ -28021,25 +28021,25 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .audio-settings-modal-container .streaming-card-desc,
   .audio-settings-modal-container .tactile-card-desc,
   .drawer-track-artist {
-    color: #6b6157 !important;
+    color: #463d34 !important;
   }
 
-  /* Progress bar: warm amber fill on soft sand track */
+  /* Progress bar: warm amber fill on deeper greige track */
   .player-glass-card .progress-track {
     height: 4px !important;
-    background: #cfc6b8 !important;
+    background: #9a9183 !important;
     border-radius: 999px !important;
   }
 
   .player-glass-card .progress-fill {
-    background: #e09a13 !important;
+    background: #d48a0c !important;
     box-shadow: none !important;
   }
 
   .player-glass-card .progress-thumb {
-    background: #e09a13 !important;
-    border-color: #e5dfd5 !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
+    background: #d48a0c !important;
+    border-color: #b8b0a4 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3) !important;
   }
 
   /* Player icons: crisp espresso charcoal */
@@ -28100,28 +28100,28 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .genre-pill,
   .topbar-nav-face,
   .coffee-floating-thoughts-btn {
-    background: #e2dbd0 !important;
-    border: 1px solid rgba(60, 52, 42, 0.14) !important;
-    color: #2b2520 !important;
-    box-shadow: 0 2px 8px rgba(32, 26, 18, 0.12) !important;
+    background: #b5ada1 !important;
+    border: 1px solid rgba(36, 30, 24, 0.18) !important;
+    color: #1f1a15 !important;
+    box-shadow: 0 2px 8px rgba(24, 20, 14, 0.16) !important;
   }
 
   .glass-action-btn svg,
   .air-btn-below-tuned svg,
   .tuned-in-badge .listeners-text,
   .user-profile-btn span {
-    color: #2b2520 !important;
+    color: #1f1a15 !important;
   }
 
   .genre-pill.active,
   .genre-pill.is-active {
-    background: #e09a13 !important;
-    border-color: #c9860a !important;
-    color: #231d16 !important;
+    background: #d48a0c !important;
+    border-color: #b57306 !important;
+    color: #1c1611 !important;
     font-weight: 700 !important;
   }
 
-  /* Secondary inner cards, tabs, and inputs in slightly deeper greige */
+  /* Secondary inner cards, tabs, and inputs in deeper stone greige */
   .drawer-track-card,
   .drawer-search-box,
   .eq-master-bar,
@@ -28133,9 +28133,9 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .audio-settings-tab-btn,
   .eq-preset-chip,
   .eq-reset-btn {
-    background: #dad2c6 !important;
-    border: 1px solid rgba(60, 52, 42, 0.12) !important;
-    color: #2b2520 !important;
+    background: #a89f92 !important;
+    border: 1px solid rgba(36, 30, 24, 0.16) !important;
+    color: #1f1a15 !important;
     box-shadow: none !important;
   }
 
@@ -28143,15 +28143,15 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .drawer-search-box input,
   .audio-settings-tab-btn span,
   .eq-preset-chip span {
-    color: #2b2520 !important;
+    color: #1f1a15 !important;
   }
 
   .audio-settings-tab-btn.active,
   .eq-preset-chip.active,
   .streaming-mode-card.active {
-    background: rgba(224, 154, 19, 0.24) !important;
-    border-color: rgba(224, 154, 19, 0.7) !important;
-    color: #2b2520 !important;
+    background: rgba(212, 138, 12, 0.28) !important;
+    border-color: rgba(181, 115, 6, 0.72) !important;
+    color: #1f1a15 !important;
   }
 
   .coffee-modal-card,
@@ -28162,15 +28162,15 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   .feedback-modal-card h3,
   .feedback-modal-card p,
   .feedback-modal-card label {
-    color: #2b2520 !important;
+    color: #1f1a15 !important;
   }
 
   .coffee-floating-thoughts-btn .thoughts-btn-label {
-    color: #2b2520 !important;
+    color: #1f1a15 !important;
   }
 
   .audio-settings-modal-container .audio-settings-footer {
-    background: #d8d0c3 !important;
-    border-top: 1px solid rgba(60, 52, 42, 0.12) !important;
+    background: #a39a8d !important;
+    border-top: 1px solid rgba(36, 30, 24, 0.16) !important;
   }
 }
