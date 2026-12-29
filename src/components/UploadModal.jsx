@@ -425,10 +425,10 @@ export default function UploadModal({
 
         {uploadMode === 'playlist' ? (
           <form onSubmit={handleImportPlaylistSubmit} className="upload-form">
-            <div className="input-group">
+            <div className="form-group">
               <label>YouTube Playlist URL</label>
               <div className="input-with-icon">
-                <YouTubeIcon size={16} className="input-icon" />
+                <Link2 size={16} className="field-icon" />
                 <input
                   type="text"
                   placeholder="https://www.youtube.com/playlist?list=PL..."
@@ -440,12 +440,9 @@ export default function UploadModal({
                   autoFocus
                 />
               </div>
-              <span style={{ fontSize: 11, opacity: 0.68, marginTop: 4, display: 'block' }}>
-                Works with any public or unlisted YouTube / YouTube Music playlist.
-              </span>
             </div>
 
-            <div className="input-group">
+            <div className="form-group">
               <label>Playlist Name (Optional)</label>
               <input
                 type="text"
