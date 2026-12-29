@@ -28222,3 +28222,83 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
     border-top: 1px solid rgba(36, 30, 24, 0.16) !important;
   }
 }
+
+/* ============================================================================
+   MOBILE 360–430px PRECISION POLISH (Coffee cup clearance + crisp top bar fit)
+   ============================================================================ */
+@media (max-width: 768px) {
+  /* Move steaming coffee cup comfortably ABOVE the tall greige player card (zero Download overlap) */
+  html body .corner-coffee-cup-btn {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: calc(242px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 44px !important;
+    height: 44px !important;
+    z-index: 22 !important;
+  }
+
+  /* Keep download & heart comfortably spaced */
+  html body .player-glass-card .favorite-btn,
+  html body .player-glass-card .player-download-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html body .top-bar-container {
+    gap: 8px 6px !important;
+  }
+
+  html body .tuned-in-badge {
+    height: 29px !important;
+    padding: 0 8px !important;
+    font-size: 10px !important;
+    gap: 4px !important;
+  }
+
+  html body .air-btn-below-tuned,
+  html body .glass-action-btn {
+    width: 29px !important;
+    height: 29px !important;
+    min-width: 29px !important;
+    min-height: 29px !important;
+  }
+
+  html body .glass-action-btn svg,
+  html body .air-btn-below-tuned svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  html body .top-left-section,
+  html body .tuned-in-wrapper,
+  html body .side-quick-controls,
+  html body .top-right-section {
+    gap: 4px !important;
+  }
+
+  html body .user-profile-btn {
+    height: 29px !important;
+    padding: 2px 3px !important;
+  }
+
+  html body .topbar-nav-face {
+    padding: 4px 10px !important;
+    gap: 6px !important;
+  }
+
+  html body .genre-pill {
+    padding: 5px 11px !important;
+    font-size: 10.5px !important;
+  }
+
+  html body .corner-coffee-cup-btn {
+    bottom: calc(238px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 14px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
