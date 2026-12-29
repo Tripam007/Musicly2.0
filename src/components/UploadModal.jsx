@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { X, Upload, Link2, Music, CheckCircle2, FileAudio, Check, Plus, Layers, Sparkles, Globe, AlertCircle } from 'lucide-react';
+import { X, Upload, Link2, Music, CheckCircle2, FileAudio, Check, Plus, Layers, Sparkles, Globe, AlertCircle, ListMusic, Loader2 } from 'lucide-react';
 import { playTingSound } from '../utils/audioSynth';
 import { GENRES, LANGUAGES, LANGUAGE_LABELS, isGhazalLanguage, isCountryLanguage, isRabindraSangeetLanguage, getAvailableSections } from '../data/tracks';
 import { extractYouTubeId, extractYouTubeStartTime } from '../utils/youtubePlayer';
@@ -28,9 +28,16 @@ export default function UploadModal({
   isOpen,
   onClose,
   onAddCustomTrack,
+  onImportYouTubePlaylist,
   currentGenre = 'All',
   existingTracks = []
 }) {
+  const [uploadMode, setUploadMode] = useState('single'); // 'single' | 'playlist'
+  const [playlistUrl, setPlaylistUrl] = useState('');
+  const [playlistNameOverride, setPlaylistNameOverride] = useState('');
+  const [isImportingPlaylist, setIsImportingPlaylist] = useState(false);
+  const [playlistError, setPlaylistError] = useState('');
+  const [playlistSuccess, setPlaylistSuccess] = useState('');
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [selectedSections, setSelectedSections] = useState([]);
@@ -299,6 +306,46 @@ export default function UploadModal({
     onClose();
   };
 
+  const handleImportPlaylistSubmit = async (e) => {
+    e.preventDefault();
+    const cleanUrl = playlistUrl.trim();
+    if (!cleanUrl) {
+      setPlaylistError('Please paste a YouTube playlist URL.');
+      return;
+    }
+    setPlaylistError('');
+    setPlaylistSuccess('');
+    setIsImportingPlaylist(true);
+
+    try {
+      const resp = await fetch(`/api/youtube-playlist?url=${encodeURIComponent(cleanUrl)}`);
+      const data = await resp.json();
+      if (!resp.ok || !Array.isArray(data?.tracks) || data.tracks.length === 0) {
+        setPlaylistError(data?.error || 'Could not find songs in this playlist. Make sure it is public or unlisted.');
+        return;
+      }
+
+      const finalTitle = playlistNameOverride.trim() || data.title || 'YouTube Playlist';
+      const result = await onImportYouTubePlaylist?.({
+        playlistTitle: finalTitle,
+        tracks: data.tracks,
+      });
+
+      playTingSound();
+      setPlaylistSuccess(`Created "${finalTitle}" with ${result?.total || data.tracks.length} songs!`);
+      setPlaylistUrl('');
+      setPlaylistNameOverride('');
+      setTimeout(() => {
+        setPlaylistSuccess('');
+        onClose();
+      }, 1500);
+    } catch (err) {
+      setPlaylistError(err?.message || 'Failed to import playlist. Please try again.');
+    } finally {
+      setIsImportingPlaylist(false);
+    }
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="glass-modal-panel upload-panel" onClick={(e) => e.stopPropagation()}>
@@ -307,13 +354,157 @@ export default function UploadModal({
             <Upload className="panel-title-icon" size={22} />
             <div>
               <h3>Add Your Own Music</h3>
-              <p>Play any MP3, WAV, YouTube or audio stream in Musicly</p>
+              <p>Play any MP3, WAV, YouTube song, or full YouTube playlist</p>
             </div>
           </div>
           <button id="btn-close-upload" className="drawer-close-btn" onClick={onClose}>
             <X size={20} />
           </button>
         </div>
+
+        {/* Mode Switcher: Single Song | YouTube Playlist */}
+        {onImportYouTubePlaylist && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 6,
+              padding: 4,
+              margin: '0 0 14px',
+              borderRadius: 12,
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => { setUploadMode('single'); setPlaylistError(''); setPlaylistSuccess(''); }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 9,
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: uploadMode === 'single' ? 'rgba(255, 183, 3, 0.92)' : 'transparent',
+                color: uploadMode === 'single' ? '#1b1407' : 'rgba(241, 245, 249, 0.8)',
+                transition: 'background 0.2s ease, color 0.2s ease',
+              }}
+            >
+              <Music size={14} />
+              <span>Single Song</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setUploadMode('playlist'); setErrorMessage(''); }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 9,
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: uploadMode === 'playlist' ? 'rgba(255, 183, 3, 0.92)' : 'transparent',
+                color: uploadMode === 'playlist' ? '#1b1407' : 'rgba(241, 245, 249, 0.8)',
+                transition: 'background 0.2s ease, color 0.2s ease',
+              }}
+            >
+              <ListMusic size={14} />
+              <span>YouTube Playlist</span>
+            </button>
+          </div>
+        )}
+
+        {uploadMode === 'playlist' ? (
+          <form onSubmit={handleImportPlaylistSubmit} className="upload-form">
+            <div className="input-group">
+              <label>YouTube Playlist URL</label>
+              <div className="input-with-icon">
+                <YouTubeIcon size={16} className="input-icon" />
+                <input
+                  type="text"
+                  placeholder="https://www.youtube.com/playlist?list=PL..."
+                  value={playlistUrl}
+                  onChange={(e) => {
+                    setPlaylistUrl(e.target.value);
+                    if (playlistError) setPlaylistError('');
+                  }}
+                  autoFocus
+                />
+              </div>
+              <span style={{ fontSize: 11, opacity: 0.68, marginTop: 4, display: 'block' }}>
+                Works with any public or unlisted YouTube / YouTube Music playlist.
+              </span>
+            </div>
+
+            <div className="input-group">
+              <label>Playlist Name (Optional)</label>
+              <input
+                type="text"
+                placeholder="Auto-detected from YouTube"
+                value={playlistNameOverride}
+                onChange={(e) => setPlaylistNameOverride(e.target.value)}
+              />
+            </div>
+
+            {playlistError && (
+              <div className="upload-error-banner" role="alert">
+                <AlertCircle size={15} />
+                <span>{playlistError}</span>
+              </div>
+            )}
+
+            {playlistSuccess && (
+              <div
+                role="status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'rgba(74, 222, 128, 0.16)',
+                  border: '1px solid rgba(74, 222, 128, 0.45)',
+                  color: '#dcfce7',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                <CheckCircle2 size={15} color="#4ade80" />
+                <span>{playlistSuccess}</span>
+              </div>
+            )}
+
+            <div className="upload-submit-row">
+              <button
+                type="submit"
+                className="upload-submit-btn"
+                disabled={isImportingPlaylist || !playlistUrl.trim()}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+              >
+                {isImportingPlaylist ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Importing Playlist...</span>
+                  </>
+                ) : (
+                  <>
+                    <ListMusic size={17} />
+                    <span>Import Playlist to Musicly</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        ) : (
 
         <form onSubmit={handleSubmit} className="upload-form">
           {errorMessage && (
@@ -459,6 +650,7 @@ export default function UploadModal({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

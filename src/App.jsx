@@ -65,7 +65,7 @@ import { loadPublicScenes, publishPublicScene, deletePublicScene, loadSceneOverr
 import { subscribeCoffeeDonations, getLocalCoffeeDonations, hasUserDonatedCoffee } from './utils/coffeeLedgerDB';
 import { initRealtimeRelay } from './utils/realtimeRelay';
 import { loadPublicPlaylists, publishPublicPlaylist, updatePublicPlaylist, deletePublicPlaylist, getLocalPublicPlaylists, getUnifiedMusiclyPlaylists, subscribePublicPlaylists } from './utils/publicPlaylistsDB';
-import { getLocalUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
+import { getLocalUserPlaylists, saveUserPlaylists, getLocalUserFavorites, loadUserFavorites, saveUserFavorites, subscribeUserFavorites } from './utils/userPlaylistsDB';
 import { subscribeFeedback } from './utils/feedbackDB';
 import { subscribeSongRequests, getMySongRequestIds, updateSongRequestStatus, loadSongRequests } from './utils/songRequestsDB';
 import { initMusiclyLenis } from './utils/lenisManager';
@@ -3459,6 +3459,91 @@ export default function App() {
     }
   };
 
+  // Import an entire YouTube playlist URL into user's library & personal "Mine Playlist"
+  const handleImportYouTubePlaylist = async ({ playlistTitle, tracks: importedTracks = [] }) => {
+    if (!Array.isArray(importedTracks) || importedTracks.length === 0) return { added: 0, total: 0 };
+
+    const ownerUid = (user && !user.isAnonymous) ? user.uid : 'guest';
+    const trackIds = [];
+    const newCustomTracks = [];
+    const combinedPool = [...allTracks];
+
+    for (let i = 0; i < importedTracks.length; i++) {
+      const item = importedTracks[i];
+      if (!item?.youtubeId) continue;
+
+      const duplicate = findDuplicateTrack({
+        title: item.title,
+        artist: item.artist,
+        audioUrl: `https://www.youtube.com/watch?v=${item.youtubeId}`,
+        youtubeId: item.youtubeId,
+      }, combinedPool);
+
+      if (duplicate) {
+        if (!trackIds.includes(duplicate.id)) trackIds.push(duplicate.id);
+        continue;
+      }
+
+      const detectedLang = detectSongLanguage(item.title, item.artist) || 'English';
+      const detectedSecs = detectSongSections(item.title, item.artist, 'All');
+      const cleanGenres = detectedSecs && detectedSecs.length > 0 ? detectedSecs : ['Lo-Fi'];
+      const userTrack = {
+        id: `ytpl-${item.youtubeId}-${Date.now()}-${i}`,
+        title: item.title || `YouTube Track (${item.youtubeId})`,
+        artist: item.artist || 'YouTube Artist',
+        language: detectedLang,
+        genres: cleanGenres,
+        genre: cleanGenres.join(', '),
+        duration: item.duration || 180,
+        cover: item.cover || `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`,
+        audioUrl: `https://www.youtube.com/watch?v=${item.youtubeId}`,
+        isCustom: true,
+        isYouTube: true,
+        youtubeId: item.youtubeId,
+        startTime: 0,
+        userId: ownerUid,
+        userEmail: user?.email || null,
+      };
+      newCustomTracks.push(userTrack);
+      combinedPool.push(userTrack);
+      trackIds.push(userTrack.id);
+    }
+
+    if (newCustomTracks.length > 0) {
+      setCustomTracks(prev => {
+        const existingIds = new Set(prev.map(t => t.id));
+        const uniqueNew = newCustomTracks.filter(t => !existingIds.has(t.id));
+        return [...uniqueNew, ...prev];
+      });
+      // Save tracks to local/cloud storage asynchronously
+      for (const tr of newCustomTracks) {
+        try {
+          await saveTrackToDB(tr, null, user);
+        } catch {}
+      }
+    }
+
+    const existingPlaylists = getLocalUserPlaylists(user);
+    const newPlaylist = {
+      id: `user_pl_${Date.now()}`,
+      title: (playlistTitle || 'YouTube Playlist').trim(),
+      trackIds,
+      createdAt: Date.now(),
+      isCustom: true,
+      source: 'youtube_import',
+      cover: importedTracks[0]?.cover || '',
+    };
+    const updatedPlaylists = [newPlaylist, ...existingPlaylists];
+    await saveUserPlaylists(updatedPlaylists, user);
+
+    // Notify drawer & scenes to refresh personal playlists immediately
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('musicly-playlists-updated', { detail: { playlist: newPlaylist } }));
+    }
+
+    return { added: newCustomTracks.length, total: trackIds.length, playlist: newPlaylist };
+  };
+
   // 🔒 ADMIN ONLY: Publish song to Musicly Public Library
   const handlePublishPublicTrack = async (trackPayload, audioBlob) => {
     try {
@@ -4597,6 +4682,7 @@ export default function App() {
         isOpen={isUploadOpen && !isAdminDashboardOpen}
         onClose={() => setIsUploadOpen(false)}
         onAddCustomTrack={handleAddCustomTrack}
+        onImportYouTubePlaylist={handleImportYouTubePlaylist}
         currentGenre={selectedGenre}
         existingTracks={allTracks}
       />

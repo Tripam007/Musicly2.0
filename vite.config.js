@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import youtubeSearchHandler from './api/youtube-search.js'
+import youtubePlaylistHandler from './api/youtube-playlist.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -52,9 +53,57 @@ const youtubeSearchDevPlugin = () => {
     name: 'youtube-search-dev-server',
     configureServer(server) {
       server.middlewares.use('/api/youtube-search', handler);
+      server.middlewares.use('/api/youtube-playlist', async (req, res) => {
+        const url = new URL(req.url, 'http://localhost:5173');
+        const mockReq = {
+          query: {
+            url: url.searchParams.get('url') || '',
+            list: url.searchParams.get('list') || '',
+          },
+          method: req.method,
+        };
+        const mockRes = {
+          statusCode: 200,
+          setHeader(name, value) { res.setHeader(name, value); },
+          status(code) { this.statusCode = code; res.statusCode = code; return this; },
+          json(data) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); },
+          end(data) { res.end(data); },
+        };
+        try {
+          await youtubePlaylistHandler(mockReq, mockRes);
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err.message, tracks: [] }));
+        }
+      });
     },
     configurePreviewServer(server) {
       server.middlewares.use('/api/youtube-search', handler);
+      server.middlewares.use('/api/youtube-playlist', async (req, res) => {
+        const url = new URL(req.url, 'http://localhost:5173');
+        const mockReq = {
+          query: {
+            url: url.searchParams.get('url') || '',
+            list: url.searchParams.get('list') || '',
+          },
+          method: req.method,
+        };
+        const mockRes = {
+          statusCode: 200,
+          setHeader(name, value) { res.setHeader(name, value); },
+          status(code) { this.statusCode = code; res.statusCode = code; return this; },
+          json(data) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); },
+          end(data) { res.end(data); },
+        };
+        try {
+          await youtubePlaylistHandler(mockReq, mockRes);
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err.message, tracks: [] }));
+        }
+      });
     }
   };
 };
