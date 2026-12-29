@@ -595,9 +595,12 @@ export default function UploadModal({
           </div>
 
           {/* Multi-Section / Genre Selector */}
-          <div className="form-group">
-            <label className="section-select-label">
-              <Layers size={14} /> Add to Section(s) (Select 1 or more)
+          <div className="form-group" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <label
+              className="section-select-label"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: 0, lineHeight: 1.2 }}
+            >
+              <Layers size={14} /> Add to Section(s)
             </label>
             <div className="section-select-chips">
               {displayedSections.map((sec) => {
