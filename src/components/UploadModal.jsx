@@ -362,24 +362,44 @@ export default function UploadModal({
           </button>
         </div>
 
-        {/* Mode Switcher: Single Song | YouTube Playlist */}
+        {/* Mode Switcher: Buttery-smooth GPU sliding orange pill */}
         {onImportYouTubePlaylist && (
           <div
             style={{
+              position: 'relative',
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              gap: 6,
               padding: 4,
               margin: '0 0 14px',
               borderRadius: 12,
               background: 'rgba(255, 255, 255, 0.06)',
               border: '1px solid rgba(255, 255, 255, 0.1)',
+              userSelect: 'none',
             }}
           >
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: 4,
+                bottom: 4,
+                left: 4,
+                width: 'calc(50% - 4px)',
+                borderRadius: 9,
+                background: '#f97316',
+                boxShadow: '0 4px 14px rgba(249, 115, 22, 0.38)',
+                transform: uploadMode === 'single' ? 'translate3d(0%, 0, 0)' : 'translate3d(100%, 0, 0)',
+                transition: 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)',
+                willChange: 'transform',
+                pointerEvents: 'none',
+              }}
+            />
             <button
               type="button"
               onClick={() => { setUploadMode('single'); setPlaylistError(''); setPlaylistSuccess(''); }}
               style={{
+                position: 'relative',
+                zIndex: 1,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -387,12 +407,13 @@ export default function UploadModal({
                 padding: '8px 12px',
                 borderRadius: 9,
                 border: 'none',
+                outline: 'none',
                 cursor: 'pointer',
                 fontSize: 12.5,
                 fontWeight: 600,
-                background: uploadMode === 'single' ? '#f97316' : 'transparent',
-                color: uploadMode === 'single' ? '#ffffff' : 'rgba(241, 245, 249, 0.8)',
-                transition: 'background 0.2s ease, color 0.2s ease',
+                background: 'transparent',
+                color: uploadMode === 'single' ? '#ffffff' : 'rgba(241, 245, 249, 0.78)',
+                transition: 'color 0.24s ease',
               }}
             >
               <Music size={14} />
@@ -402,6 +423,8 @@ export default function UploadModal({
               type="button"
               onClick={() => { setUploadMode('playlist'); setErrorMessage(''); }}
               style={{
+                position: 'relative',
+                zIndex: 1,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -409,12 +432,13 @@ export default function UploadModal({
                 padding: '8px 12px',
                 borderRadius: 9,
                 border: 'none',
+                outline: 'none',
                 cursor: 'pointer',
                 fontSize: 12.5,
                 fontWeight: 600,
-                background: uploadMode === 'playlist' ? '#f97316' : 'transparent',
-                color: uploadMode === 'playlist' ? '#ffffff' : 'rgba(241, 245, 249, 0.8)',
-                transition: 'background 0.2s ease, color 0.2s ease',
+                background: 'transparent',
+                color: uploadMode === 'playlist' ? '#ffffff' : 'rgba(241, 245, 249, 0.78)',
+                transition: 'color 0.24s ease',
               }}
             >
               <ListMusic size={14} />
@@ -437,7 +461,6 @@ export default function UploadModal({
                     setPlaylistUrl(e.target.value);
                     if (playlistError) setPlaylistError('');
                   }}
-                  autoFocus
                 />
               </div>
             </div>
