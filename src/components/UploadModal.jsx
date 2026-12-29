@@ -390,8 +390,8 @@ export default function UploadModal({
                 cursor: 'pointer',
                 fontSize: 12.5,
                 fontWeight: 600,
-                background: uploadMode === 'single' ? 'rgba(255, 183, 3, 0.92)' : 'transparent',
-                color: uploadMode === 'single' ? '#1b1407' : 'rgba(241, 245, 249, 0.8)',
+                background: uploadMode === 'single' ? '#f97316' : 'transparent',
+                color: uploadMode === 'single' ? '#ffffff' : 'rgba(241, 245, 249, 0.8)',
                 transition: 'background 0.2s ease, color 0.2s ease',
               }}
             >
@@ -412,8 +412,8 @@ export default function UploadModal({
                 cursor: 'pointer',
                 fontSize: 12.5,
                 fontWeight: 600,
-                background: uploadMode === 'playlist' ? 'rgba(255, 183, 3, 0.92)' : 'transparent',
-                color: uploadMode === 'playlist' ? '#1b1407' : 'rgba(241, 245, 249, 0.8)',
+                background: uploadMode === 'playlist' ? '#f97316' : 'transparent',
+                color: uploadMode === 'playlist' ? '#ffffff' : 'rgba(241, 245, 249, 0.8)',
                 transition: 'background 0.2s ease, color 0.2s ease',
               }}
             >
