@@ -27939,3 +27939,88 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
     white-space: nowrap !important;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY BATTERY & GPU MODE (No backdrop-filter blur • Minimal obsidian palette)
+   Desktop (> 768px) keeps the full frosted glass UI untouched.
+   ============================================================================ */
+@media (max-width: 768px) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Modal & drawer backdrops: clean matte dark veil */
+  .modal-overlay,
+  .playlist-drawer-backdrop,
+  .audio-settings-modal-backdrop,
+  .admin-modal-overlay,
+  .admin-submodal-overlay,
+  .vinyl-playlist-modal-backdrop {
+    background: rgba(6, 7, 10, 0.86) !important;
+  }
+
+  /* Primary elevated surfaces: sleek matte obsidian charcoal */
+  .player-glass-card,
+  .playlist-floating-popover,
+  .audio-settings-modal-container,
+  .glass-modal-panel,
+  .modal-card,
+  .feedback-modal-card,
+  .coffee-modal-card,
+  .admin-dashboard-panel,
+  .admin-submodal-panel,
+  .scene-selector-panel,
+  .drawer-panel {
+    background: #111318 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  /* Top bar buttons, pills, and compact controls */
+  .tuned-in-badge,
+  .glass-action-btn,
+  .air-btn-below-tuned,
+  .user-profile-btn,
+  .genre-pill,
+  .topbar-nav-face,
+  .coffee-floating-thoughts-btn {
+    background: #161922 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: none !important;
+  }
+
+  .genre-pill.active,
+  .genre-pill.is-active {
+    background: #232836 !important;
+    border-color: rgba(255, 183, 3, 0.45) !important;
+    color: #fff8e7 !important;
+  }
+
+  /* Secondary inner cards & search inputs */
+  .drawer-track-card,
+  .drawer-search-box,
+  .eq-master-bar,
+  .streaming-mode-card,
+  .streaming-master-card,
+  .tactile-master-card {
+    background: #171a23 !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    box-shadow: none !important;
+  }
+
+  /* Subtle active accent border without heavy glow passes */
+  .streaming-mode-card.active {
+    background: #1c2230 !important;
+    border-color: rgba(56, 189, 248, 0.55) !important;
+  }
+
+  /* Keep Vinyl playlist light sub-modals minimal warm-ivory matte on mobile */
+  .vinyl-playlist-modal {
+    background: #f5f2eb !important;
+    border: 1px solid rgba(15, 17, 22, 0.1) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32) !important;
+  }
+}
