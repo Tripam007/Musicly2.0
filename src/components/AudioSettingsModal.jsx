@@ -391,12 +391,6 @@ export default function AudioSettingsModal({
                   );
                 })}
               </div>
-
-              {/* Notice note */}
-              <div className="eq-info-note">
-                <Music size={13} style={{ color: '#a78bfa', flexShrink: 0 }} />
-                <span>Real-time parametric DSP filtering is applied to audio playback, ambient soundscapes, and local library files.</span>
-              </div>
             </div>
           ) : activeTab === 'stream' ? (
             /* =================== STREAMING & DATA USAGE VIEW =================== */

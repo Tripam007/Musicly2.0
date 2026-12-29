@@ -27855,3 +27855,45 @@ body:has(.vinyl-scene-active-shell) .playlist-floating-popover .drawer-search-bo
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28) !important;
   border: 1px solid rgba(255, 255, 255, 0.85) !important;
 }
+
+/* ============================================================================
+   SOUND & SETTINGS MODAL (Transparent black glass with crisp readable text)
+   ============================================================================ */
+.audio-settings-modal-backdrop {
+  background: rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+
+.audio-settings-modal-container {
+  background: rgba(10, 12, 16, 0.68) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62) !important;
+  color: #f8fafc !important;
+}
+
+.audio-settings-modal-container .audio-settings-tab-btn {
+  color: rgba(226, 232, 240, 0.78) !important;
+}
+
+.audio-settings-modal-container .audio-settings-tab-btn.active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.audio-settings-modal-container .eq-band-sublabel,
+.audio-settings-modal-container .eq-master-state-text,
+.audio-settings-modal-container .eq-scale-label,
+.audio-settings-modal-container .audio-settings-subtitle {
+  color: rgba(226, 232, 240, 0.74) !important;
+}
+
+.audio-settings-modal-container .eq-band-freq-pill,
+.audio-settings-modal-container .eq-band-value-box {
+  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
