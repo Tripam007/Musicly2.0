@@ -1156,3 +1156,70 @@
   font-style: normal;
   font-weight: 600;
 }
+
+/* Mobile-only Deep Taupe Greige override (beats desktop dark glass) */
+@media (max-width: 768px) {
+  .audio-settings-modal-backdrop {
+    background: rgba(24, 20, 16, 0.56) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .audio-settings-modal-container {
+    background: #a39a8f !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid rgba(36, 30, 24, 0.2) !important;
+    box-shadow: 0 16px 40px rgba(20, 16, 12, 0.36) !important;
+    color: #1d1814 !important;
+  }
+
+  .audio-settings-header,
+  .audio-settings-tabs {
+    border-color: rgba(36, 30, 24, 0.14) !important;
+  }
+
+  .audio-settings-title,
+  .eq-master-label,
+  .eq-band-title,
+  .streaming-mode-title,
+  .streaming-card-title,
+  .tactile-card-title {
+    color: #1d1814 !important;
+  }
+
+  .audio-settings-subtitle,
+  .eq-band-sublabel,
+  .eq-section-label,
+  .streaming-card-desc,
+  .tactile-card-desc {
+    color: #463d34 !important;
+  }
+
+  .eq-master-bar,
+  .streaming-mode-card,
+  .streaming-master-card,
+  .tactile-master-card,
+  .audio-settings-tab-btn,
+  .eq-preset-chip,
+  .eq-reset-btn,
+  .eq-band-freq-tag,
+  .eq-band-value-box {
+    background: #968d82 !important;
+    border-color: rgba(36, 30, 24, 0.16) !important;
+    color: #1d1814 !important;
+  }
+
+  .audio-settings-tab-btn.active,
+  .eq-preset-chip.active,
+  .streaming-mode-card.active {
+    background: rgba(212, 138, 12, 0.28) !important;
+    border-color: rgba(181, 115, 6, 0.72) !important;
+    color: #1d1814 !important;
+  }
+
+  .audio-settings-footer {
+    background: #8e857a !important;
+    border-top: 1px solid rgba(36, 30, 24, 0.16) !important;
+  }
+}
