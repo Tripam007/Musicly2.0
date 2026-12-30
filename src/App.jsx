@@ -4447,6 +4447,7 @@ export default function App() {
 
       {/* Application UI Shell */}
       <div className={`app-content-shell ${currentScene?.id === 'vibe_carousel' ? 'vibe-scene-active-shell' : ''} ${currentScene?.id === 'afterglow' ? 'afterglow-scene-active-shell' : ''} ${currentScene?.id === 'minimal_studio' ? 'minimal-scene-active-shell' : ''} ${currentScene?.id === 'vinyl' ? 'vinyl-scene-active-shell' : ''}`}>
+        <div className="desktop-only-chrome">
         {/* Top Navigation Bar */}
         <TopBar
           isPlaying={isPlaying}
@@ -4524,6 +4525,7 @@ export default function App() {
           onOpenAuthModal={() => setIsAuthOpen(true)}
           activePlayingPlaylist={activePlayingPlaylist}
         />
+        </div>
 
         {/* Mobile-Only Minimal UI (<= 768px) — Desktop untouched */}
         <MobileMinimalUI

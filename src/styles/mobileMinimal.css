@@ -1,20 +1,21 @@
 /* ============================================================================
    MUSICLY MOBILE MINIMAL UI — Strictly scoped to mobile viewports (<= 768px)
    Desktop (> 768px) is completely unaffected.
-   Uses lightweight translucent greige/taupe surfaces (no heavy backdrop blur)
-   for crisp 60fps smoothness and low battery usage.
+   Solid matte opaque palette matching the reference design (no transparent glass,
+   no backdrop-filter blur) for crisp readability and low GPU/battery usage.
    ============================================================================ */
 
 .mobile-minimal-root {
   display: none;
 }
 
+.desktop-only-chrome {
+  display: contents;
+}
+
 @media (max-width: 768px) {
-  /* Hide desktop TopBar & Player bar cleanly on mobile */
-  .app-content-shell > .top-bar,
-  .app-content-shell > .player-container,
-  .top-bar,
-  .player-container {
+  /* Completely hide desktop TopBar & Player on mobile — zero overlap */
+  .desktop-only-chrome {
     display: none !important;
   }
 
@@ -52,8 +53,8 @@
     gap: 7px;
     padding: 8px 18px;
     border-radius: 999px;
-    background: rgba(132, 134, 140, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: #85878d;
+    border: 1px solid #9c9ea4;
     color: #ffffff;
     font-family: 'Pacifico', 'Cormorant Garamond', cursive;
     font-size: 1.18rem;
@@ -61,12 +62,13 @@
     letter-spacing: 0.01em;
     line-height: 1.15;
     cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     -webkit-tap-highlight-color: transparent;
   }
 
   .mm-brand-pill:active {
     transform: scale(0.97);
+    background: #77797f;
   }
 
   .mm-header-actions {
@@ -79,15 +81,15 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(132, 134, 140, 0.42);
+    border: 1px solid #9c9ea4;
+    background: #85878d;
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     transition: transform 0.15s ease, background 0.15s ease;
     -webkit-tap-highlight-color: transparent;
     overflow: hidden;
@@ -95,7 +97,7 @@
 
   .mm-icon-circle:active {
     transform: scale(0.93);
-    background: rgba(155, 155, 160, 0.56);
+    background: #75777d;
   }
 
   .mm-avatar-img {
@@ -128,9 +130,9 @@
     height: 36px;
     padding: 0 14px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(136, 137, 142, 0.44);
-    color: rgba(255, 255, 255, 0.95);
+    border: 1px solid #9d9ea4;
+    background: #88898e;
+    color: #ffffff;
     font-size: 0.84rem;
     font-weight: 600;
     letter-spacing: 0.005em;
@@ -147,11 +149,11 @@
   .mm-mood-pill.active {
     background: #f2ede6;
     color: #1f1e1b;
-    border-color: rgba(255, 255, 255, 0.7);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    border-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
 
-  /* ── BOTTOM SECTION: Floating Player Card + Bottom Nav Pill ── */
+  /* ── BOTTOM SECTION: Floating Solid Player Card + Bottom Nav Pill ── */
   .mm-bottom-group {
     display: flex;
     flex-direction: column;
@@ -160,15 +162,11 @@
   }
 
   .mm-player-card {
-    background: linear-gradient(
-      165deg,
-      rgba(128, 121, 112, 0.72) 0%,
-      rgba(86, 82, 76, 0.84) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(165deg, #777168 0%, #5e5a53 100%);
+    border: 1px solid #8c857c;
     border-radius: 28px;
     padding: 18px 18px 16px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -186,8 +184,8 @@
     border-radius: 14px;
     overflow: hidden;
     flex-shrink: 0;
-    background: rgba(30, 30, 32, 0.65);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+    background: #232220;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   }
 
   .mm-cover-img {
@@ -217,7 +215,7 @@
   }
 
   .mm-track-artist {
-    color: rgba(240, 236, 230, 0.76);
+    color: #ded9d1;
     font-size: 0.86rem;
     font-weight: 500;
     white-space: nowrap;
@@ -238,7 +236,7 @@
     border-radius: 50%;
     border: none;
     background: transparent;
-    color: rgba(255, 255, 255, 0.92);
+    color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -248,7 +246,7 @@
   }
 
   .mm-mini-btn.more {
-    background: rgba(255, 255, 255, 0.14);
+    background: #8d877f;
   }
 
   .mm-mini-btn.liked {
@@ -303,7 +301,7 @@
     justify-content: space-between;
     font-size: 0.74rem;
     font-weight: 500;
-    color: rgba(240, 236, 230, 0.78);
+    color: #ded9d1;
     font-variant-numeric: tabular-nums;
   }
 
@@ -321,23 +319,23 @@
     border-radius: 50%;
     border: none;
     background: transparent;
-    color: rgba(255, 255, 255, 0.92);
+    color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     cursor: pointer;
-    transition: transform 0.14s ease, opacity 0.14s ease;
+    transition: transform 0.14s ease, background 0.14s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
   .mm-ctrl-btn.dim {
-    color: rgba(255, 255, 255, 0.62);
+    color: #d6d1ca;
   }
 
   .mm-ctrl-btn.active {
-    color: #f3ede6;
-    background: rgba(255, 255, 255, 0.14);
+    color: #1f1e1b;
+    background: #f2ede6;
   }
 
   .mm-ctrl-btn:active {
@@ -348,22 +346,22 @@
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(196, 193, 189, 0.42);
+    border: 1px solid #b4b0aa;
+    background: #9a9690;
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     transition: transform 0.14s ease, background 0.14s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
   .mm-play-btn:active {
     transform: scale(0.93);
-    background: rgba(215, 212, 208, 0.56);
+    background: #aba7a1;
   }
 
   /* ── BOTTOM FLOATING NAVIGATION PILL ── */
@@ -374,15 +372,15 @@
     height: 66px;
     padding: 0 8px;
     border-radius: 999px;
-    background: rgba(68, 66, 62, 0.84);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    background: #4f4c47;
+    border: 1px solid #6b6761;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
   }
 
   .mm-nav-item {
     border: none;
     background: transparent;
-    color: rgba(232, 228, 222, 0.72);
+    color: #c8c3bc;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -409,7 +407,7 @@
     position: fixed;
     inset: 0;
     z-index: 220;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: flex-end;
     padding: 12px 14px calc(env(safe-area-inset-bottom, 12px) + 12px);
@@ -419,8 +417,8 @@
 
   .mm-sheet-panel {
     width: 100%;
-    background: rgba(60, 57, 52, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #3f3c37;
+    border: 1px solid #66615a;
     border-radius: 26px;
     padding: 16px;
     display: flex;
@@ -430,7 +428,7 @@
   }
 
   .mm-sheet-title {
-    color: rgba(242, 237, 230, 0.72);
+    color: #d6d1ca;
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -450,8 +448,8 @@
     gap: 10px;
     padding: 13px 14px;
     border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(168, 161, 150, 0.22);
+    border: 1px solid #757068;
+    background: #5a564f;
     color: #f5f2ed;
     font-size: 0.86rem;
     font-weight: 600;
@@ -460,7 +458,7 @@
   }
 
   .mm-sheet-item:active {
-    background: rgba(168, 161, 150, 0.36);
+    background: #6a655d;
   }
 
   .mm-sheet-close {
@@ -469,7 +467,7 @@
     padding: 12px;
     border-radius: 14px;
     border: none;
-    background: rgba(255, 255, 255, 0.1);
+    background: #5a564f;
     color: #f2ede6;
     font-size: 0.88rem;
     font-weight: 600;
