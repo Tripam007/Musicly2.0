@@ -400,6 +400,57 @@ export function useHeadphoneControls({
     }
   }, [currentTime, duration]);
 
+  // 4b. Native Android APK MediaSession bridge (notification controls + seekbar)
+  const nativeBridgeLastSyncRef = useRef({ key: '', pos: -10, ts: 0 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.__musiclyNativeMediaAction = (action, value) => {
+      const h = handlersRef.current;
+      if (action === 'play') {
+        h.onTogglePlay?.(true);
+      } else if (action === 'pause') {
+        audioEngine.pause();
+        h.onTogglePlay?.(false);
+      } else if (action === 'toggle') {
+        h.onTogglePlay?.(!h.isPlaying);
+      } else if (action === 'next') {
+        h.onNextTrack?.();
+      } else if (action === 'prev') {
+        h.onPrevTrack?.();
+      } else if (action === 'seek' && typeof value === 'number' && !isNaN(value)) {
+        h.onSeek?.(Math.max(0, value));
+      }
+    };
+    return () => {
+      if (window.__musiclyNativeMediaAction) {
+        delete window.__musiclyNativeMediaAction;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.MusiclyMediaBridge?.updateState) return;
+    const title = currentTrack?.title || 'Musicly';
+    const artist = currentTrack?.artist || 'Musicly';
+    const coverUrl = currentTrack?.coverUrl || '';
+    const dur = duration && !isNaN(duration) && duration > 0 ? duration : 0;
+    const pos = currentTime && !isNaN(currentTime) && currentTime > 0 ? Math.min(dur || currentTime, currentTime) : 0;
+    const stateKey = `${currentTrack?.id || ''}|${title}|${artist}|${coverUrl}|${isPlaying ? 1 : 0}|${Math.round(dur)}`;
+    const prev = nativeBridgeLastSyncRef.current;
+    const now = Date.now();
+    const keyChanged = prev.key !== stateKey;
+    const jumped = Math.abs(pos - prev.pos) > 1.8 && now - prev.ts > 400;
+    const periodic = now - prev.ts > 4000;
+
+    if (!keyChanged && !jumped && !periodic) return;
+    nativeBridgeLastSyncRef.current = { key: stateKey, pos, ts: now };
+
+    try {
+      window.MusiclyMediaBridge.updateState(title, artist, coverUrl, Boolean(isPlaying), pos, dur);
+    } catch (e) {}
+  }, [currentTrack?.id, currentTrack?.title, currentTrack?.artist, currentTrack?.coverUrl, isPlaying, currentTime, duration]);
+
   // 5. Hardware Media Keys Listener (Headphone Volume Buttons & Remote Buttons)
   useEffect(() => {
     const handleHardwareMediaKeys = (e) => {
