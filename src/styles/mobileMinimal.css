@@ -1,0 +1,478 @@
+/* ============================================================================
+   MUSICLY MOBILE MINIMAL UI — Strictly scoped to mobile viewports (<= 768px)
+   Desktop (> 768px) is completely unaffected.
+   Uses lightweight translucent greige/taupe surfaces (no heavy backdrop blur)
+   for crisp 60fps smoothness and low battery usage.
+   ============================================================================ */
+
+.mobile-minimal-root {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Hide desktop TopBar & Player bar cleanly on mobile */
+  .app-content-shell > .top-bar,
+  .app-content-shell > .player-container,
+  .top-bar,
+  .player-container {
+    display: none !important;
+  }
+
+  .mobile-minimal-root {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    padding: calc(env(safe-area-inset-top, 14px) + 10px) 16px calc(env(safe-area-inset-bottom, 14px) + 10px);
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+  }
+
+  /* ── TOP SECTION: Brand Pill + Action Icons + Mood Pills ── */
+  .mm-top-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    pointer-events: auto;
+  }
+
+  .mm-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mm-brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(132, 134, 140, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-family: 'Pacifico', 'Cormorant Garamond', cursive;
+    font-size: 1.18rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-brand-pill:active {
+    transform: scale(0.97);
+  }
+
+  .mm-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mm-icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(132, 134, 140, 0.42);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    transition: transform 0.15s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+  }
+
+  .mm-icon-circle:active {
+    transform: scale(0.93);
+    background: rgba(155, 155, 160, 0.56);
+  }
+
+  .mm-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ── MOOD / FILTER PILLS ── */
+  .mm-mood-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 0 4px;
+  }
+
+  .mm-mood-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mm-mood-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(136, 137, 142, 0.44);
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-mood-pill:active {
+    transform: scale(0.95);
+  }
+
+  .mm-mood-pill.active {
+    background: #f2ede6;
+    color: #1f1e1b;
+    border-color: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  }
+
+  /* ── BOTTOM SECTION: Floating Player Card + Bottom Nav Pill ── */
+  .mm-bottom-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    pointer-events: auto;
+  }
+
+  .mm-player-card {
+    background: linear-gradient(
+      165deg,
+      rgba(128, 121, 112, 0.72) 0%,
+      rgba(86, 82, 76, 0.84) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 28px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mm-track-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .mm-cover-wrap {
+    width: 66px;
+    height: 66px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(30, 30, 32, 0.65);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+  }
+
+  .mm-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mm-track-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mm-track-title {
+    color: #ffffff;
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+  }
+
+  .mm-track-artist {
+    color: rgba(240, 236, 230, 0.76);
+    font-size: 0.86rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mm-track-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mm-mini-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-mini-btn.more {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .mm-mini-btn.liked {
+    color: #f472b6;
+  }
+
+  .mm-mini-btn:active {
+    transform: scale(0.9);
+  }
+
+  /* ── PROGRESS SEEKBAR ── */
+  .mm-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mm-seek-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .mm-seek-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+
+  .mm-seek-input::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: none;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+
+  .mm-time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: rgba(240, 236, 230, 0.78);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── TRANSPORT CONTROLS ── */
+  .mm-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+  }
+
+  .mm-ctrl-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-ctrl-btn.dim {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  .mm-ctrl-btn.active {
+    color: #f3ede6;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .mm-ctrl-btn:active {
+    transform: scale(0.9);
+  }
+
+  .mm-play-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(196, 193, 189, 0.42);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    transition: transform 0.14s ease, background 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-play-btn:active {
+    transform: scale(0.93);
+    background: rgba(215, 212, 208, 0.56);
+  }
+
+  /* ── BOTTOM FLOATING NAVIGATION PILL ── */
+  .mm-nav-pill {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    height: 66px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(68, 66, 62, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  }
+
+  .mm-nav-item {
+    border: none;
+    background: transparent;
+    color: rgba(232, 228, 222, 0.72);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.16s ease, transform 0.14s ease;
+  }
+
+  .mm-nav-item.active {
+    color: #ffffff;
+  }
+
+  .mm-nav-item:active {
+    transform: scale(0.94);
+  }
+
+  /* ── MORE ACTION SHEET ── */
+  .mm-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 220;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-end;
+    padding: 12px 14px calc(env(safe-area-inset-bottom, 12px) + 12px);
+    box-sizing: border-box;
+    pointer-events: auto;
+  }
+
+  .mm-sheet-panel {
+    width: 100%;
+    background: rgba(60, 57, 52, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 26px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .mm-sheet-title {
+    color: rgba(242, 237, 230, 0.72);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 6px 6px;
+  }
+
+  .mm-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .mm-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(168, 161, 150, 0.22);
+    color: #f5f2ed;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .mm-sheet-item:active {
+    background: rgba(168, 161, 150, 0.36);
+  }
+
+  .mm-sheet-close {
+    margin-top: 4px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 14px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f2ede6;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

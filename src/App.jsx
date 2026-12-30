@@ -5,6 +5,7 @@ import { SceneSkeletonFallback } from './components/LoadingSkeletons';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import TopBar from './components/TopBar';
 import Player from './components/Player';
+import MobileMinimalUI from './components/MobileMinimalUI';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4522,6 +4523,55 @@ export default function App() {
           user={user}
           onOpenAuthModal={() => setIsAuthOpen(true)}
           activePlayingPlaylist={activePlayingPlaylist}
+        />
+
+        {/* Mobile-Only Minimal UI (<= 768px) — Desktop untouched */}
+        <MobileMinimalUI
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          onTogglePlay={togglePlay}
+          onPrevTrack={handlePrevTrack}
+          onNextTrack={handleNextTrack}
+          isShuffle={isShuffle}
+          onToggleShuffle={() => setIsShuffle(!isShuffle)}
+          repeatMode={repeatMode}
+          onToggleRepeat={handleToggleRepeat}
+          isFavorite={favorites.includes(currentTrack?.id)}
+          onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
+          currentTime={currentTime}
+          duration={duration}
+          onSeek={handleSeek}
+          selectedGenre={selectedGenre}
+          onSelectGenre={handleSelectGenre}
+          user={user}
+          isDrawerOpen={isDrawerOpen}
+          onOpenHome={() => {
+            setIsDrawerOpen(false);
+            setIsSceneOpen(false);
+            setIsAmbientOpen(false);
+            setIsAudioSettingsOpen(false);
+          }}
+          onOpenSearch={() => {
+            setIsDrawerSearchMode(true);
+            setIsDrawerOpen(true);
+          }}
+          onOpenLibrary={() => {
+            setIsDrawerSearchMode(false);
+            setIsDrawerOpen(true);
+          }}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+          onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenAuthModal={() => setIsAuthOpen(true)}
+          onOpenUploadModal={() => {
+            if (!user || user.isAnonymous) {
+              setIsAuthOpen(true);
+            } else {
+              setIsUploadOpen(true);
+            }
+          }}
+          onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
+          onOpenFeedbackModal={() => setIsFeedbackOpen(true)}
         />
       </div>
 
