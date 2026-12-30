@@ -26,6 +26,7 @@ import {
   Coffee,
   MessageSquare,
 } from 'lucide-react';
+import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileMinimal.css';
 
 const MOOD_PILLS = [
@@ -83,7 +84,7 @@ export default function MobileMinimalUI({
 
   const title = currentTrack?.title || 'Select a song';
   const artist = currentTrack?.artist || 'Musicly';
-  const coverUrl = currentTrack?.coverUrl || '/favicon.svg';
+  const coverUrl = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
 
   const activeGenre = selectedGenre || 'All';
 
@@ -169,12 +170,12 @@ export default function MobileMinimalUI({
           <div className="mm-track-row">
             <div className="mm-cover-wrap" onClick={onOpenLibrary}>
               <img
+                key={currentTrack?.id || currentTrack?.cover || 'mm-default-cover'}
                 src={coverUrl}
                 alt={title}
                 className="mm-cover-img"
-                onError={(e) => {
-                  e.currentTarget.src = '/favicon.svg';
-                }}
+                onLoad={handleTrackCoverLoad}
+                onError={handleTrackCoverError}
               />
             </div>
 

@@ -357,7 +357,7 @@ export function useHeadphoneControls({
     const title = currentTrack.title || 'Unknown Song';
     const artist = currentTrack.artist || 'Musicly';
     const album = currentTrack.album || currentTrack.genre || 'Musicly Studio';
-    const artworkSrc = currentTrack.coverUrl || '/favicon.svg';
+    const artworkSrc = currentTrack.cover || currentTrack.coverUrl || '/favicon.svg';
 
     try {
       navigator.mediaSession.metadata = new window.MediaMetadata({
@@ -433,7 +433,7 @@ export function useHeadphoneControls({
     if (typeof window === 'undefined' || !window.MusiclyMediaBridge?.updateState) return;
     const title = currentTrack?.title || 'Musicly';
     const artist = currentTrack?.artist || 'Musicly';
-    const coverUrl = currentTrack?.coverUrl || '';
+    const coverUrl = currentTrack?.cover || currentTrack?.coverUrl || '';
     const dur = duration && !isNaN(duration) && duration > 0 ? duration : 0;
     const pos = currentTime && !isNaN(currentTime) && currentTime > 0 ? Math.min(dur || currentTime, currentTime) : 0;
     const stateKey = `${currentTrack?.id || ''}|${title}|${artist}|${coverUrl}|${isPlaying ? 1 : 0}|${Math.round(dur)}`;
@@ -449,7 +449,7 @@ export function useHeadphoneControls({
     try {
       window.MusiclyMediaBridge.updateState(title, artist, coverUrl, Boolean(isPlaying), pos, dur);
     } catch (e) {}
-  }, [currentTrack?.id, currentTrack?.title, currentTrack?.artist, currentTrack?.coverUrl, isPlaying, currentTime, duration]);
+  }, [currentTrack?.id, currentTrack?.title, currentTrack?.artist, currentTrack?.cover, currentTrack?.coverUrl, isPlaying, currentTime, duration]);
 
   // 5. Hardware Media Keys Listener (Headphone Volume Buttons & Remote Buttons)
   useEffect(() => {
