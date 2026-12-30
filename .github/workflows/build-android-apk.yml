@@ -18,8 +18,11 @@ concurrency:
 
 jobs:
   build-apk:
-    runs-on: ubuntu-22.04
+    runs-on: windows-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,10 +42,11 @@ jobs:
       - name: Configure pre-installed Android SDK
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "Using Android SDK at: $SDK_DIR"
+          SDK_DIR_FWD="$(echo "$SDK_DIR" | sed 's|\\|/|g')"
+          echo "Using Android SDK at: $SDK_DIR_FWD"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "sdk.dir=$SDK_DIR" > android/local.properties
+          echo "sdk.dir=$SDK_DIR_FWD" > android/local.properties
           SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
           if [ -n "$SDKMGR" ]; then
             echo "Found sdkmanager at: $SDKMGR"
