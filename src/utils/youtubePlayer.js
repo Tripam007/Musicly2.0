@@ -315,8 +315,8 @@ class YouTubeAudioEngine {
         this.pendingVideoId = null;
         return;
       }
-      // If player is now ready (handles case where initPromise was already resolved), start playback immediately!
-      if (this.player && typeof this.player.loadVideoById === 'function') {
+      // Only recurse once the player is genuinely ready (prevents infinite recursion if init resolved early)
+      if (this.isReady && this.player && typeof this.player.loadVideoById === 'function') {
         const pVid = this.pendingVideoId || videoId;
         const pStart = this.pendingStartTime !== null ? this.pendingStartTime : startSeconds;
         const pVol = this.pendingVolume !== null ? this.pendingVolume : volume;
@@ -339,14 +339,13 @@ class YouTubeAudioEngine {
       if (this.currentVideoId !== videoId) {
         this.currentVideoId = videoId;
         if (typeof this.player.loadVideoById === 'function') {
-          const loadOpts = {
-            videoId: videoId,
-            startSeconds: startSec,
-          };
-          if (streamSettings.dataUsage === 'low') {
-            loadOpts.suggestedQuality = targetQuality;
+          this.player.loadVideoById(videoId, startSec);
+          if (streamSettings.dataUsage === 'low' && typeof this.player.setPlaybackQuality === 'function') {
+            try { this.player.setPlaybackQuality(targetQuality); } catch (e) {}
           }
-          this.player.loadVideoById(loadOpts);
+          if (typeof this.player.playVideo === 'function') {
+            try { this.player.playVideo(); } catch (e) {}
+          }
         } else if (this.player.playVideo) {
           this.player.playVideo();
         }
