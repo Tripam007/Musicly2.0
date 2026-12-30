@@ -1,0 +1,6 @@
+{
+  "versionCode": 6,
+  "versionName": "1.5",
+  "apkUrl": "https://github.com/Tripam007/Musicly2.0/releases/latest/download/Musicly.apk",
+  "notes": "In-app auto-updater, MediaStyle notification controls with seekbar, and uninterrupted background playback."
+}

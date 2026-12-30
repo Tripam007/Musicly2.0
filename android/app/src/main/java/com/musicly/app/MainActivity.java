@@ -18,6 +18,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private static final int REQ_POST_NOTIFICATIONS = 4201;
+    private AppUpdater appUpdater;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,6 +60,10 @@ public class MainActivity extends BridgeActivity {
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             webView.addJavascriptInterface(new MediaBridge(), "MusiclyMediaBridge");
         }
+
+        // Check for newer native APK updates directly inside the app
+        appUpdater = new AppUpdater(this);
+        appUpdater.checkForUpdate();
     }
 
     private class MediaBridge {
@@ -117,6 +122,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
+        if (appUpdater != null) {
+            appUpdater.cleanup();
+            appUpdater = null;
+        }
         if (isFinishing()) {
             BackgroundAudioService.setMediaActionListener(null);
             try {
