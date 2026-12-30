@@ -28,8 +28,21 @@
     justify-content: space-between;
     pointer-events: none;
     padding: calc(env(safe-area-inset-top, 14px) + 10px) 16px calc(env(safe-area-inset-bottom, 14px) + 10px);
-    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     box-sizing: border-box;
+    background-color: #2f343b;
+    background-image: url('/assets/mobile-sunset-bg.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+  }
+
+  /* Enforce uniform clean sans font on all mobile UI text (prevents scene font leaks) */
+  .mobile-minimal-root button,
+  .mobile-minimal-root span,
+  .mobile-minimal-root div,
+  .mobile-minimal-root input {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   /* ── TOP SECTION: Brand Pill + Action Icons + Mood Pills ── */
@@ -56,14 +69,18 @@
     background: #85878d;
     border: 1px solid #9c9ea4;
     color: #ffffff;
-    font-family: 'Pacifico', 'Cormorant Garamond', cursive;
-    font-size: 1.18rem;
+    font-family: 'Satisfy', 'Pacifico', cursive !important;
+    font-size: 1.32rem;
     font-weight: 400;
     letter-spacing: 0.01em;
-    line-height: 1.15;
+    line-height: 1.1;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-brand-pill span {
+    font-family: 'Satisfy', 'Pacifico', cursive !important;
   }
 
   .mm-brand-pill:active {
