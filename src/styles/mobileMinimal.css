@@ -66,18 +66,19 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 8px 18px;
-    border-radius: 999px;
-    background: #85878d;
-    border: 1px solid #9c9ea4;
+    padding: 4px 2px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
     color: #ffffff;
     font-family: 'Satisfy', 'Pacifico', cursive !important;
-    font-size: 1.32rem;
+    font-size: 1.56rem;
     font-weight: 400;
     letter-spacing: 0.01em;
     line-height: 1.1;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    box-shadow: none;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -86,8 +87,8 @@
   }
 
   .mm-brand-pill:active {
-    transform: scale(0.97);
-    background: #77797f;
+    transform: scale(0.96);
+    opacity: 0.85;
   }
 
   .mm-header-actions {
