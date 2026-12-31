@@ -88,7 +88,8 @@ export default function MobileMinimalUI({
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [pillMode, setPillMode] = useState('genre'); // 'genre' | 'language'
   const [swipeAnim, setSwipeAnim] = useState('');
-  const touchStartYRef = useRef(null);
+  const dragStartYRef = useRef(null);
+  const dragSwitchedRef = useRef(false);
   const wheelLockRef = useRef(0);
 
   const safeDuration = duration && !isNaN(duration) && duration > 0 ? duration : 0;
@@ -119,26 +120,58 @@ export default function MobileMinimalUI({
   };
 
   const handleTouchStart = (e) => {
-    if (e.touches && e.touches.length > 0) {
-      touchStartYRef.current = e.touches[0].clientY;
+    const y = e.touches?.[0]?.clientY;
+    if (typeof y === 'number') {
+      dragStartYRef.current = y;
+      dragSwitchedRef.current = false;
     }
   };
 
-  const handleTouchEnd = (e) => {
-    if (touchStartYRef.current === null) return;
-    const endY = e.changedTouches?.[0]?.clientY;
-    if (typeof endY === 'number') {
-      const deltaY = endY - touchStartYRef.current;
-      if (Math.abs(deltaY) >= 18) {
-        togglePillMode(deltaY < 0 ? 'up' : 'down');
-      }
+  const handleTouchMove = (e) => {
+    if (dragStartYRef.current === null || dragSwitchedRef.current) return;
+    const y = e.touches?.[0]?.clientY;
+    if (typeof y !== 'number') return;
+    const deltaY = y - dragStartYRef.current;
+    if (Math.abs(deltaY) >= 14) {
+      dragSwitchedRef.current = true;
+      togglePillMode(deltaY < 0 ? 'up' : 'down');
     }
-    touchStartYRef.current = null;
+  };
+
+  const handleTouchEnd = () => {
+    dragStartYRef.current = null;
+  };
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch') return; // handled by touch events
+    dragStartYRef.current = e.clientY;
+    dragSwitchedRef.current = false;
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch' || dragStartYRef.current === null || dragSwitchedRef.current) return;
+    const deltaY = e.clientY - dragStartYRef.current;
+    if (Math.abs(deltaY) >= 16) {
+      dragSwitchedRef.current = true;
+      togglePillMode(deltaY < 0 ? 'up' : 'down');
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStartYRef.current = null;
+  };
+
+  const handlePillClick = (fn) => {
+    if (dragSwitchedRef.current) {
+      dragSwitchedRef.current = false;
+      return;
+    }
+    fn?.();
   };
 
   const handleWheel = (e) => {
     const now = Date.now();
-    if (Math.abs(e.deltaY) < 12 || now - wheelLockRef.current < 300) return;
+    if (Math.abs(e.deltaY) < 8 || now - wheelLockRef.current < 260) return;
     wheelLockRef.current = now;
     togglePillMode(e.deltaY > 0 ? 'up' : 'down');
   };
@@ -198,7 +231,13 @@ export default function MobileMinimalUI({
         <div
           className="mm-pill-switcher"
           onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
           onWheel={handleWheel}
         >
           <div
@@ -219,7 +258,7 @@ export default function MobileMinimalUI({
                       role="tab"
                       aria-selected={isActive}
                       className={`mm-mood-pill ${isActive ? 'active' : ''}`}
-                      onClick={() => onSelectGenre?.(genre)}
+                      onClick={() => handlePillClick(() => onSelectGenre?.(genre))}
                     >
                       <Icon
                         size={12}
@@ -240,7 +279,7 @@ export default function MobileMinimalUI({
                       role="tab"
                       aria-selected={isActive}
                       className={`mm-mood-pill ${isActive ? 'active' : ''}`}
-                      onClick={() => onSelectLanguage?.(lang)}
+                      onClick={() => handlePillClick(() => onSelectLanguage?.(lang))}
                     >
                       <Icon
                         size={12}
