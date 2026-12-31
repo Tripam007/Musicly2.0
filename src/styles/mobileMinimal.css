@@ -482,20 +482,28 @@
     transform: scale(0.94);
   }
 
+  /* Physically blur the home UI + alpine bg whenever the More sheet is open
+     (works 100% reliably on every Android WebView even if backdrop-filter is overridden) */
+  .mobile-minimal-root.is-sheet-open .mm-top-group,
+  .mobile-minimal-root.is-sheet-open .mm-bottom-group {
+    filter: blur(12px) brightness(0.75) !important;
+    transition: filter 0.24s ease !important;
+  }
+
   /* ── MORE ACTION SHEET (Covers entire player card + nav area cleanly, blurred bg) ── */
-  .mm-sheet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 220;
-    background: rgba(12, 13, 16, 0.56);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    display: flex;
-    align-items: flex-end;
-    padding: 16px 16px calc(env(safe-area-inset-bottom, 10px) + 12px);
-    box-sizing: border-box;
-    pointer-events: auto;
-    animation: mmSheetFade 0.22s ease both;
+  html body .mm-sheet-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 220 !important;
+    background: rgba(12, 13, 16, 0.58) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    padding: 16px 16px calc(env(safe-area-inset-bottom, 10px) + 12px) !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+    animation: mmSheetFade 0.22s ease both !important;
   }
 
   .mm-sheet-panel {
@@ -529,11 +537,13 @@
     }
   }
 
-  /* Blur background behind ANY open modal/box on mobile */
-  .modal-overlay {
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    background: rgba(12, 13, 16, 0.54) !important;
+  /* Force blur behind ANY open modal/box on mobile (overrides global none rule) */
+  html body .modal-overlay,
+  html body .playlist-modal-overlay,
+  html body .fm-backdrop {
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    background: rgba(12, 13, 16, 0.58) !important;
   }
 
   .mm-sheet-title {

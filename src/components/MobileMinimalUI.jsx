@@ -220,7 +220,7 @@ export default function MobileMinimalUI({
   return (
     <div
       ref={rootRef}
-      className="mobile-minimal-root"
+      className={`mobile-minimal-root ${isMoreOpen ? 'is-sheet-open' : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
