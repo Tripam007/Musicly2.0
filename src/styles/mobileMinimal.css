@@ -1487,14 +1487,14 @@
     width: calc(100vw - 24px) !important;
     max-width: 420px !important;
     max-height: 88dvh !important;
-    background: #2d2a26 !important;
-    border: 1px solid #4d4841 !important;
+    background: #c9c0b4 !important;
+    border: 1px solid #dfd7cc !important;
     border-radius: 28px !important;
     padding: 20px 16px 18px !important;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: #ffffff !important;
+    color: #241d17 !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 14px !important;
@@ -1514,20 +1514,20 @@
   }
 
   html body .ambient-panel .panel-title-icon {
-    color: #f2be68 !important;
+    color: #b4690e !important;
     flex-shrink: 0 !important;
   }
 
   html body .ambient-panel .modal-title-group h3 {
-    color: #ffffff !important;
+    color: #211b15 !important;
     font-size: 1.18rem !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     letter-spacing: -0.015em !important;
     margin: 0 !important;
   }
 
   html body .ambient-panel .modal-title-group p {
-    color: #cbc4ba !important;
+    color: #4f463d !important;
     font-size: 0.78rem !important;
     font-weight: 500 !important;
     margin: 2px 0 0 !important;
@@ -1538,9 +1538,9 @@
     width: 34px !important;
     height: 34px !important;
     border-radius: 50% !important;
-    background: #45403a !important;
-    border: 1px solid #5e5850 !important;
-    color: #ffffff !important;
+    background: #b6ada0 !important;
+    border: 1px solid #9f968a !important;
+    color: #211b15 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1551,8 +1551,8 @@
 
   html body .ambient-panel #btn-close-ambient svg,
   html body .ambient-panel .drawer-close-btn svg {
-    color: #ffffff !important;
-    stroke: #ffffff !important;
+    color: #211b15 !important;
+    stroke: #211b15 !important;
   }
 
   /* Presets row */
@@ -1566,7 +1566,7 @@
   }
 
   html body .ambient-panel .presets-label {
-    color: #d6cfc5 !important;
+    color: #3f3730 !important;
     font-size: 0.74rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.04em !important;
@@ -1574,9 +1574,9 @@
   }
 
   html body .ambient-panel .preset-chip {
-    background: #433e38 !important;
-    border: 1px solid #5c564e !important;
-    color: #f5f0e8 !important;
+    background: #b9b0a3 !important;
+    border: 1px solid #a69d90 !important;
+    color: #211b15 !important;
     border-radius: 999px !important;
     padding: 6px 12px !important;
     font-size: 0.75rem !important;
@@ -1585,15 +1585,15 @@
   }
 
   html body .ambient-panel .preset-chip.is-active {
-    background: #f2ede6 !important;
-    border-color: #f2ede6 !important;
-    color: #1f1e1b !important;
+    background: #2b231c !important;
+    border-color: #2b231c !important;
+    color: #f7f3ec !important;
   }
 
   html body .ambient-panel .preset-chip.reset-chip {
-    background: rgba(239, 68, 68, 0.16) !important;
-    border: 1px solid rgba(248, 113, 113, 0.42) !important;
-    color: #fca5a5 !important;
+    background: rgba(185, 28, 28, 0.14) !important;
+    border: 1px solid rgba(185, 28, 28, 0.36) !important;
+    color: #991b1b !important;
   }
 
   /* Soundscape Fader List */
@@ -1612,27 +1612,35 @@
   }
 
   html body .ambient-panel .ambient-fader-card {
-    background: #3a3630 !important;
-    border: 1px solid #524c44 !important;
+    background: #d8d0c5 !important;
+    border: 1px solid #beb5a8 !important;
     border-radius: 16px !important;
     padding: 11px 13px !important;
     box-shadow: none !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 12px !important;
+    gap: 10px !important;
   }
 
   html body .ambient-panel .ambient-fader-card.is-active {
-    background: #464038 !important;
-    border-color: #8c7b62 !important;
+    background: #e4ddd2 !important;
+    border-color: #9b8f7e !important;
+  }
+
+  html body .ambient-panel .fader-label-side {
+    flex: 1 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
   }
 
   html body .ambient-panel .fader-icon-badge {
     width: 36px !important;
     height: 36px !important;
     border-radius: 11px !important;
-    background: #4c463f !important;
+    background: #c8bfb2 !important;
     border: none !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -1641,41 +1649,44 @@
   }
 
   html body .ambient-panel .fader-name {
-    color: #ffffff !important;
-    font-size: 0.86rem !important;
-    font-weight: 600 !important;
+    color: #211b15 !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
     margin: 0 !important;
     line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   html body .ambient-panel .fader-pct {
-    color: #dfd8ce !important;
+    color: #4f463d !important;
     font-size: 0.74rem !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     font-variant-numeric: tabular-nums !important;
   }
 
   html body .ambient-panel .fader-slider-side {
-    width: 118px !important;
+    width: 112px !important;
     flex-shrink: 0 !important;
   }
 
   html body .ambient-panel .ambient-range-input {
-    accent-color: #f2ede6 !important;
+    accent-color: #2b231c !important;
   }
 
   html body .ambient-panel .ambient-range-input::-webkit-slider-runnable-track {
-    background: #5b544b !important;
+    background: #a99f91 !important;
     height: 4px !important;
     border-radius: 999px !important;
   }
 
   html body .ambient-panel .ambient-range-input::-webkit-slider-thumb {
-    background: #f2ede6 !important;
-    border: 2px solid #2d2a26 !important;
+    background: #2b231c !important;
+    border: 2px solid #f7f3ec !important;
     width: 16px !important;
     height: 16px !important;
     margin-top: -6px !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
   }
 }
