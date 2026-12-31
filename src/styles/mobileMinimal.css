@@ -14,10 +14,24 @@
 }
 
 @media (max-width: 768px) {
-  /* Completely hide desktop TopBar, Player, and AirPods badge on mobile — zero overlap or flash */
+  /* Completely hide desktop TopBar, Player, AirPods badge & desktop bedroom backdrop on mobile */
   .desktop-only-chrome,
-  .bt-airpods-anchor {
+  .bt-airpods-anchor,
+  .scene-backdrop-layer,
+  .scene-backdrop-video,
+  .cozy-backdrop,
+  .peace-backdrop,
+  .retro-backdrop,
+  .lofi-backdrop,
+  .chill-backdrop,
+  .ghazal-backdrop,
+  .country-backdrop,
+  .ambient-overlay-layer,
+  .backdrop-vignette {
     display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   .mobile-minimal-root {
