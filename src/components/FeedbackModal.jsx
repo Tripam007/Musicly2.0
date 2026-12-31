@@ -334,7 +334,13 @@ export default function FeedbackModal({
                     <span className="fm-slider-stop-dot" style={{ left: '100%' }} />
                   </div>
 
-                  <div className="fm-slider-knob" style={{ left: `${knobPct}%` }}>
+                  <div
+                    className="fm-slider-knob"
+                    style={{
+                      left: `${knobPct}%`,
+                      transform: `translate(-50%, -50%) rotate(${(knobPct / 100) * 360}deg)${dragPct !== null ? ' scale(1.08)' : ''}`,
+                    }}
+                  >
                     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                       <path
                         d={miniMouthPath}
