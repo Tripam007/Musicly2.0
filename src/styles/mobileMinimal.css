@@ -217,6 +217,7 @@
     flex-direction: column;
     gap: 14px;
     pointer-events: auto;
+    padding-bottom: calc(env(safe-area-inset-bottom, 10px) + 60px);
   }
 
   .mm-player-card {
@@ -422,16 +423,23 @@
     background: #aba7a1;
   }
 
-  /* ── BOTTOM NAVIGATION BAR (Frameless, matching Library — no box) ── */
+  /* ── BOTTOM NAVIGATION BAR (Pixel-locked fixed position across Home & Library) ── */
   .mm-nav-pill {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 10px) + 8px);
+    height: 52px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     align-items: center;
-    padding: 6px 0 2px;
+    padding: 0;
+    margin: 0;
     border: none;
     background: transparent;
     border-radius: 0;
     box-shadow: none;
+    z-index: 50;
   }
 
   .mm-nav-item {
@@ -589,7 +597,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: calc(env(safe-area-inset-top, 14px) + 8px) 16px calc(env(safe-area-inset-bottom, 10px) + 6px);
+    padding: calc(env(safe-area-inset-top, 14px) + 8px) 16px calc(env(safe-area-inset-bottom, 10px) + 74px);
     box-sizing: border-box;
     gap: 14px;
   }
@@ -1014,13 +1022,19 @@
     transform: scale(0.92);
   }
 
-  /* Bottom Navigation Bar */
+  /* Bottom Navigation Bar (Pixel-locked identical to Home .mm-nav-pill) */
   .mlv-nav-bar {
-    flex-shrink: 0;
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 10px) + 8px);
+    height: 52px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     align-items: center;
-    padding: 6px 0 2px;
+    padding: 0;
+    margin: 0;
+    z-index: 170;
   }
 
   .mlv-nav-item {
