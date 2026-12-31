@@ -6,6 +6,7 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import TopBar from './components/TopBar';
 import Player from './components/Player';
 import MobileMinimalUI from './components/MobileMinimalUI';
+import MobileLibraryView from './components/MobileLibraryView';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4676,6 +4677,69 @@ export default function App() {
             autoFocusSearch={isDrawerSearchMode}
           />
         </div>
+      )}
+
+      {/* Mobile-Only Minimal Music Library (<= 768px) — Desktop uses PlaylistDrawer above */}
+      {isDrawerOpen && !isAdminDashboardOpen && (
+        <MobileLibraryView
+          isOpen={isDrawerOpen && !isAdminDashboardOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          tracks={allTracks}
+          user={user}
+          selectedLanguage={selectedLanguage}
+          selectedLanguages={selectedLanguages}
+          onSelectLanguage={handleSelectLanguage}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          onSelectTrack={(track, shouldPlay = true, isFromPlaylist = false, playlistId = null) => {
+            if (track.genre !== 'Chill/Sleep') {
+              const sleepPreset = getScaledPresetVolumes('sleep', volume);
+              const isSleepProfileActive =
+                Math.abs((ambientVolumes.bugs || 0) - (sleepPreset.bugs || 0.10)) < 0.05 ||
+                (Math.abs((ambientVolumes.bugs || 0) - 0.45) < 0.05);
+              if (isSleepProfileActive) {
+                handleResetAmbient();
+              }
+            }
+            if (isFromPlaylist && playlistId) {
+              setActivePlayingPlaylistId(playlistId);
+              try {
+                localStorage.setItem('musicly_active_playlist_id', playlistId);
+              } catch {}
+            } else if (!isFromPlaylist) {
+              setActivePlayingPlaylistId(null);
+              try {
+                localStorage.removeItem('musicly_active_playlist_id');
+              } catch {}
+            }
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+            setCurrentTrackId(track.id);
+            setIsPlaying(shouldPlay !== undefined ? shouldPlay : true);
+            if (shouldPlay !== false) {
+              audioEngine.playTrack(track, 0);
+            }
+          }}
+          onTogglePlay={togglePlay}
+          onPrevTrack={handlePrevTrack}
+          onNextTrack={handleNextTrack}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenSongRequest={() => {
+            if (!user || user.isAnonymous) {
+              setIsDrawerOpen(false);
+              setIsAuthOpen(true);
+              return;
+            }
+            setIsDrawerOpen(false);
+            setIsSongRequestOpen(true);
+          }}
+          onOpenAuthModal={() => {
+            setIsDrawerOpen(false);
+            setIsAuthOpen(true);
+          }}
+          autoFocusSearch={isDrawerSearchMode}
+        />
       )}
 
       {/* Ambient Sounds Mixer Modal */}

@@ -531,3 +531,462 @@
     cursor: pointer;
   }
 }
+
+
+/* ============================================================================
+   MOBILE LIBRARY VIEW — Pixel-faithful minimal Music Library (<= 768px only)
+   Desktop (> 768px) keeps the original PlaylistDrawer untouched.
+   ============================================================================ */
+
+.mlv-root {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Hide old desktop glass drawer completely on mobile */
+  .playlist-drawer-backdrop {
+    display: none !important;
+  }
+
+  .mlv-root {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: flex;
+    flex-direction: column;
+    background-color: #36383d;
+    background-image: url('/assets/mobile-sunset-bg.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  .mlv-root button,
+  .mlv-root span,
+  .mlv-root div,
+  .mlv-root input,
+  .mlv-root h2 {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .mlv-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(56, 58, 66, 0.72) 0%,
+      rgba(50, 48, 50, 0.56) 45%,
+      rgba(34, 34, 32, 0.88) 100%
+    );
+    pointer-events: none;
+  }
+
+  .mlv-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: calc(env(safe-area-inset-top, 14px) + 8px) 16px calc(env(safe-area-inset-bottom, 10px) + 6px);
+    box-sizing: border-box;
+    gap: 14px;
+  }
+
+  .mlv-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mlv-back-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: -6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mlv-title {
+    flex: 1;
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .mlv-avatar-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #6c6b69;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .mlv-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Solid Warm Cream Search Pill (exact Pic 1 style) */
+  .mlv-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: #ece7df;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    flex-shrink: 0;
+  }
+
+  .mlv-search-icon {
+    color: #5e5a53;
+    flex-shrink: 0;
+  }
+
+  .mlv-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: #1f1e1b;
+    font-size: 0.94rem;
+    font-weight: 500;
+    outline: none;
+  }
+
+  .mlv-search-input::placeholder {
+    color: #77726a;
+  }
+
+  .mlv-search-clear {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(31, 30, 27, 0.1);
+    color: #3f3c37;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* Count + Request Row */
+  .mlv-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .mlv-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .mlv-count-icon {
+    color: #a78bfa;
+  }
+
+  .mlv-count-num {
+    color: rgba(242, 237, 230, 0.78);
+    font-weight: 500;
+  }
+
+  .mlv-request-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: transparent;
+    color: rgba(245, 242, 237, 0.92);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 4px 2px;
+    cursor: pointer;
+  }
+
+  /* Language Filter Pills */
+  .mlv-lang-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex-shrink: 0;
+    padding: 2px 0;
+  }
+
+  .mlv-lang-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mlv-lang-pill {
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: transparent;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mlv-lang-pill.active {
+    background: #f2ede6;
+    color: #1f1e1b;
+    border-color: #f2ede6;
+  }
+
+  /* Frameless Song List */
+  .mlv-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 2px 0 8px;
+  }
+
+  .mlv-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mlv-empty {
+    color: rgba(245, 242, 237, 0.72);
+    text-align: center;
+    padding: 36px 0;
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+
+  .mlv-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mlv-row:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .mlv-row.current .mlv-row-title {
+    color: #f3ede6;
+  }
+
+  .mlv-row-cover-wrap {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #232220;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  .mlv-row-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mlv-row-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mlv-row-title {
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mlv-row-artist {
+    color: rgba(235, 231, 224, 0.74);
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mlv-row-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mlv-row-dur {
+    color: rgba(235, 231, 224, 0.78);
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    margin-right: 4px;
+  }
+
+  .mlv-row-icon-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .mlv-row-icon-btn.liked {
+    color: #f472b6;
+  }
+
+  /* Floating Mini Player above Bottom Nav */
+  .mlv-mini-player {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: #4f4c47;
+    border: 1px solid #6b6761;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .mlv-mini-cover-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 9px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #232220;
+    cursor: pointer;
+  }
+
+  .mlv-mini-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mlv-mini-meta {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .mlv-mini-title {
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mlv-mini-artist {
+    color: #d6d1ca;
+    font-size: 0.76rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mlv-mini-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mlv-mini-ctrl {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* Bottom Navigation Bar */
+  .mlv-nav-bar {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    padding: 6px 0 2px;
+  }
+
+  .mlv-nav-item {
+    border: none;
+    background: transparent;
+    color: rgba(232, 228, 222, 0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mlv-nav-item.active {
+    color: #ffffff;
+  }
+}
