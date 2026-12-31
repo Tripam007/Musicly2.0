@@ -230,7 +230,7 @@ export default function FeedbackModal({
       aria-labelledby="fm-title"
     >
       <div
-        className="fm-card"
+        className={`fm-card ${isNoteOpen ? 'is-note-open' : ''}`}
         style={{
           '--fm-bg': activeMood.bg,
           '--fm-ink': activeMood.ink,

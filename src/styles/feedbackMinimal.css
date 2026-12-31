@@ -161,8 +161,17 @@
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.fm-card.is-note-open {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
 .fm-face-stage.note-open {
-  transform: scale(0.84) translateY(-6px);
+  flex: 0 0 auto;
+  gap: 10px;
+  padding: 6px 0 2px;
+  transform: scale(0.88);
+  transform-origin: center top;
 }
 
 .fm-face-svg {
