@@ -14,6 +14,22 @@
     <meta http-equiv="Expires" content="0" />
     <title>Musicly — Aesthetic Lofi & Cozy Beats</title>
     <meta name="description" content="Aesthetic cozy lo-fi, retro, and indie music web player with ambient soundscapes and Google Firebase auth." />
+    <link rel="preload" as="image" href="/assets/mobile-sunset-bg.jpg" media="(max-width: 768px)" />
+    <style>
+      @media (max-width: 768px) {
+        html, body, #root {
+          background-color: #2f343b !important;
+          background-image: url('/assets/mobile-sunset-bg.jpg') !important;
+          background-size: cover !important;
+          background-position: center center !important;
+          background-repeat: no-repeat !important;
+        }
+        .bt-airpods-anchor,
+        .desktop-only-chrome {
+          display: none !important;
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Fredoka:wght@600;700&family=MedievalSharp&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:ital,wght@0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500&family=Pacifico&family=Permanent+Marker&family=Satisfy&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500&family=Silkscreen:wght@400;700&family=Syne:wght@600;700;800&display=swap" media="print" onload="this.media='all'">

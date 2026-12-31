@@ -14,8 +14,9 @@
 }
 
 @media (max-width: 768px) {
-  /* Completely hide desktop TopBar & Player on mobile — zero overlap */
-  .desktop-only-chrome {
+  /* Completely hide desktop TopBar, Player, and AirPods badge on mobile — zero overlap or flash */
+  .desktop-only-chrome,
+  .bt-airpods-anchor {
     display: none !important;
   }
 
