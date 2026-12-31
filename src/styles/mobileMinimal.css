@@ -1474,3 +1474,208 @@
     will-change: transform;
   }
 }
+
+
+/* ============================================================================
+   AMBIENT SOUNDSCAPES — MOBILE MINIMAL DARK TAUPE THEME (<= 768px only)
+   High-contrast, crisp, modern aesthetic matching the mobile app.
+   Desktop (> 768px) is completely unaffected.
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  html body .glass-modal-panel.ambient-panel {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px !important;
+    max-height: 88dvh !important;
+    background: #2d2a26 !important;
+    border: 1px solid #4d4841 !important;
+    border-radius: 28px !important;
+    padding: 20px 16px 18px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  }
+
+  html body .ambient-panel .modal-header {
+    padding: 0 !important;
+    margin: 0 !important;
+    border-bottom: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  html body .ambient-panel .panel-title-icon {
+    color: #f2be68 !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .ambient-panel .modal-title-group h3 {
+    color: #ffffff !important;
+    font-size: 1.18rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em !important;
+    margin: 0 !important;
+  }
+
+  html body .ambient-panel .modal-title-group p {
+    color: #cbc4ba !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    margin: 2px 0 0 !important;
+  }
+
+  html body .ambient-panel #btn-close-ambient,
+  html body .ambient-panel .drawer-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    background: #45403a !important;
+    border: 1px solid #5e5850 !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .ambient-panel #btn-close-ambient svg,
+  html body .ambient-panel .drawer-close-btn svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
+
+  /* Presets row */
+  html body .ambient-panel .ambient-presets-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  html body .ambient-panel .presets-label {
+    color: #d6cfc5 !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    margin-right: 2px !important;
+  }
+
+  html body .ambient-panel .preset-chip {
+    background: #433e38 !important;
+    border: 1px solid #5c564e !important;
+    color: #f5f0e8 !important;
+    border-radius: 999px !important;
+    padding: 6px 12px !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html body .ambient-panel .preset-chip.is-active {
+    background: #f2ede6 !important;
+    border-color: #f2ede6 !important;
+    color: #1f1e1b !important;
+  }
+
+  html body .ambient-panel .preset-chip.reset-chip {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border: 1px solid rgba(248, 113, 113, 0.42) !important;
+    color: #fca5a5 !important;
+  }
+
+  /* Soundscape Fader List */
+  html body .ambient-panel .ambient-channels-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 9px !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;
+    padding: 2px 0 4px !important;
+    margin: 0 !important;
+  }
+
+  html body .ambient-panel .ambient-channels-list::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html body .ambient-panel .ambient-fader-card {
+    background: #3a3630 !important;
+    border: 1px solid #524c44 !important;
+    border-radius: 16px !important;
+    padding: 11px 13px !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  html body .ambient-panel .ambient-fader-card.is-active {
+    background: #464038 !important;
+    border-color: #8c7b62 !important;
+  }
+
+  html body .ambient-panel .fader-icon-badge {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+    background: #4c463f !important;
+    border: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .ambient-panel .fader-name {
+    color: #ffffff !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+  }
+
+  html body .ambient-panel .fader-pct {
+    color: #dfd8ce !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  html body .ambient-panel .fader-slider-side {
+    width: 118px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .ambient-panel .ambient-range-input {
+    accent-color: #f2ede6 !important;
+  }
+
+  html body .ambient-panel .ambient-range-input::-webkit-slider-runnable-track {
+    background: #5b544b !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+  }
+
+  html body .ambient-panel .ambient-range-input::-webkit-slider-thumb {
+    background: #f2ede6 !important;
+    border: 2px solid #2d2a26 !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin-top: -6px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+  }
+}
