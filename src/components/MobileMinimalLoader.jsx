@@ -5,58 +5,53 @@ const ACTS = [
   {
     index: '01',
     tag: 'QUIET',
-    title: 'Musicly',
-    subtitle: 'A quieter way to listen.',
     isBrand: true,
-    scrim: 'linear-gradient(180deg, rgba(16, 18, 24, 0.86) 0%, rgba(20, 22, 30, 0.82) 55%, rgba(12, 14, 18, 0.94) 100%)',
+    subtitle: 'A calmer way to feel every note.',
+    scrim: 'linear-gradient(180deg, rgba(13, 15, 22, 0.88) 0%, rgba(16, 18, 26, 0.80) 52%, rgba(10, 12, 17, 0.95) 100%)',
   },
   {
     index: '02',
     tag: 'DRIFT',
-    title: 'Leave the noise\nbehind.',
-    subtitle: 'Let every note breathe at its own pace.',
-    scrim: 'linear-gradient(180deg, rgba(24, 28, 38, 0.62) 0%, rgba(26, 28, 34, 0.52) 55%, rgba(18, 18, 20, 0.78) 100%)',
+    lines: [
+      { before: 'Leave the ', em: 'noise' },
+      { before: 'behind.' },
+    ],
+    subtitle: 'Just you, the sky, and the sound.',
+    scrim: 'linear-gradient(180deg, rgba(20, 24, 34, 0.66) 0%, rgba(22, 24, 30, 0.48) 52%, rgba(14, 15, 18, 0.80) 100%)',
   },
   {
     index: '03',
     tag: 'HORIZON',
-    title: 'Find your\nown rhythm.',
-    subtitle: 'Curated soundscapes for calm minds.',
-    scrim: 'linear-gradient(180deg, rgba(44, 38, 42, 0.34) 0%, rgba(42, 36, 36, 0.24) 55%, rgba(24, 22, 20, 0.58) 100%)',
+    lines: [
+      { before: 'Find your own' },
+      { em: 'quiet rhythm.' },
+    ],
+    subtitle: 'Curated atmospheres for unhurried moments.',
+    scrim: 'linear-gradient(180deg, rgba(38, 34, 40, 0.36) 0%, rgba(36, 32, 34, 0.22) 52%, rgba(20, 18, 17, 0.60) 100%)',
   },
   {
     index: '04',
     tag: 'ARRIVAL',
-    title: 'Welcome to\nMusicly.',
-    subtitle: 'Your space is ready.',
+    lines: [
+      { before: 'Welcome to' },
+      { em: 'Musicly.' },
+    ],
+    subtitle: 'Your sanctuary is ready.',
     isArrival: true,
-    scrim: 'linear-gradient(180deg, rgba(40, 42, 48, 0.14) 0%, rgba(36, 34, 32, 0.12) 55%, rgba(24, 22, 20, 0.48) 100%)',
+    scrim: 'linear-gradient(180deg, rgba(30, 32, 38, 0.16) 0%, rgba(28, 26, 26, 0.10) 52%, rgba(18, 16, 15, 0.50) 100%)',
   },
 ];
 
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 function getActOpacity(idx, p) {
-  if (idx === 0) {
-    if (p <= 0.18) return 1;
-    if (p >= 0.32) return 0;
-    return 1 - (p - 0.18) / 0.14;
-  }
-  if (idx === 1) {
-    if (p < 0.20) return 0;
-    if (p <= 0.32) return (p - 0.20) / 0.12;
-    if (p <= 0.50) return 1;
-    if (p >= 0.64) return 0;
-    return 1 - (p - 0.50) / 0.14;
-  }
-  if (idx === 2) {
-    if (p < 0.50) return 0;
-    if (p <= 0.62) return (p - 0.50) / 0.12;
-    if (p <= 0.78) return 1;
-    if (p >= 0.90) return 0;
-    return 1 - (p - 0.78) / 0.12;
-  }
-  if (p < 0.78) return 0;
-  if (p <= 0.90) return (p - 0.78) / 0.12;
-  return 1;
+  if (idx === 0) return 1 - smoothstep(0.16, 0.30, p);
+  if (idx === 1) return smoothstep(0.20, 0.34, p) * (1 - smoothstep(0.48, 0.62, p));
+  if (idx === 2) return smoothstep(0.48, 0.62, p) * (1 - smoothstep(0.76, 0.89, p));
+  return smoothstep(0.76, 0.90, p);
 }
 
 export default function MobileMinimalLoader({ onDone }) {
@@ -80,17 +75,17 @@ export default function MobileMinimalLoader({ onDone }) {
     setTimeout(() => {
       setIsGone(true);
       onDone?.();
-    }, 680);
+    }, 760);
   };
 
-  // Immediate smooth auto-scroll + inertial manual scroll damping
+  // Instant, buttery auto-scroll with weighted inertial damping
   useEffect(() => {
     let rafId;
-    const AUTO_SPEED = 1 / 8800; // smooth full 4-act glide over ~8.8s with zero initial delay
+    const AUTO_SPEED = 1 / 8600;
 
     const loop = (now) => {
       if (lastTimeRef.current === null) lastTimeRef.current = now;
-      const dt = Math.min(64, now - lastTimeRef.current);
+      const dt = Math.min(50, now - lastTimeRef.current);
       lastTimeRef.current = now;
 
       if (!isUserInteractingRef.current && !leavingRef.current) {
@@ -98,8 +93,9 @@ export default function MobileMinimalLoader({ onDone }) {
       }
 
       const diff = targetRef.current - currentRef.current;
-      if (Math.abs(diff) > 0.00025) {
-        currentRef.current += diff * 0.1;
+      if (Math.abs(diff) > 0.0002) {
+        // Silky critically-damped lerp
+        currentRef.current += diff * 0.095;
         setProgress(currentRef.current);
       }
 
@@ -118,7 +114,7 @@ export default function MobileMinimalLoader({ onDone }) {
     };
   }, []);
 
-  // Manual swipe / wheel scroll works at any moment
+  // Manual swipe / wheel scroll overrides smoothly at any time
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -149,7 +145,7 @@ export default function MobileMinimalLoader({ onDone }) {
       const delta = touchStartYRef.current - y;
       touchStartYRef.current = y;
       pauseAutoBriefly(1000);
-      targetRef.current = clamp(targetRef.current + delta / 950);
+      targetRef.current = clamp(targetRef.current + delta / 920);
     };
 
     const onTouchEnd = () => {
@@ -161,7 +157,7 @@ export default function MobileMinimalLoader({ onDone }) {
       if (leavingRef.current) return;
       e.preventDefault();
       pauseAutoBriefly(900);
-      targetRef.current = clamp(targetRef.current + e.deltaY / 1200);
+      targetRef.current = clamp(targetRef.current + e.deltaY / 1150);
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -181,8 +177,10 @@ export default function MobileMinimalLoader({ onDone }) {
 
   if (isGone) return null;
 
-  const bgScale = 1 + progress * 0.085;
-  const bgShiftY = -progress * 16;
+  const easedBg = smoothstep(0, 1, progress);
+  const bgScale = 1.02 + easedBg * 0.09;
+  const bgShiftY = -easedBg * 22;
+  const glowOpacity = smoothstep(0.28, 0.88, progress) * 0.55;
 
   return (
     <div
@@ -190,7 +188,7 @@ export default function MobileMinimalLoader({ onDone }) {
       className={`mml-story-root ${isLeaving ? 'is-leaving' : ''}`}
       role="presentation"
     >
-      {/* Slowly breathing & zooming alpine sunset canvas */}
+      {/* Slowly gliding alpine dusk canvas */}
       <div
         className="mml-story-bg"
         style={{
@@ -198,7 +196,16 @@ export default function MobileMinimalLoader({ onDone }) {
         }}
       />
 
-      {/* Smooth atmospheric scrim layers tied to each act */}
+      {/* Warm rising horizon glow for cinematic depth */}
+      <div
+        className="mml-story-glow"
+        style={{
+          opacity: glowOpacity,
+          transform: `translate3d(0, ${(1 - easedBg) * 28}px, 0)`,
+        }}
+      />
+
+      {/* Seamless cross-faded atmospheric scrims */}
       {ACTS.map((act, idx) => (
         <div
           key={`scrim-${act.index}`}
@@ -210,12 +217,17 @@ export default function MobileMinimalLoader({ onDone }) {
         />
       ))}
 
-      {/* 4 Editorial Story Acts with smooth parallax cross-fade */}
+      {/* Subtle cinema frame vignette */}
+      <div className="mml-story-vignette" aria-hidden="true" />
+
+      {/* 4 Editorial Story Acts */}
       <div className="mml-story-stage">
         {ACTS.map((act, idx) => {
           const opacity = getActOpacity(idx, progress);
-          const centerOffset = idx === 0 ? 0.08 : idx === 1 ? 0.41 : idx === 2 ? 0.70 : 0.94;
-          const yOffset = (centerOffset - progress) * 42;
+          const center = idx === 0 ? 0.08 : idx === 1 ? 0.41 : idx === 2 ? 0.69 : 0.94;
+          const rel = center - progress;
+          const yOffset = rel * 62;
+          const scale = 0.97 + opacity * 0.03;
 
           return (
             <div
@@ -223,21 +235,29 @@ export default function MobileMinimalLoader({ onDone }) {
               className="mml-story-act"
               style={{
                 opacity,
-                transform: `translate3d(0, ${yOffset}px, 0)`,
+                transform: `translate3d(0, ${yOffset}px, 0) scale(${scale})`,
                 pointerEvents: act.isArrival && opacity > 0.55 ? 'auto' : 'none',
               }}
             >
               <span className="mml-story-tag">{act.tag}</span>
+              <span
+                className="mml-story-rule"
+                style={{ transform: `scaleX(${Math.max(0.2, opacity)})` }}
+                aria-hidden="true"
+              />
 
               {act.isBrand ? (
                 <div className="mml-story-brand-row">
                   <h1 className="mml-story-brand">Musicly</h1>
-                  <Music size={24} strokeWidth={2} className="mml-story-note" />
+                  <Music size={24} strokeWidth={1.9} className="mml-story-note" />
                 </div>
               ) : (
                 <h2 className="mml-story-headline">
-                  {act.title.split('\n').map((line, i) => (
-                    <span key={i} className="mml-story-line">{line}</span>
+                  {act.lines.map((part, i) => (
+                    <span key={i} className="mml-story-line">
+                      {part.before || ''}
+                      {part.em ? <em className="mml-story-em">{part.em}</em> : null}
+                    </span>
                   ))}
                 </h2>
               )}
@@ -247,12 +267,20 @@ export default function MobileMinimalLoader({ onDone }) {
               {act.isArrival && (
                 <button type="button" className="mml-story-enter" onClick={enterApp}>
                   <span>Enter Musicly</span>
-                  <ArrowRight size={17} strokeWidth={2.2} />
+                  <ArrowRight size={16} strokeWidth={2.1} />
                 </button>
               )}
             </div>
           );
         })}
+      </div>
+
+      {/* Whisper-thin seamless horizon progress line flush on bottom edge */}
+      <div className="mml-story-edge-track" aria-hidden="true">
+        <div
+          className="mml-story-edge-fill"
+          style={{ transform: `scaleX(${progress})` }}
+        />
       </div>
     </div>
   );

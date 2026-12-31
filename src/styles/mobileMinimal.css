@@ -1179,7 +1179,7 @@
 
 
 /* ============================================================================
-   MOBILE CINEMATIC SCROLL INTRO — Slow, calm, 4-act alpine dusk journey
+   MOBILE CINEMATIC SCROLL INTRO — Modern luxury 4-act alpine dusk story
    Strictly mobile (<= 768px). Desktop keeps original CinematicOpeningScreen.
    ============================================================================ */
 
@@ -1194,30 +1194,46 @@
     inset: 0;
     z-index: 9999;
     overflow: hidden;
-    background: #14161c;
+    background: #0d0f15;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     opacity: 1;
-    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.76s cubic-bezier(0.22, 1, 0.36, 1);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   .mml-story-root.is-leaving {
     opacity: 0;
-    transform: translate3d(0, -4%, 0) scale(1.03);
+    transform: translate3d(0, -3%, 0) scale(1.04);
     pointer-events: none;
   }
 
   .mml-story-bg {
     position: absolute;
-    inset: -24px;
+    inset: -32px;
     background-image: url('/assets/mobile-sunset-bg.jpg');
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
     will-change: transform;
     backface-visibility: hidden;
+  }
+
+  .mml-story-glow {
+    position: absolute;
+    left: -15%;
+    right: -15%;
+    bottom: -18%;
+    height: 62%;
+    background: radial-gradient(
+      ellipse at 50% 72%,
+      rgba(246, 196, 146, 0.42) 0%,
+      rgba(218, 168, 140, 0.16) 42%,
+      rgba(0, 0, 0, 0) 72%
+    );
+    pointer-events: none;
+    will-change: opacity, transform;
   }
 
   .mml-story-scrim {
@@ -1227,69 +1243,18 @@
     will-change: opacity;
   }
 
-  /* Top minimal bar: counter + skip */
-  .mml-story-top {
+  .mml-story-vignette {
     position: absolute;
-    top: calc(env(safe-area-inset-top, 14px) + 12px);
-    left: 20px;
-    right: 20px;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .mml-story-counter {
-    color: #f4efe7;
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .mml-story-counter em {
-    font-style: normal;
-    color: rgba(244, 239, 231, 0.5);
-  }
-
-  .mml-story-skip {
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    background: rgba(28, 28, 30, 0.42);
-    color: rgba(247, 243, 236, 0.9);
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    padding: 6px 14px;
-    border-radius: 999px;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  /* Right-edge vertical progress line */
-  .mml-story-rail {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 2px;
-    height: 92px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
-    overflow: hidden;
-    z-index: 4;
+    inset: 0;
+    background: radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 48%,
+      rgba(8, 10, 14, 0.42) 100%
+    );
     pointer-events: none;
   }
 
-  .mml-story-rail-fill {
-    width: 100%;
-    height: 100%;
-    border-radius: 999px;
-    background: #f5efe6;
-    transform-origin: top center;
-    will-change: transform;
-  }
-
-  /* Center stage */
+  /* Center editorial stage */
   .mml-story-stage {
     position: absolute;
     inset: 0;
@@ -1297,7 +1262,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 30px;
     pointer-events: none;
   }
 
@@ -1309,38 +1273,49 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 0 32px;
-    gap: 14px;
+    padding: 0 34px;
+    gap: 12px;
     will-change: opacity, transform;
+    backface-visibility: hidden;
   }
 
   .mml-story-tag {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 600;
-    letter-spacing: 0.28em;
-    color: rgba(246, 213, 169, 0.88);
+    letter-spacing: 0.34em;
+    color: rgba(246, 218, 180, 0.92);
     text-transform: uppercase;
+    padding-left: 0.34em;
+  }
+
+  .mml-story-rule {
+    display: block;
+    width: 30px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(246, 218, 180, 0), rgba(246, 218, 180, 0.85), rgba(246, 218, 180, 0));
+    transform-origin: center center;
+    margin-bottom: 4px;
   }
 
   .mml-story-brand-row {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    color: #f7f3ec;
+    color: #faf6ef;
   }
 
   .mml-story-brand {
     margin: 0;
     font-family: 'Satisfy', 'Pacifico', cursive !important;
-    font-size: 3.4rem;
+    font-size: 3.7rem;
     font-weight: 400;
     line-height: 1.08;
-    color: #f7f3ec;
-    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    color: #faf6ef;
+    text-shadow: 0 10px 36px rgba(0, 0, 0, 0.38);
   }
 
   .mml-story-note {
-    opacity: 0.9;
+    opacity: 0.88;
     transform: translateY(-2px);
   }
 
@@ -1350,12 +1325,12 @@
     flex-direction: column;
     gap: 2px;
     font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
-    font-size: 2.35rem;
+    font-size: 2.6rem;
     font-weight: 400;
-    line-height: 1.12;
-    letter-spacing: -0.01em;
-    color: #f8f4ed;
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: #faf6ef;
+    text-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
   }
 
   .mml-story-line {
@@ -1363,31 +1338,38 @@
     font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
   }
 
-  .mml-story-sub {
-    margin: 0;
-    max-width: 260px;
-    font-size: 0.88rem;
+  .mml-story-em {
+    font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
+    font-style: italic;
     font-weight: 400;
-    line-height: 1.5;
-    color: rgba(242, 237, 230, 0.8);
-    letter-spacing: 0.01em;
+    color: #f8e4c8;
+  }
+
+  .mml-story-sub {
+    margin: 4px 0 0;
+    max-width: 265px;
+    font-size: 0.86rem;
+    font-weight: 400;
+    line-height: 1.55;
+    color: rgba(244, 239, 232, 0.78);
+    letter-spacing: 0.015em;
   }
 
   .mml-story-enter {
-    margin-top: 14px;
+    margin-top: 18px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 13px 26px;
+    gap: 9px;
+    padding: 13px 28px;
     border-radius: 999px;
-    border: none;
-    background: #f2ede6;
-    color: #1f1e1b;
-    font-size: 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: #f3eee7;
+    color: #1c1b18;
+    font-size: 0.88rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
     cursor: pointer;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.16s ease, background 0.16s ease;
   }
@@ -1397,37 +1379,23 @@
     background: #ffffff;
   }
 
-  /* Bottom scroll cue */
-  .mml-story-cue {
+  /* Whisper-thin bottom edge progress line */
+  .mml-story-edge-track {
     position: absolute;
-    bottom: calc(env(safe-area-inset-bottom, 18px) + 24px);
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
     z-index: 4;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    color: rgba(245, 240, 232, 0.78);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     pointer-events: none;
   }
 
-  .mml-story-cue-icon {
-    animation: mmlCueBounce 2.2s ease-in-out infinite;
-  }
-
-  @keyframes mmlCueBounce {
-    0%, 100% {
-      transform: translateY(0);
-      opacity: 0.55;
-    }
-    50% {
-      transform: translateY(5px);
-      opacity: 1;
-    }
+  .mml-story-edge-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(246, 213, 169, 0.6), rgba(250, 246, 239, 0.95));
+    transform-origin: left center;
+    will-change: transform;
   }
 }
