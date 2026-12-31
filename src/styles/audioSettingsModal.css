@@ -1223,3 +1223,293 @@
     border-top: 1px solid rgba(36, 30, 24, 0.16) !important;
   }
 }
+
+
+/* ============================================================================
+   SOUND & SETTINGS — MOBILE CREAM / ESPRESSO / AMBER-GOLD THEME (<= 768px only)
+   Desktop (> 768px) is completely unaffected.
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  html body .audio-settings-modal-backdrop {
+    background: #fcf9f2 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+
+  html body .audio-settings-modal-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    background: #fcf9f2 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 16px calc(env(safe-area-inset-bottom, 12px) + 12px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif !important;
+  }
+
+  /* Header */
+  html body .audio-settings-header {
+    padding: 0 !important;
+    border-bottom: none !important;
+    background: transparent !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  html body .audio-settings-icon-bubble {
+    display: none !important;
+  }
+
+  html body .audio-settings-title {
+    color: #2b1a14 !important;
+    font-size: 1.42rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    margin: 0 !important;
+  }
+
+  html body .audio-settings-subtitle {
+    color: #6b5346 !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    margin: 3px 0 0 !important;
+  }
+
+  html body .audio-settings-tour-btn {
+    background: #f2e2c4 !important;
+    border: 1px solid #e2cfa9 !important;
+    color: #2b1a14 !important;
+    border-radius: 999px !important;
+    padding: 7px 12px !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+  }
+
+  html body .audio-settings-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    background: #2b1a14 !important;
+    border: none !important;
+    color: #fcf9f2 !important;
+    flex-shrink: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* 3 Tab Pills: Active Espresso, Inactive Amber-Gold */
+  html body .audio-settings-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+    background: transparent !important;
+  }
+
+  html body .audio-settings-tab-btn {
+    background: #dea049 !important;
+    border: none !important;
+    border-radius: 12px !important;
+    color: #2b1a14 !important;
+    padding: 10px 8px !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    box-shadow: none !important;
+  }
+
+  html body .audio-settings-tab-btn.active {
+    background: #2b1a14 !important;
+    color: #fcf9f2 !important;
+  }
+
+  /* Main Deep Espresso Content Panel */
+  html body .audio-settings-body {
+    flex: 1 !important;
+    background: #331e16 !important;
+    border-radius: 22px !important;
+    padding: 16px 14px !important;
+    overflow-y: auto !important;
+    border: none !important;
+    box-shadow: 0 12px 30px rgba(43, 26, 20, 0.14) !important;
+  }
+
+  html body .eq-content-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  /* Toggle Cards (Equalizer DSP, Vocals Only) */
+  html body .eq-master-bar {
+    background: #472f25 !important;
+    border: 1px solid #664a3e !important;
+    border-radius: 14px !important;
+    padding: 11px 13px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html body .eq-master-label {
+    color: #f9f3ea !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+  }
+
+  html body .eq-toggle-switch {
+    background: #6b5346 !important;
+    border: none !important;
+  }
+
+  html body .eq-toggle-switch.active {
+    background: #dea049 !important;
+  }
+
+  html body .eq-toggle-knob {
+    background: #fcf9f2 !important;
+  }
+
+  html body .eq-reset-btn {
+    background: #52392f !important;
+    border: 1px solid #75584b !important;
+    color: #f3e8d9 !important;
+    border-radius: 10px !important;
+    padding: 6px 11px !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+  }
+
+  /* Acoustic Presets */
+  html body .eq-section-label {
+    color: #d7bfa6 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+  }
+
+  html body .eq-presets-scroll {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 7px !important;
+  }
+
+  html body .eq-preset-chip {
+    background: #7b532e !important;
+    border: none !important;
+    color: #f7ead4 !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html body .eq-preset-chip.active {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    font-weight: 700 !important;
+  }
+
+  /* 5 Amber-Gold EQ Band Cards */
+  html body .eq-bars-container {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  html body .eq-horizontal-bar-row {
+    background: #dda048 !important;
+    border: none !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+    color: #2b1a14 !important;
+    box-shadow: none !important;
+    display: grid !important;
+    grid-template-columns: auto 1fr auto !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  html body .eq-band-title {
+    color: #2b1a14 !important;
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+  }
+
+  html body .eq-band-sublabel {
+    display: none !important;
+  }
+
+  html body .eq-band-freq-tag {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 2px 6px !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+  }
+
+  html body .eq-guide-mark {
+    color: rgba(43, 26, 20, 0.82) !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+  }
+
+  html body .eq-horizontal-slider::-webkit-slider-runnable-track {
+    background: #2b1a14 !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+  }
+
+  html body .eq-horizontal-slider::-webkit-slider-thumb {
+    background: #2b1a14 !important;
+    border: 2px solid #fcf9f2 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  html body .eq-value-pill,
+  html body .eq-band-db-pill,
+  html body .eq-db-badge {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 4px 8px !important;
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+  }
+
+  /* Data & Streaming / Tactile cards inside Espresso panel */
+  html body .stream-option-card,
+  html body .tactile-option-card,
+  html body .audio-settings-card,
+  html body .settings-card {
+    background: #472f25 !important;
+    border: 1px solid #664a3e !important;
+    color: #f9f3ea !important;
+    border-radius: 14px !important;
+  }
+}
