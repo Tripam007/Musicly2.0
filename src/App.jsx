@@ -7,6 +7,7 @@ import TopBar from './components/TopBar';
 import Player from './components/Player';
 import MobileMinimalUI from './components/MobileMinimalUI';
 import MobileLibraryView from './components/MobileLibraryView';
+import MobileMinimalLoader from './components/MobileMinimalLoader';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4447,6 +4448,7 @@ export default function App() {
       )}
 
       {/* Application UI Shell */}
+      <MobileMinimalLoader />
       <div className={`app-content-shell ${currentScene?.id === 'vibe_carousel' ? 'vibe-scene-active-shell' : ''} ${currentScene?.id === 'afterglow' ? 'afterglow-scene-active-shell' : ''} ${currentScene?.id === 'minimal_studio' ? 'minimal-scene-active-shell' : ''} ${currentScene?.id === 'vinyl' ? 'vinyl-scene-active-shell' : ''}`}>
         <div className="desktop-only-chrome">
         {/* Top Navigation Bar */}

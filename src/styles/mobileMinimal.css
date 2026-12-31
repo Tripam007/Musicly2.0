@@ -1163,3 +1163,178 @@
   cursor: pointer;
   z-index: 2;
 }
+
+
+/* ============================================================================
+   MOBILE MINIMAL LOADER — Silky GPU-smooth scrollable intro (<= 768px only)
+   Desktop (> 768px) is completely unaffected.
+   ============================================================================ */
+
+.mml-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mml-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #2f343b;
+    background-image: url('/assets/mobile-sunset-bg.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    touch-action: none;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .mml-overlay.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .mml-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(44, 48, 56, 0.36) 0%,
+      rgba(38, 38, 42, 0.48) 55%,
+      rgba(24, 24, 22, 0.68) 100%
+    );
+    pointer-events: none;
+  }
+
+  .mml-center {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    animation: mmlFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mml-logo-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #f7f3ec;
+  }
+
+  .mml-brand {
+    font-family: 'Satisfy', 'Pacifico', cursive !important;
+    font-size: 3.1rem;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .mml-note {
+    opacity: 0.92;
+    transform: translateY(-2px);
+  }
+
+  .mml-bars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 22px;
+  }
+
+  .mml-bar {
+    width: 3.5px;
+    height: 18px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f6d5a9 0%, #f2ede6 100%);
+    transform-origin: center center;
+    animation: mmlWave 1.15s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .mml-bar.b1 { animation-delay: 0s; }
+  .mml-bar.b2 { animation-delay: 0.14s; }
+  .mml-bar.b3 { animation-delay: 0.28s; }
+  .mml-bar.b4 { animation-delay: 0.42s; }
+  .mml-bar.b5 { animation-delay: 0.56s; }
+
+  @keyframes mmlWave {
+    0%, 100% {
+      transform: scaleY(0.32);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  .mml-progress-track {
+    width: 128px;
+    height: 2.5px;
+    border-radius: 999px;
+    background: rgba(242, 237, 230, 0.26);
+    overflow: hidden;
+  }
+
+  .mml-progress-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: #f5f0e8;
+    transform-origin: left center;
+    will-change: transform;
+  }
+
+  .mml-hint {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom, 18px) + 22px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: rgba(245, 240, 232, 0.82);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    animation: mmlFloatHint 1.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .mml-hint-icon {
+    opacity: 0.9;
+  }
+
+  @keyframes mmlFadeUp {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes mmlFloatHint {
+    0%, 100% {
+      transform: translate(-50%, 0);
+      opacity: 0.72;
+    }
+    50% {
+      transform: translate(-50%, -6px);
+      opacity: 1;
+    }
+  }
+}
