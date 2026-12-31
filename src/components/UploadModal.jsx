@@ -386,8 +386,8 @@ export default function UploadModal({
                 left: 4,
                 width: 'calc(50% - 4px)',
                 borderRadius: 9,
-                background: '#f97316',
-                boxShadow: '0 4px 14px rgba(249, 115, 22, 0.38)',
+                background: '#86efac',
+                boxShadow: '0 4px 14px rgba(134, 239, 172, 0.42)',
                 transform: uploadMode === 'single' ? 'translate3d(0%, 0, 0)' : 'translate3d(100%, 0, 0)',
                 transition: 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)',
                 willChange: 'transform',
@@ -412,7 +412,7 @@ export default function UploadModal({
                 fontSize: 12.5,
                 fontWeight: 600,
                 background: 'transparent',
-                color: uploadMode === 'single' ? '#ffffff' : 'rgba(241, 245, 249, 0.78)',
+                color: uploadMode === 'single' ? '#14532d' : 'rgba(241, 245, 249, 0.78)',
                 transition: 'color 0.24s ease',
               }}
             >
@@ -437,7 +437,7 @@ export default function UploadModal({
                 fontSize: 12.5,
                 fontWeight: 600,
                 background: 'transparent',
-                color: uploadMode === 'playlist' ? '#ffffff' : 'rgba(241, 245, 249, 0.78)',
+                color: uploadMode === 'playlist' ? '#14532d' : 'rgba(241, 245, 249, 0.78)',
                 transition: 'color 0.24s ease',
               }}
             >
