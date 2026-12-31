@@ -11,7 +11,10 @@ import {
   AlertCircle,
   Check,
   Eye,
-  EyeOff
+  EyeOff,
+  ChevronRight,
+  Music,
+  Coffee
 } from 'lucide-react';
 import { 
   auth, 
@@ -22,7 +25,8 @@ import {
   updateProfile 
 } from '../firebase';
 import { playTingSound, playClickSound } from '../utils/audioSynth';
-import LiquidGlassCanvas from './LiquidGlassCanvas';
+import HoldToSignOutButton from './HoldToSignOutButton';
+import '../styles/authMinimal.css';
 
 const STRICT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const BLOCKED_EMAIL_DOMAINS = new Set([
@@ -191,185 +195,150 @@ export default function AuthModal({
   };
 
   return (
-    <div className="modal-overlay auth-liquid-modal-overlay" onClick={onClose}>
-      <div 
-        className="glass-modal-panel auth-panel auth-liquid-glass-box" 
+    <div className="auth-minimal-backdrop" onClick={onClose}>
+      <div
+        className="auth-minimal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Real-time WebGL Apple Liquid Glass Refraction Canvas (liquid-glass-js) */}
-        <LiquidGlassCanvas 
-          backdropImage={backdropImage}
-          borderRadius={36}
-          tintOpacity={0.24}
-          blurRadius={6.0}
-          edgeIntensity={0.038}
-          rimIntensity={0.065}
-          cornerBoost={0.035}
-          warp={true}
-        />
+        {/* Centered Cursive Musicly Brand */}
+        <div className="am-brand-block">
+          <div className="am-brand-row">
+            <span className="am-brand-script">Musicly</span>
+            <Music size={26} strokeWidth={2} />
+          </div>
+          <span className="am-brand-tagline">Listen · Feel · Live</span>
+        </div>
 
-        {/* Specular Liquid Caustic Bezel & Glare */}
-        <div className="liquid-glass-specular-glare" aria-hidden="true" />
-        <div className="liquid-glass-border-rim" aria-hidden="true" />
+        {/* Heading + Circular Close */}
+        <div className="am-heading-row">
+          <div>
+            <h2 className="am-heading">{tab === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
+            <p className="am-subheading">
+              {tab === 'login'
+                ? 'Sign in to continue your musical journey'
+                : 'Start syncing your playlists & favorites'}
+            </p>
+          </div>
+          <button id="btn-close-auth" type="button" className="am-close-btn" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
 
-        <div className="liquid-glass-content-wrap">
-          <div className="modal-header">
-            <div className="modal-title-group">
-              <ShieldCheck className="panel-title-icon" size={24} style={{ color: '#ffb703' }} />
-              <div>
-                <h3>Musicly Account</h3>
-                <p>Sign in to sync your playlists, favorites & themes</p>
+        {/* Signed-in Account Card with Press-and-Hold Red Liquid Sign Out */}
+        {user && !user.isAnonymous && (
+          <div className="am-account-card">
+            <div className="am-account-left">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" className="am-account-avatar" />
+              ) : (
+                <div className="am-account-avatar-fallback">
+                  <User size={20} />
+                </div>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div className="am-account-name">
+                  {user.displayName || user.email || 'Signed In'}
+                </div>
+                {user.email && (
+                  <div className="am-account-email">{user.email}</div>
+                )}
               </div>
             </div>
-            <button id="btn-close-auth" className="drawer-close-btn liquid-glass-close-btn" onClick={onClose}>
-              <X size={18} />
-            </button>
-          </div>
-
-          {user && !user.isAnonymous && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                padding: '10px 14px',
-                marginBottom: '14px',
-                borderRadius: '16px',
-                background: 'rgba(255, 255, 255, 0.1)',
-                border: '1px solid rgba(255, 255, 255, 0.22)'
+            <HoldToSignOutButton
+              id="btn-auth-logout"
+              label="Sign Out"
+              holdingLabel="Hold…"
+              onConfirm={async () => {
+                playClickSound('normal');
+                if (onLogout) await onLogout();
+                onClose();
               }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt=""
-                    style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                  />
-                ) : (
-                  <User size={20} style={{ color: '#ffb703', flexShrink: 0 }} />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {user.displayName || user.email || 'Signed In'}
-                  </div>
-                  {user.email && (
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.72)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {user.email}
-                    </div>
-                  )}
-                </div>
-              </div>
+            />
+          </div>
+        )}
+
+        {/* Tab Switcher */}
+        <div className="am-tabs-row">
+          <button
+            type="button"
+            className={`am-tab-btn ${tab === 'login' ? 'active' : ''}`}
+            onClick={() => { playClickSound('normal'); setTab('login'); setError(''); }}
+          >
+            <LogIn size={15} /> Log In
+          </button>
+          <button
+            type="button"
+            className={`am-tab-btn ${tab === 'signup' ? 'active' : ''}`}
+            onClick={() => { playClickSound('normal'); setTab('signup'); setError(''); }}
+          >
+            <UserPlus size={15} /> Create Account
+          </button>
+        </div>
+
+        {error && (
+          <div className="am-error">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={16} style={{ flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
+            {tab === 'login' && /No matching Musicly password/i.test(error) && (
               <button
-                id="btn-auth-logout"
                 type="button"
-                onClick={async () => {
+                onClick={() => {
                   playClickSound('normal');
-                  if (onLogout) await onLogout();
-                  onClose();
+                  setTab('signup');
+                  setError('');
                 }}
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 13px',
-                  borderRadius: '999px',
-                  background: 'rgba(239, 68, 68, 0.22)',
-                  border: '1px solid rgba(248, 113, 113, 0.5)',
-                  color: '#fecaca',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '0 0 0 24px',
+                  color: '#f5b557',
                   fontSize: '0.78rem',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
-                  flexShrink: 0
+                  textDecoration: 'underline',
+                  alignSelf: 'flex-start',
                 }}
-                title="Sign out of your Musicly account"
               >
-                <LogOut size={14} /> Sign Out
+                Create Account with this email →
               </button>
-            </div>
-          )}
-
-          {/* Tab Switcher */}
-          <div className="auth-tab-switch liquid-glass-pill-container">
-            <button 
-              className={`auth-tab liquid-glass-pill-tab ${tab === 'login' ? 'active' : ''}`}
-              onClick={() => { playClickSound('normal'); setTab('login'); setError(''); }}
-            >
-              <LogIn size={15} /> Log In
-            </button>
-            <button 
-              className={`auth-tab liquid-glass-pill-tab ${tab === 'signup' ? 'active' : ''}`}
-              onClick={() => { playClickSound('normal'); setTab('signup'); setError(''); }}
-            >
-              <UserPlus size={15} /> Create Account
-            </button>
+            )}
           </div>
+        )}
 
-          {error && (
-            <div className="auth-error-banner" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                <span>{error}</span>
-              </div>
-              {tab === 'login' && /No matching Musicly password/i.test(error) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClickSound('normal');
-                    setTab('signup');
-                    setError('');
-                  }}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    padding: '0 0 0 24px',
-                    color: '#ffb703',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  Create Account with this email →
-                </button>
-              )}
-            </div>
-          )}
+        <div className="am-divider">
+          <span>or continue with</span>
+        </div>
 
-          {/* Google Sign-in Primary Button */}
-          <div className="google-auth-section">
-            <button 
-              id="btn-google-signin"
-              type="button" 
-              className="google-signin-btn liquid-glass-google-btn" 
-              onClick={handleGoogleSignIn}
-              disabled={loading}
-            >
-              <svg className="google-icon" viewBox="0 0 24 24" width="20" height="20">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-              </svg>
-              <span>{loading ? 'Opening Google Sign-In...' : 'Continue with Google'}</span>
-            </button>
-          </div>
-
-          <div className="auth-or-divider">
-            <span>or with email</span>
-          </div>
+        {/* Solid Cream Google Button */}
+        <button
+          id="btn-google-signin"
+          type="button"
+          className="am-google-btn"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+        >
+          <svg className="google-icon" viewBox="0 0 24 24" width="20" height="20">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+          </svg>
+          <span>{loading ? 'Opening Google Sign-In...' : 'Continue with Google'}</span>
+        </button>
 
           {/* Email & Password Form */}
-          <form onSubmit={handleEmailAuth} className="auth-form" noValidate>
+          <form onSubmit={handleEmailAuth} className="am-form" noValidate>
             {tab === 'signup' && (
-              <div className="form-group">
-                <label htmlFor="auth-name">Your Name</label>
-                <div className="input-with-icon">
-                  <User size={16} className="field-icon" />
+              <div className="am-field">
+                <label htmlFor="auth-name" className="am-label">Your Name</label>
+                <div className="am-input-box">
+                  <User size={16} className="am-input-icon" />
                   <input
                     id="auth-name"
                     type="text"
+                    className="am-input"
                     placeholder="e.g. Alex Rivera"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
@@ -379,13 +348,14 @@ export default function AuthModal({
               </div>
             )}
 
-            <div className="form-group">
-              <label htmlFor="auth-email">Email Address</label>
-              <div className="input-with-icon">
-                <Mail size={16} className="field-icon" />
+            <div className="am-field">
+              <label htmlFor="auth-email" className="am-label">Email Address</label>
+              <div className="am-input-box">
+                <Mail size={16} className="am-input-icon" />
                 <input
                   id="auth-email"
                   type="email"
+                  className="am-input"
                   placeholder="you@gmail.com"
                   value={email}
                   onChange={(e) => {
@@ -404,39 +374,16 @@ export default function AuthModal({
               )}
             </div>
 
-            <div className="form-group auth-password-group">
-              <label htmlFor="auth-password">
+            <div className="am-field auth-password-group">
+              <label htmlFor="auth-password" className="am-label">
                 {tab === 'signup' ? 'Create Musicly Password' : 'Password'}
               </label>
-              <div className="input-with-icon">
-                {password.length > 0 ? (
-                  <button
-                    type="button"
-                    className="field-icon"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    onMouseDown={(e) => e.preventDefault()}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      pointerEvents: 'auto',
-                      zIndex: 3,
-                    }}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                ) : (
-                  <Lock size={16} className="field-icon" />
-                )}
+              <div className="am-input-box">
+                <Lock size={16} className="am-input-icon" />
                 <input
                   id="auth-password"
                   type={password.length > 0 && showPassword ? 'text' : 'password'}
+                  className="am-input"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => {
@@ -449,6 +396,15 @@ export default function AuthModal({
                   onBlur={() => setPasswordFocused(false)}
                   required
                 />
+                <button
+                  type="button"
+                  className="am-eye-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
               {showPasswordChecklist && (
                 <div className="auth-password-popover" role="status" aria-live="polite">
@@ -471,43 +427,54 @@ export default function AuthModal({
               )}
             </div>
 
-            <button id="btn-submit-auth" type="submit" className="auth-submit-btn liquid-glass-submit-btn" disabled={loading}>
-              {loading ? 'Connecting...' : tab === 'login' ? 'Log In' : 'Create Account'}
+            <button id="btn-submit-auth" type="submit" className="am-submit-btn" disabled={loading}>
+              <span>{loading ? 'Connecting...' : tab === 'login' ? 'Log In' : 'Create Account'}</span>
+              {!loading && <ChevronRight size={18} strokeWidth={2.5} />}
             </button>
           </form>
 
-          <div className="auth-coffee-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button 
-              type="button" 
-              className="auth-coffee-link liquid-glass-coffee-pill"
+          <div className="am-footer-pill">
+            <button
+              type="button"
+              className="am-coffee-btn"
               onClick={() => {
                 onClose();
                 if (onOpenCoffeeModal) onOpenCoffeeModal();
               }}
-              title="Buy me a coffee ☕"
+              title="Buy me a coffee"
             >
-              <span>☕</span> Buy me a coffee
+              <Coffee size={15} strokeWidth={2.1} />
+              <span>Buy me a coffee</span>
             </button>
             {user && !user.isAnonymous && onLogout && (
-              <button
-                type="button"
-                className="auth-coffee-link liquid-glass-coffee-pill"
-                onClick={async () => {
-                  playClickSound('normal');
-                  await onLogout();
-                  onClose();
-                }}
-                style={{
-                  borderColor: 'rgba(248, 113, 113, 0.45)',
-                  color: '#fecaca'
-                }}
-                title="Log out of Musicly"
-              >
-                <LogOut size={14} /> Log Out
-              </button>
+              <>
+                <span className="am-footer-divider" aria-hidden="true" />
+                <HoldToSignOutButton
+                  label="Log Out"
+                  holdingLabel="Hold…"
+                  compact
+                  onConfirm={async () => {
+                    playClickSound('normal');
+                    await onLogout();
+                    onClose();
+                  }}
+                />
+              </>
             )}
           </div>
-        </div>
+
+          <div className="am-bottom-mark" aria-hidden="true">
+            <div className="am-wave-bars">
+              <span style={{ height: 6 }} />
+              <span style={{ height: 12 }} />
+              <span style={{ height: 18 }} />
+              <span style={{ height: 14 }} />
+              <span style={{ height: 9 }} />
+              <span style={{ height: 16 }} />
+              <span style={{ height: 7 }} />
+            </div>
+            <span className="am-bottom-text">Good music. Always.</span>
+          </div>
       </div>
     </div>
   );
