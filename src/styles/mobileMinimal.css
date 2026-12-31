@@ -1601,11 +1601,13 @@
   html body .ambient-panel .ambient-channels-list {
     display: flex !important;
     flex-direction: column !important;
-    gap: 11px !important;
+    gap: 12px !important;
     overflow-y: auto !important;
     scrollbar-width: none !important;
-    padding: 4px 4px 8px !important;
-    margin: 0 -2px !important;
+    padding: 10px 12px 14px !important;
+    margin: 0 -12px !important;
+    background: transparent !important;
+    border: none !important;
   }
 
   html body .ambient-panel .ambient-channels-list::-webkit-scrollbar {
@@ -1614,10 +1616,10 @@
 
   html body .ambient-panel .ambient-fader-card {
     background: #e0dfdd !important;
-    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
     border-radius: 999px !important;
     padding: 9px 16px 9px 10px !important;
-    box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.85), 5px 5px 12px rgba(152, 150, 146, 0.38) !important;
+    box-shadow: 0 4px 12px rgba(120, 118, 114, 0.2), -2px -2px 6px rgba(255, 255, 255, 0.55) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
