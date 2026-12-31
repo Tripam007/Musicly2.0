@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronDown, ArrowRight, Music } from 'lucide-react';
+import { ArrowRight, Music } from 'lucide-react';
 
 const ACTS = [
   {
@@ -35,7 +35,6 @@ const ACTS = [
 ];
 
 function getActOpacity(idx, p) {
-  // Smooth overlapping cross-fades across 0..1
   if (idx === 0) {
     if (p <= 0.18) return 1;
     if (p >= 0.32) return 0;
@@ -55,7 +54,6 @@ function getActOpacity(idx, p) {
     if (p >= 0.90) return 0;
     return 1 - (p - 0.78) / 0.12;
   }
-  // idx === 3 (Arrival)
   if (p < 0.78) return 0;
   if (p <= 0.90) return (p - 0.78) / 0.12;
   return 1;
@@ -70,7 +68,10 @@ export default function MobileMinimalLoader({ onDone }) {
   const targetRef = useRef(0);
   const currentRef = useRef(0);
   const touchStartYRef = useRef(null);
+  const isUserInteractingRef = useRef(false);
+  const resumeTimerRef = useRef(null);
   const leavingRef = useRef(false);
+  const lastTimeRef = useRef(null);
 
   const enterApp = () => {
     if (leavingRef.current) return;
@@ -82,31 +83,62 @@ export default function MobileMinimalLoader({ onDone }) {
     }, 680);
   };
 
-  // Inertial RAF damping loop — slow, weighty, silky smooth
+  // Immediate smooth auto-scroll + inertial manual scroll damping
   useEffect(() => {
     let rafId;
-    const loop = () => {
+    const AUTO_SPEED = 1 / 8800; // smooth full 4-act glide over ~8.8s with zero initial delay
+
+    const loop = (now) => {
+      if (lastTimeRef.current === null) lastTimeRef.current = now;
+      const dt = Math.min(64, now - lastTimeRef.current);
+      lastTimeRef.current = now;
+
+      if (!isUserInteractingRef.current && !leavingRef.current) {
+        targetRef.current = Math.min(1, targetRef.current + dt * AUTO_SPEED);
+      }
+
       const diff = targetRef.current - currentRef.current;
-      if (Math.abs(diff) > 0.0004) {
-        currentRef.current += diff * 0.085;
+      if (Math.abs(diff) > 0.00025) {
+        currentRef.current += diff * 0.1;
         setProgress(currentRef.current);
       }
+
+      if (currentRef.current >= 0.992 && !leavingRef.current) {
+        enterApp();
+        return;
+      }
+
       rafId = requestAnimationFrame(loop);
     };
+
     rafId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
   }, []);
 
-  // Non-passive touch swipe & wheel scroll across the whole screen
+  // Manual swipe / wheel scroll works at any moment
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
 
     const clamp = (v) => Math.max(0, Math.min(1, v));
 
+    const pauseAutoBriefly = (ms = 900) => {
+      isUserInteractingRef.current = true;
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = setTimeout(() => {
+        isUserInteractingRef.current = false;
+      }, ms);
+    };
+
     const onTouchStart = (e) => {
       const y = e.touches?.[0]?.clientY;
-      if (typeof y === 'number') touchStartYRef.current = y;
+      if (typeof y === 'number') {
+        touchStartYRef.current = y;
+        pauseAutoBriefly(1200);
+      }
     };
 
     const onTouchMove = (e) => {
@@ -116,18 +148,20 @@ export default function MobileMinimalLoader({ onDone }) {
       if (e.cancelable) e.preventDefault();
       const delta = touchStartYRef.current - y;
       touchStartYRef.current = y;
-      // Gentle cinematic pace (~1200px total swipe for full 4-act journey)
-      targetRef.current = clamp(targetRef.current + delta / 1150);
+      pauseAutoBriefly(1000);
+      targetRef.current = clamp(targetRef.current + delta / 950);
     };
 
     const onTouchEnd = () => {
       touchStartYRef.current = null;
+      pauseAutoBriefly(700);
     };
 
     const onWheel = (e) => {
       if (leavingRef.current) return;
       e.preventDefault();
-      targetRef.current = clamp(targetRef.current + e.deltaY / 1400);
+      pauseAutoBriefly(900);
+      targetRef.current = clamp(targetRef.current + e.deltaY / 1200);
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -147,7 +181,6 @@ export default function MobileMinimalLoader({ onDone }) {
 
   if (isGone) return null;
 
-  const activeIdx = progress < 0.28 ? 0 : progress < 0.58 ? 1 : progress < 0.85 ? 2 : 3;
   const bgScale = 1 + progress * 0.085;
   const bgShiftY = -progress * 16;
 
@@ -176,24 +209,6 @@ export default function MobileMinimalLoader({ onDone }) {
           }}
         />
       ))}
-
-      {/* Minimal top chrome: Act counter + Skip */}
-      <div className="mml-story-top">
-        <span className="mml-story-counter">
-          {ACTS[activeIdx].index} <em>/ 04</em>
-        </span>
-        <button type="button" className="mml-story-skip" onClick={enterApp}>
-          Skip
-        </button>
-      </div>
-
-      {/* Whisper-thin vertical progress line on the right edge */}
-      <div className="mml-story-rail" aria-hidden="true">
-        <div
-          className="mml-story-rail-fill"
-          style={{ transform: `scaleY(${Math.max(0.06, progress)})` }}
-        />
-      </div>
 
       {/* 4 Editorial Story Acts with smooth parallax cross-fade */}
       <div className="mml-story-stage">
@@ -238,16 +253,6 @@ export default function MobileMinimalLoader({ onDone }) {
             </div>
           );
         })}
-      </div>
-
-      {/* Gentle bottom scroll cue (fades out once at Arrival) */}
-      <div
-        className="mml-story-cue"
-        style={{ opacity: Math.max(0, 1 - progress * 1.35) }}
-        aria-hidden="true"
-      >
-        <span>Scroll to begin</span>
-        <ChevronDown size={16} strokeWidth={2} className="mml-story-cue-icon" />
       </div>
     </div>
   );
