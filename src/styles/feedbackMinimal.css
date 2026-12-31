@@ -11,6 +11,8 @@
   align-items: center;
   justify-content: center;
   background: rgba(10, 12, 16, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   padding: 16px;
   font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
   animation: fmFadeIn 0.24s ease both;

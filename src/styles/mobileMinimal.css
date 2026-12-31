@@ -482,29 +482,58 @@
     transform: scale(0.94);
   }
 
-  /* ── MORE ACTION SHEET ── */
+  /* ── MORE ACTION SHEET (Covers entire player card + nav area cleanly, blurred bg) ── */
   .mm-sheet-backdrop {
     position: fixed;
     inset: 0;
     z-index: 220;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(12, 13, 16, 0.56);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     display: flex;
     align-items: flex-end;
-    padding: 12px 14px calc(env(safe-area-inset-bottom, 12px) + 12px);
+    padding: 16px 16px calc(env(safe-area-inset-bottom, 10px) + 12px);
     box-sizing: border-box;
     pointer-events: auto;
+    animation: mmSheetFade 0.22s ease both;
   }
 
   .mm-sheet-panel {
     width: 100%;
+    min-height: 312px;
     background: #3f3c37;
     border: 1px solid #66615a;
-    border-radius: 26px;
-    padding: 16px;
+    border-radius: 28px;
+    padding: 20px 18px 18px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
+    animation: mmSheetRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes mmSheetFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes mmSheetRise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 26px, 0) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  /* Blur background behind ANY open modal/box on mobile */
+  .modal-overlay {
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    background: rgba(12, 13, 16, 0.54) !important;
   }
 
   .mm-sheet-title {
