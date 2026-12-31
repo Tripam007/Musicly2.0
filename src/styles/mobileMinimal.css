@@ -1166,174 +1166,253 @@
 
 
 /* ============================================================================
-   MOBILE MINIMAL LOADER — Silky GPU-smooth scrollable intro (<= 768px only)
-   Desktop (> 768px) is completely unaffected.
+   MOBILE CINEMATIC SCROLL INTRO — Slow, calm, 4-act alpine dusk journey
+   Strictly mobile (<= 768px). Desktop keeps original CinematicOpeningScreen.
    ============================================================================ */
 
-.mml-overlay {
+.mml-story-root {
   display: none;
 }
 
 @media (max-width: 768px) {
-  .mml-overlay {
+  .mml-story-root {
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background-color: #2f343b;
+    overflow: hidden;
+    background: #14161c;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    opacity: 1;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .mml-story-root.is-leaving {
+    opacity: 0;
+    transform: translate3d(0, -4%, 0) scale(1.03);
+    pointer-events: none;
+  }
+
+  .mml-story-bg {
+    position: absolute;
+    inset: -24px;
     background-image: url('/assets/mobile-sunset-bg.jpg');
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
-    touch-action: none;
-    will-change: transform, opacity;
+    will-change: transform;
     backface-visibility: hidden;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
-  .mml-overlay.is-leaving {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .mml-scrim {
+  .mml-story-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      180deg,
-      rgba(44, 48, 56, 0.36) 0%,
-      rgba(38, 38, 42, 0.48) 55%,
-      rgba(24, 24, 22, 0.68) 100%
-    );
+    pointer-events: none;
+    will-change: opacity;
+  }
+
+  /* Top minimal bar: counter + skip */
+  .mml-story-top {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 14px) + 12px);
+    left: 20px;
+    right: 20px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mml-story-counter {
+    color: #f4efe7;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mml-story-counter em {
+    font-style: normal;
+    color: rgba(244, 239, 231, 0.5);
+  }
+
+  .mml-story-skip {
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(28, 28, 30, 0.42);
+    color: rgba(247, 243, 236, 0.9);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Right-edge vertical progress line */
+  .mml-story-rail {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 92px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    z-index: 4;
     pointer-events: none;
   }
 
-  .mml-center {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    animation: mmlFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .mml-logo-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #f7f3ec;
-  }
-
-  .mml-brand {
-    font-family: 'Satisfy', 'Pacifico', cursive !important;
-    font-size: 3.1rem;
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: 0.01em;
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
-  }
-
-  .mml-note {
-    opacity: 0.92;
-    transform: translateY(-2px);
-  }
-
-  .mml-bars {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    height: 22px;
-  }
-
-  .mml-bar {
-    width: 3.5px;
-    height: 18px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #f6d5a9 0%, #f2ede6 100%);
-    transform-origin: center center;
-    animation: mmlWave 1.15s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  .mml-bar.b1 { animation-delay: 0s; }
-  .mml-bar.b2 { animation-delay: 0.14s; }
-  .mml-bar.b3 { animation-delay: 0.28s; }
-  .mml-bar.b4 { animation-delay: 0.42s; }
-  .mml-bar.b5 { animation-delay: 0.56s; }
-
-  @keyframes mmlWave {
-    0%, 100% {
-      transform: scaleY(0.32);
-      opacity: 0.55;
-    }
-    50% {
-      transform: scaleY(1);
-      opacity: 1;
-    }
-  }
-
-  .mml-progress-track {
-    width: 128px;
-    height: 2.5px;
-    border-radius: 999px;
-    background: rgba(242, 237, 230, 0.26);
-    overflow: hidden;
-  }
-
-  .mml-progress-fill {
+  .mml-story-rail-fill {
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    background: #f5f0e8;
-    transform-origin: left center;
+    background: #f5efe6;
+    transform-origin: top center;
     will-change: transform;
   }
 
-  .mml-hint {
+  /* Center stage */
+  .mml-story-stage {
     position: absolute;
-    bottom: calc(env(safe-area-inset-bottom, 18px) + 22px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1;
+    inset: 0;
+    z-index: 3;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
-    color: rgba(245, 240, 232, 0.82);
-    font-size: 0.78rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    animation: mmlFloatHint 1.8s ease-in-out infinite;
+    justify-content: center;
+    padding: 0 30px;
     pointer-events: none;
   }
 
-  .mml-hint-icon {
+  .mml-story-act {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 32px;
+    gap: 14px;
+    will-change: opacity, transform;
+  }
+
+  .mml-story-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    color: rgba(246, 213, 169, 0.88);
+    text-transform: uppercase;
+  }
+
+  .mml-story-brand-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #f7f3ec;
+  }
+
+  .mml-story-brand {
+    margin: 0;
+    font-family: 'Satisfy', 'Pacifico', cursive !important;
+    font-size: 3.4rem;
+    font-weight: 400;
+    line-height: 1.08;
+    color: #f7f3ec;
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .mml-story-note {
     opacity: 0.9;
+    transform: translateY(-2px);
   }
 
-  @keyframes mmlFadeUp {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 14px, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
+  .mml-story-headline {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
+    font-size: 2.35rem;
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    color: #f8f4ed;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
   }
 
-  @keyframes mmlFloatHint {
+  .mml-story-line {
+    display: block;
+    font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
+  }
+
+  .mml-story-sub {
+    margin: 0;
+    max-width: 260px;
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: rgba(242, 237, 230, 0.8);
+    letter-spacing: 0.01em;
+  }
+
+  .mml-story-enter {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    border: none;
+    background: #f2ede6;
+    color: #1f1e1b;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s ease, background 0.16s ease;
+  }
+
+  .mml-story-enter:active {
+    transform: scale(0.95);
+    background: #ffffff;
+  }
+
+  /* Bottom scroll cue */
+  .mml-story-cue {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom, 18px) + 24px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: rgba(245, 240, 232, 0.78);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .mml-story-cue-icon {
+    animation: mmlCueBounce 2.2s ease-in-out infinite;
+  }
+
+  @keyframes mmlCueBounce {
     0%, 100% {
-      transform: translate(-50%, 0);
-      opacity: 0.72;
+      transform: translateY(0);
+      opacity: 0.55;
     }
     50% {
-      transform: translate(-50%, -6px);
+      transform: translateY(5px);
       opacity: 1;
     }
   }
