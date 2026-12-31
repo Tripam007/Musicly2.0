@@ -422,29 +422,28 @@
     background: #aba7a1;
   }
 
-  /* ── BOTTOM FLOATING NAVIGATION PILL ── */
+  /* ── BOTTOM NAVIGATION BAR (Frameless, matching Library — no box) ── */
   .mm-nav-pill {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     align-items: center;
-    height: 66px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: #4f4c47;
-    border: 1px solid #6b6761;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    padding: 6px 0 2px;
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .mm-nav-item {
     border: none;
     background: transparent;
-    color: #c8c3bc;
+    color: rgba(232, 228, 222, 0.72);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 6px 4px;
+    gap: 3px;
+    padding: 4px;
     font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
