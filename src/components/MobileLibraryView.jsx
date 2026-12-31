@@ -270,8 +270,8 @@ export default function MobileLibraryView({
 
         {/* Floating Mini Player */}
         <div className="mlv-mini-player">
-          <div className="mlv-mini-top" onClick={onClose}>
-            <div className="mlv-mini-cover-wrap">
+          <div className="mlv-mini-top">
+            <div className="mlv-mini-cover-wrap" onClick={onClose}>
               <img
                 src={miniCover}
                 alt={miniTitle}
@@ -280,39 +280,40 @@ export default function MobileLibraryView({
                 onError={handleTrackCoverError}
               />
             </div>
-            <div className="mlv-mini-meta">
+            <div className="mlv-mini-meta" onClick={onClose}>
               <div className="mlv-mini-title">{miniTitle}</div>
               <div className="mlv-mini-artist">{miniArtist}</div>
             </div>
+            <div className="mlv-mini-controls">
+              <button type="button" className="mlv-mini-ctrl" onClick={onPrevTrack} aria-label="Previous">
+                <SkipBack size={22} fill="currentColor" strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                className="mlv-mini-ctrl play"
+                onClick={() => onTogglePlay?.()}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                {isPlaying ? (
+                  <Pause size={24} fill="currentColor" strokeWidth={2.2} />
+                ) : (
+                  <Play size={24} fill="currentColor" strokeWidth={2.2} style={{ marginLeft: 2 }} />
+                )}
+              </button>
+              <button type="button" className="mlv-mini-ctrl" onClick={onNextTrack} aria-label="Next">
+                <SkipForward size={22} fill="currentColor" strokeWidth={2} />
+              </button>
+            </div>
           </div>
 
-          <FloatingWaveSeekbar
-            track={currentTrack}
-            currentTime={currentTime}
-            duration={duration}
-            isPlaying={isPlaying}
-            onSeek={onSeek}
-          />
-
-          <div className="mlv-mini-controls">
-            <button type="button" className="mlv-mini-ctrl" onClick={onPrevTrack} aria-label="Previous">
-              <SkipBack size={24} fill="currentColor" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              className="mlv-mini-ctrl play"
-              onClick={() => onTogglePlay?.()}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? (
-                <Pause size={24} fill="currentColor" strokeWidth={2.2} />
-              ) : (
-                <Play size={24} fill="currentColor" strokeWidth={2.2} style={{ marginLeft: 2 }} />
-              )}
-            </button>
-            <button type="button" className="mlv-mini-ctrl" onClick={onNextTrack} aria-label="Next">
-              <SkipForward size={24} fill="currentColor" strokeWidth={2} />
-            </button>
+          <div className="mlv-mini-edge-wave">
+            <FloatingWaveSeekbar
+              track={currentTrack}
+              currentTime={currentTime}
+              duration={duration}
+              isPlaying={isPlaying}
+              onSeek={onSeek}
+            />
           </div>
         </div>
 
