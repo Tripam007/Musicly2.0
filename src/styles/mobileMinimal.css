@@ -1701,3 +1701,196 @@
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
   }
 }
+
+
+/* ============================================================================
+   ADD YOUR OWN MUSIC (UPLOAD MODAL) — MOBILE MINIMAL GREIGE THEME (<= 768px)
+   High-contrast, crisp, modern aesthetic. Desktop (> 768px) untouched.
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  html body .glass-modal-panel.upload-panel {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px !important;
+    max-height: 90dvh !important;
+    background: #dfd9cf !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 28px !important;
+    padding: 20px 16px 18px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #1f1a15 !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;
+    box-sizing: border-box !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  }
+
+  html body .upload-panel::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html body .upload-panel .modal-header {
+    padding: 0 0 12px !important;
+    margin: 0 !important;
+    border-bottom: none !important;
+  }
+
+  html body .upload-panel .panel-title-icon {
+    color: #ea580c !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .upload-panel .modal-title-group h3 {
+    color: #1f1a15 !important;
+    font-size: 1.18rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em !important;
+    margin: 0 !important;
+  }
+
+  html body .upload-panel .modal-title-group p {
+    color: #574e45 !important;
+    font-size: 0.76rem !important;
+    font-weight: 500 !important;
+    margin: 2px 0 0 !important;
+    line-height: 1.35 !important;
+  }
+
+  html body .upload-panel #btn-close-upload,
+  html body .upload-panel .drawer-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    background: #ccc4b7 !important;
+    border: 1px solid #b5ab9c !important;
+    color: #1f1a15 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .upload-panel #btn-close-upload svg,
+  html body .upload-panel .drawer-close-btn svg {
+    color: #1f1a15 !important;
+    stroke: #1f1a15 !important;
+  }
+
+  /* Tab toggle track (Single Song / YouTube Playlist) */
+  html body .upload-panel button:not([type='submit']):not(.section-chip):not(#btn-close-upload) {
+    color: #2e2720 !important;
+  }
+
+  html body .upload-panel .upload-tab-active,
+  html body .upload-panel [aria-selected='true'],
+  html body .upload-panel .is-active {
+    color: #ffffff !important;
+  }
+
+  /* Form labels & divider text */
+  html body .upload-panel label,
+  html body .upload-panel .section-select-label,
+  html body .upload-panel .section-select-label span {
+    color: #3a322a !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+  }
+
+  html body .upload-panel .section-select-label svg {
+    color: #5a4f43 !important;
+    stroke: #5a4f43 !important;
+  }
+
+  html body .upload-panel .form-or-text {
+    color: #6b6156 !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  /* File Dropzone */
+  html body .upload-panel .file-drop-area {
+    background: #ebe6de !important;
+    border: 1.5px dashed #a89d8e !important;
+    border-radius: 18px !important;
+    padding: 18px 14px !important;
+    color: #3a322a !important;
+  }
+
+  html body .upload-panel .file-drop-label,
+  html body .upload-panel .file-drop-label span,
+  html body .upload-panel .file-drop-label svg {
+    color: #4d443b !important;
+    stroke: #4d443b !important;
+    font-weight: 600 !important;
+  }
+
+  /* Inputs */
+  html body .upload-panel input[type='text'],
+  html body .upload-panel input[type='url'],
+  html body .upload-panel .input-with-icon {
+    background: #f0ece5 !important;
+    border-color: #c7bdb0 !important;
+    color: #1f1a15 !important;
+    border-radius: 14px !important;
+  }
+
+  html body .upload-panel .input-with-icon input {
+    background: transparent !important;
+    border: none !important;
+    color: #1f1a15 !important;
+  }
+
+  html body .upload-panel input::placeholder {
+    color: #7d7368 !important;
+  }
+
+  html body .upload-panel .field-icon {
+    color: #63584d !important;
+  }
+
+  /* Section & Language Chips */
+  html body .upload-panel .section-select-chips {
+    gap: 7px !important;
+  }
+
+  html body .upload-panel .section-chip {
+    background: #d0c8bc !important;
+    border: 1px solid #bab0a1 !important;
+    color: #2b241d !important;
+    border-radius: 999px !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html body .upload-panel .section-chip svg {
+    color: #2b241d !important;
+    stroke: #2b241d !important;
+  }
+
+  html body .upload-panel .section-chip.is-selected {
+    background: #2b231c !important;
+    border-color: #2b231c !important;
+    color: #faf6ef !important;
+  }
+
+  html body .upload-panel .section-chip.is-selected svg {
+    color: #faf6ef !important;
+    stroke: #faf6ef !important;
+  }
+
+  /* Primary Save Button */
+  html body .upload-panel .upload-submit-btn {
+    background: linear-gradient(90deg, #f97316 0%, #f59e0b 100%) !important;
+    color: #1c150c !important;
+    border: none !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 10px 22px rgba(249, 115, 22, 0.28) !important;
+  }
+}
