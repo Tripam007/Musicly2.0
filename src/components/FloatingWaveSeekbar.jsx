@@ -32,10 +32,23 @@ function getSongWavePalette(track) {
   const seed = hashString(`${track?.id || ''}|${track?.title || ''}|${track?.artist || ''}`);
   const base = Object.entries(GENRE_PALETTES).find(([k]) => key.includes(k))?.[1]
     || FALLBACK_PALETTES[seed % FALLBACK_PALETTES.length];
-  // Rotate palette slightly per song so adjacent songs feel distinct
   const shift = seed % 3;
   return [base[shift], base[(shift + 1) % 3], base[(shift + 2) % 3]];
 }
+
+// Each wave repeats its exact pattern twice across viewBox width 480 (0..240 == 240..480)
+// so translate3d(-50%, 0, 0) loops with ZERO seam jump and 100% GPU compositing.
+const WAVE_1_PATH =
+  'M0,16 L0,10 C20,3 40,3 60,10 C80,15 100,15 120,10 C140,3 160,3 180,10 C200,15 220,15 240,10 ' +
+  'C260,3 280,3 300,10 C320,15 340,15 360,10 C380,3 400,3 420,10 C440,15 460,15 480,10 L480,16 Z';
+
+const WAVE_2_PATH =
+  'M0,16 L0,11 C30,4 50,4 80,11 C110,15 130,15 160,11 C190,4 210,4 240,11 ' +
+  'C270,4 290,4 320,11 C350,15 370,15 400,11 C430,4 450,4 480,11 L480,16 Z';
+
+const WAVE_3_PATH =
+  'M0,16 L0,12 C15,7 25,7 40,12 C55,15 65,15 80,12 C95,7 105,7 120,12 C135,15 145,15 160,12 C175,7 185,7 200,12 C215,15 225,15 240,12 ' +
+  'C255,7 265,7 280,12 C295,15 305,15 320,12 C335,7 345,7 360,12 C375,15 385,15 400,12 C415,7 425,7 440,12 C455,15 465,15 480,12 L480,16 Z';
 
 export default function FloatingWaveSeekbar({
   track,
@@ -50,7 +63,10 @@ export default function FloatingWaveSeekbar({
     : 0;
   const pct = safeDuration > 0 ? Math.max(0, Math.min(100, (safeCurrent / safeDuration) * 100)) : 0;
 
-  const [c1, c2, c3] = useMemo(() => getSongWavePalette(track), [track?.id, track?.title, track?.artist, track?.genre]);
+  const [c1, c2, c3] = useMemo(
+    () => getSongWavePalette(track),
+    [track?.id, track?.title, track?.artist, track?.genre]
+  );
 
   const handleChange = (e) => {
     const val = parseFloat(e.target.value);
@@ -68,27 +84,28 @@ export default function FloatingWaveSeekbar({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Floating multi-layered vibe waves rising above the played track */}
       <div className="fws-wave-clip" aria-hidden="true">
-        <svg className="fws-wave-svg fws-wave-1" viewBox="0 0 240 16" preserveAspectRatio="none">
-          <path d="M0,16 L0,10 Q20,2 40,10 T80,10 T120,10 T160,10 T200,10 T240,10 L240,16 Z" fill={c1} />
-        </svg>
-        <svg className="fws-wave-svg fws-wave-2" viewBox="0 0 240 16" preserveAspectRatio="none">
-          <path d="M0,16 L0,11 Q30,3 60,11 T120,11 T180,11 T240,11 L240,16 Z" fill={c2} />
-        </svg>
-        <svg className="fws-wave-svg fws-wave-3" viewBox="0 0 240 16" preserveAspectRatio="none">
-          <path d="M0,16 L0,12 Q15,6 30,12 T60,12 T90,12 T120,12 T150,12 T180,12 T210,12 T240,12 L240,16 Z" fill={c3} />
-        </svg>
+        <div className="fws-wave-track fws-wave-1">
+          <svg viewBox="0 0 480 16" preserveAspectRatio="none">
+            <path d={WAVE_1_PATH} fill={c1} />
+          </svg>
+        </div>
+        <div className="fws-wave-track fws-wave-2">
+          <svg viewBox="0 0 480 16" preserveAspectRatio="none">
+            <path d={WAVE_2_PATH} fill={c2} />
+          </svg>
+        </div>
+        <div className="fws-wave-track fws-wave-3">
+          <svg viewBox="0 0 480 16" preserveAspectRatio="none">
+            <path d={WAVE_3_PATH} fill={c3} />
+          </svg>
+        </div>
       </div>
 
-      {/* Unplayed track */}
       <div className="fws-track-bg" aria-hidden="true" />
-      {/* Played track fill */}
       <div className="fws-track-fill" aria-hidden="true" />
-      {/* Glowing hollow ring thumb */}
       <div className="fws-thumb" aria-hidden="true" />
 
-      {/* Interactive native range overlay */}
       <input
         type="range"
         className="fws-input"
