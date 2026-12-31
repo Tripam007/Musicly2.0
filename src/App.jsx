@@ -8,6 +8,7 @@ import Player from './components/Player';
 import MobileMinimalUI from './components/MobileMinimalUI';
 import MobileLibraryView from './components/MobileLibraryView';
 import MobileMinimalLoader from './components/MobileMinimalLoader';
+import MobileVinylView from './components/MobileVinylView';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4529,6 +4530,30 @@ export default function App() {
           activePlayingPlaylist={activePlayingPlaylist}
         />
         </div>
+
+        {/* Mobile-Only Minimal Vinyl Scene (<= 768px when Vinyl scene selected) */}
+        {currentScene?.id === 'vinyl' && (
+          <MobileVinylView
+            currentTrack={currentTrack}
+            upcomingNextTrack={upcomingNextTrack}
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={duration}
+            volume={volume}
+            onVolumeChange={setVolume}
+            onSeek={handleSeek}
+            onTogglePlay={togglePlay}
+            onNextTrack={handleNextTrack}
+            onPrevTrack={handlePrevTrack}
+            repeatMode={repeatMode}
+            onToggleRepeat={handleToggleRepeat}
+            playbackRate={playbackRate}
+            onChangePlaybackRate={setPlaybackRate}
+            isFavorite={favorites.includes(currentTrack?.id)}
+            onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
+            onOpenSceneModal={() => setIsSceneOpen(true)}
+          />
+        )}
 
         {/* Mobile-Only Minimal UI (<= 768px) — Desktop untouched */}
         <MobileMinimalUI

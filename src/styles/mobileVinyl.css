@@ -1,0 +1,580 @@
+/* ============================================================================
+   MOBILE VINYL SCENE — Braun / Teenage Engineering inspired minimal UI
+   Strictly mobile (<= 768px). Desktop VinylScene is completely untouched.
+   ============================================================================ */
+
+.mv-root {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body:has(.mv-root) .mobile-minimal-root,
+  body:has(.mv-root) .vinyl-scene-root,
+  body:has(.mv-root) .desktop-only-chrome {
+    display: none !important;
+  }
+
+  .mv-root {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .mv-root button,
+  .mv-root span,
+  .mv-root div,
+  .mv-root h1,
+  .mv-root h2,
+  .mv-root p {
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+  }
+
+  /* SCREEN 1 — Dusty Mauve-Taupe Matte Vinyl Player */
+  .mv-player-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #8f7f80;
+    color: #191616;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 22px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    box-sizing: border-box;
+  }
+
+  .mv-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mv-icon-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #191616;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mv-icon-btn:active {
+    transform: scale(0.9);
+  }
+
+  .mv-title-block {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mv-track-title {
+    margin: 0;
+    color: #181515;
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mv-track-genre {
+    color: rgba(24, 21, 21, 0.56);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+
+  .mv-disc-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 0;
+  }
+
+  .mv-disc {
+    position: relative;
+    width: min(72vw, 272px);
+    height: min(72vw, 272px);
+    border-radius: 50%;
+    background: radial-gradient(circle, #2a2727 0%, #232121 58%, #2b2929 72%, #222020 100%);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: mvSpin 18s linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+
+  .mv-disc.is-playing {
+    animation-play-state: running;
+  }
+
+  @keyframes mvSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .mv-disc-cover {
+    width: 56%;
+    height: 56%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #171515;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+  }
+
+  .mv-disc-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mv-disc-dot {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #f5f3ee;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .mv-artist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .mv-artist-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mv-artist-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #5a5050;
+    flex-shrink: 0;
+  }
+
+  .mv-artist-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mv-artist-name {
+    color: #191616;
+    font-size: 0.94rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mv-action-pill {
+    border: none;
+    background: rgba(255, 255, 255, 0.22);
+    color: #1a1717;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mv-action-pill.is-liked {
+    background: #1d1a1a;
+    color: #f4efe8;
+  }
+
+  .mv-ruler-wrap {
+    margin-bottom: 16px;
+    margin-left: -22px;
+    margin-right: -22px;
+    padding: 0 22px;
+    border-top: 1px solid rgba(25, 22, 22, 0.22);
+    border-bottom: 1px solid rgba(25, 22, 22, 0.22);
+    position: relative;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .mv-ruler-ticks {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(to right, rgba(25, 22, 22, 0.34) 0px, rgba(25, 22, 22, 0.34) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(to right, rgba(25, 22, 22, 0.48) 0px, rgba(25, 22, 22, 0.48) 1px, transparent 1px, transparent 30px);
+    background-size: 100% 8px, 100% 13px;
+    background-position: top left, top left;
+    background-repeat: repeat-x;
+    pointer-events: none;
+  }
+
+  .mv-ruler-ticks-bottom {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(to right, rgba(25, 22, 22, 0.34) 0px, rgba(25, 22, 22, 0.34) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(to right, rgba(25, 22, 22, 0.48) 0px, rgba(25, 22, 22, 0.48) 1px, transparent 1px, transparent 30px);
+    background-size: 100% 8px, 100% 13px;
+    background-position: bottom left, bottom left;
+    background-repeat: repeat-x;
+    pointer-events: none;
+  }
+
+  .mv-ruler-needle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #e64815;
+    transform: translateX(-50%);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+
+  .mv-ruler-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .mv-time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(25, 22, 22, 0.62);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 14px;
+  }
+
+  .mv-transport-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .mv-transport-key {
+    height: 74px;
+    border-radius: 16px;
+    border: none;
+    background: rgba(25, 22, 22, 0.14);
+    color: #191616;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mv-transport-key:active {
+    transform: scale(0.95);
+    background: rgba(25, 22, 22, 0.24);
+  }
+
+  /* SCREEN 2 — Bone-Cream Hardware Vinyl Controls */
+  .mv-controls-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #e8e6dd;
+    color: #191716;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 16px calc(env(safe-area-inset-bottom, 16px) + 14px);
+    box-sizing: border-box;
+    animation: mvSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes mvSheetUp {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 24px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .mv-ctrl-topbar {
+    display: grid;
+    grid-template-columns: 36px 1fr 36px;
+    align-items: center;
+    padding: 0 4px;
+  }
+
+  .mv-ctrl-heading {
+    margin: 0;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #191716;
+  }
+
+  .mv-pod-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  .mv-dual-pod {
+    position: relative;
+    background: #d6d3c9;
+    border-radius: 999px;
+    padding: 28px 18px 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    transform: rotate(-10deg);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.08);
+  }
+
+  .mv-pod-label {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: rgba(25, 23, 22, 0.62);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .mv-mini-disc {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: #141313;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: mvSpin 12s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .mv-mini-disc.is-playing {
+    animation-play-state: running;
+  }
+
+  .mv-mini-disc.secondary {
+    animation-duration: 18s;
+  }
+
+  .mv-mini-disc img {
+    width: 54%;
+    height: 54%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mv-mini-dot {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f5f3ee;
+    transform: translateX(-50%);
+  }
+
+  .mv-hw-tray {
+    background: #cdcbc1;
+    border-radius: 26px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mv-hw-row-top {
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
+    gap: 10px;
+  }
+
+  .mv-hw-card {
+    background: #e9e7de;
+    border-radius: 18px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mv-hw-card.wide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mv-hw-switch {
+    width: 100%;
+    height: 62px;
+    border-radius: 13px;
+    border: none;
+    background: #1f1e1e;
+    color: #f3f1ea;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 8px;
+    cursor: pointer;
+  }
+
+  .mv-hw-switch.is-on {
+    background: #e64815;
+    color: #ffffff;
+  }
+
+  .mv-hw-caption {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(25, 23, 22, 0.54);
+    text-align: center;
+  }
+
+  .mv-hw-text-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding: 2px;
+    gap: 8px;
+  }
+
+  .mv-hw-muted {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: rgba(25, 23, 22, 0.36);
+  }
+
+  .mv-hw-prompt {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.28;
+    color: #1c1a19;
+  }
+
+  .mv-hw-row-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .mv-knob-card {
+    background: #e9e7de;
+    border-radius: 18px;
+    padding: 10px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    touch-action: none;
+  }
+
+  .mv-knob {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #1b1a1a;
+    cursor: ns-resize;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    flex-shrink: 0;
+  }
+
+  .mv-knob-dot {
+    position: absolute;
+    top: 50%;
+    left: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f24405;
+    transform: translateY(-50%);
+  }
+
+  .mv-knob-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #2c2928;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mv-ok-btn {
+    border: none;
+    border-radius: 50%;
+    background: #f24405;
+    color: #191616;
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(242, 68, 5, 0.28);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    align-self: center;
+  }
+
+  .mv-ok-btn:active {
+    transform: scale(0.94);
+  }
+}
