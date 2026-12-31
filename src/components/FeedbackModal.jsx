@@ -1,164 +1,120 @@
-import React, { useState, useEffect } from 'react';
-import { X, Star, MessageSquare, Send } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Info, ArrowRight } from 'lucide-react';
 import { submitFeedback } from '../utils/feedbackDB';
+import '../styles/feedbackMinimal.css';
 
-const RATING_CONFIG = {
-  1: {
-    label: 'Needs improvement',
-    color: '#f87171',
-    glow: 'rgba(248, 113, 113, 0.55)',
-    bg: 'rgba(248, 113, 113, 0.15)'
+const MOODS = [
+  {
+    idx: 0,
+    rating: 1,
+    shortLabel: 'Bad',
+    word: 'BAD',
+    bg: '#fde4e2',
+    ink: '#c92a2a',
+    softBg: 'rgba(201, 42, 42, 0.1)',
+    softBorder: 'rgba(201, 42, 42, 0.22)',
   },
-  2: {
-    label: 'Getting there',
-    color: '#fb923c',
-    glow: 'rgba(251, 146, 60, 0.55)',
-    bg: 'rgba(251, 146, 60, 0.15)'
+  {
+    idx: 1,
+    rating: 3,
+    shortLabel: 'Not bad',
+    word: 'NOT BAD',
+    bg: '#f9edd8',
+    ink: '#b4690e',
+    softBg: 'rgba(180, 105, 14, 0.11)',
+    softBorder: 'rgba(180, 105, 14, 0.24)',
   },
-  3: {
-    label: 'Nice & chill',
-    color: '#facc15',
-    glow: 'rgba(250, 204, 21, 0.55)',
-    bg: 'rgba(250, 204, 21, 0.15)'
+  {
+    idx: 2,
+    rating: 5,
+    shortLabel: 'Good',
+    word: 'GOOD',
+    bg: '#dff2e6',
+    ink: '#1e6f4c',
+    softBg: 'rgba(30, 111, 76, 0.1)',
+    softBorder: 'rgba(30, 111, 76, 0.22)',
   },
-  4: {
-    label: 'Loving the vibes!',
-    color: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.55)',
-    bg: 'rgba(52, 211, 153, 0.15)'
-  },
-  5: {
-    label: 'Pure bliss & magic!',
-    color: '#c084fc',
-    glow: 'rgba(192, 132, 252, 0.6)',
-    bg: 'rgba(192, 132, 252, 0.16)'
-  }
-};
+];
 
-// Warm musical notes for each star rating (C Major Pentatonic: C4, E4, G4, A4, C5)
-const STAR_NOTES = {
-  1: { root: 261.63, overtone: 523.25 },                     // C4
-  2: { root: 329.63, overtone: 659.25 },                     // E4
-  3: { root: 392.00, overtone: 783.99 },                     // G4
-  4: { root: 440.00, overtone: 880.00 },                     // A4
-  5: { root: 523.25, overtone: 1046.50, sparkle: 1567.98 }   // C5 + sparkle
-};
+function triggerHaptic(pattern = 12) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {}
+}
 
-function playStarChime(starNum) {
+function playMoodChime(moodIdx) {
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
-
-    if (!window._starAudioCtx) {
-      window._starAudioCtx = new AudioContext();
-    }
+    if (!window._starAudioCtx) window._starAudioCtx = new AudioContext();
     const ctx = window._starAudioCtx;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
+    const freqs = [261.63, 392.0, 523.25];
     const now = ctx.currentTime;
-    const note = STAR_NOTES[starNum] || STAR_NOTES[1];
-
-    // Master envelope
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.24, now);
-    masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-    masterGain.connect(ctx.destination);
-
-    // Warm Low-pass filter for a cozy celesta / vibraphone timbre
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2600, now);
-    filter.connect(masterGain);
-
-    // 1. Fundamental root note (warm sine)
-    const rootOsc = ctx.createOscillator();
-    const rootGain = ctx.createGain();
-    rootOsc.type = 'sine';
-    rootOsc.frequency.setValueAtTime(note.root, now);
-
-    rootGain.gain.setValueAtTime(0.001, now);
-    rootGain.gain.linearRampToValueAtTime(0.3, now + 0.008);
-    rootGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
-
-    rootOsc.connect(rootGain);
-    rootGain.connect(filter);
-    rootOsc.start(now);
-    rootOsc.stop(now + 0.62);
-
-    // 2. Harmonic bell overtone (gentle triangle shimmer)
-    const overtoneOsc = ctx.createOscillator();
-    const overtoneGain = ctx.createGain();
-    overtoneOsc.type = 'triangle';
-    overtoneOsc.frequency.setValueAtTime(note.overtone, now);
-
-    overtoneGain.gain.setValueAtTime(0.001, now);
-    overtoneGain.gain.linearRampToValueAtTime(0.12, now + 0.006);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-    overtoneOsc.connect(overtoneGain);
-    overtoneGain.connect(filter);
-    overtoneOsc.start(now);
-    overtoneOsc.stop(now + 0.45);
-
-    // 3. Extra high shimmer for the 5-star climax
-    if (note.sparkle) {
-      const sparkleOsc = ctx.createOscillator();
-      const sparkleGain = ctx.createGain();
-      sparkleOsc.type = 'sine';
-      sparkleOsc.frequency.setValueAtTime(note.sparkle, now + 0.02);
-
-      sparkleGain.gain.setValueAtTime(0.001, now + 0.02);
-      sparkleGain.gain.linearRampToValueAtTime(0.09, now + 0.035);
-      sparkleGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-
-      sparkleOsc.connect(sparkleGain);
-      sparkleGain.connect(masterGain);
-      sparkleOsc.start(now + 0.02);
-      sparkleOsc.stop(now + 0.52);
-    }
-  } catch (_e) {
-    // Non-blocking audio fallback
-  }
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqs[moodIdx] || 392, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  } catch {}
 }
 
-export default function FeedbackModal({ 
-  isOpen, 
-  onClose, 
+export default function FeedbackModal({
+  isOpen,
+  onClose,
   user = null,
-  backdropImage = '/assets/images/ghazals_bg.png'
+  guestName = '',
+  guestEmail = '',
 }) {
-  const [rating, setRating] = useState(0);
-  const [comments, setComments] = useState('');
-  const [guestName, setGuestName] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
   const [mounted, setMounted] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
+  const [moodIdx, setMoodIdx] = useState(2); // Default joyful "GOOD"
+  const [dragPct, setDragPct] = useState(null); // 0..100 while dragging
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const [comments, setComments] = useState('');
+  const [showInfo, setShowInfo] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
-  // Sync animation mounting and closing
+  const trackRef = useRef(null);
+  const noteInputRef = useRef(null);
+  const lastMoodRef = useRef(2);
+
   useEffect(() => {
     if (isOpen) {
       setMounted(true);
       setIsClosing(false);
       setIsSuccess(false);
-      setErrorMsg('');
-      setIsSubmitting(false);
-      // Reset comments and rating for clean modal (all stars blank at first)
-      setRating(0);
+      setIsNoteOpen(false);
+      setShowInfo(false);
       setComments('');
+      setMoodIdx(2);
+      setDragPct(null);
+      lastMoodRef.current = 2;
     } else if (mounted) {
       setIsClosing(true);
       const timer = setTimeout(() => {
         setMounted(false);
         setIsClosing(false);
-      }, 250);
+      }, 240);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (isNoteOpen) {
+      const t = setTimeout(() => noteInputRef.current?.focus(), 140);
+      return () => clearTimeout(t);
+    }
+  }, [isNoteOpen]);
 
   const handleClose = (submitted = false) => {
     if (isClosing) return;
@@ -170,28 +126,57 @@ export default function FeedbackModal({
     }, 240);
   };
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen || isClosing) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        handleClose(false);
-      }
+    const onKey = (e) => {
+      if (e.key === 'Escape') handleClose(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, isClosing]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (rating < 1) {
-      setErrorMsg('Please select a star rating (1-5)');
-      return;
+  const selectMood = (idx, withFeedback = true) => {
+    setMoodIdx(idx);
+    if (withFeedback && lastMoodRef.current !== idx) {
+      lastMoodRef.current = idx;
+      triggerHaptic(14);
+      playMoodChime(idx);
     }
+  };
 
-    setErrorMsg('');
-    // Instantly display the message without delay
+  const updateFromClientX = (clientX) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    setDragPct(pct);
+    const nearest = pct < 33 ? 0 : pct < 67 ? 1 : 2;
+    if (nearest !== moodIdx) selectMood(nearest, true);
+  };
+
+  const handlePointerDown = (e) => {
+    if (isSuccess) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e) => {
+    if (dragPct === null || isSuccess) return;
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerUp = () => {
+    setDragPct(null);
+  };
+
+  const handleSubmit = (e) => {
+    if (e) e.preventDefault();
+    if (isSuccess) return;
+    const mood = MOODS[moodIdx];
+    triggerHaptic([28, 30, 48]);
     setIsSuccess(true);
+    setIsNoteOpen(false);
+    setShowInfo(false);
+
     try {
       const raw = localStorage.getItem('musicly_feedback_tracker_v1');
       const prev = raw ? JSON.parse(raw) : {};
@@ -203,232 +188,229 @@ export default function FeedbackModal({
 
     try {
       submitFeedback({
-        rating,
-        comments,
+        rating: mood.rating,
+        comments: comments.trim(),
         user,
         guestName,
-        guestEmail
+        guestEmail,
       }).catch((err) => console.warn('Feedback submission error:', err));
     } catch {}
 
-    // Automatically close modal after brief appreciation and return to music
     setTimeout(() => {
       handleClose(true);
-    }, 1600);
+    }, 1500);
   };
 
   if (!mounted && !isOpen) return null;
 
-  const currentConfig = RATING_CONFIG[rating] || {
-    label: '',
-    color: '#94a3b8',
-    glow: 'rgba(255, 255, 255, 0.08)',
-    bg: 'rgba(255, 255, 255, 0.04)'
-  };
+  const activeMood = MOODS[moodIdx];
+  const knobPct = dragPct !== null ? dragPct : moodIdx * 50;
+
+  // Expressive geometric mouth curve matching Bad / Not bad / Good
+  const mouthPath =
+    moodIdx === 0
+      ? 'M 72 132 Q 115 96 158 132' // sad frown
+      : moodIdx === 1
+        ? 'M 86 126 Q 115 110 144 126' // slight meh frown
+        : 'M 76 112 Q 115 152 154 112'; // big joyful smile
+
+  const miniMouthPath =
+    moodIdx === 0
+      ? 'M 7 15 Q 12 10 17 15'
+      : moodIdx === 1
+        ? 'M 7 14 Q 12 11 17 14'
+        : 'M 7 11 Q 12 16 17 11';
 
   return (
-    <div 
-      className={`modal-overlay feedback-modal-overlay ${isSuccess ? 'is-success-backdrop' : ''} ${isClosing ? 'is-closing' : 'is-opening'}`}
+    <div
+      className={`fm-backdrop ${isClosing ? 'is-closing' : ''}`}
       onClick={() => handleClose(isSuccess)}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="feedback-modal-title"
+      aria-labelledby="fm-title"
     >
-      {isSuccess ? (
-        /* Zero Box - Just the pure aesthetic floating text */
-        <div 
-          className="feedback-pure-message-view"
-          onClick={() => handleClose(true)}
-        >
-          <p className="feedback-pure-message-text">
-            Thanks for listening. ♡
-          </p>
-        </div>
-      ) : (
-        <div 
-          className={`glass-modal-panel feedback-modal-panel ${isClosing ? 'is-closing' : 'is-opening'}`} 
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Subtle black glass rim and soft glow */}
-          <div className="feedback-glass-subtle-glow" aria-hidden="true" />
-          <div className="feedback-glass-subtle-rim" aria-hidden="true" />
-
-          {/* Close Button */}
-          <button 
-            id="btn-close-feedback-modal" 
-            className="drawer-close-btn feedback-close-btn" 
-            onClick={() => handleClose(false)}
-            aria-label="Close feedback modal"
+      <div
+        className="fm-card"
+        style={{
+          '--fm-bg': activeMood.bg,
+          '--fm-ink': activeMood.ink,
+          '--fm-soft-bg': activeMood.softBg,
+          '--fm-soft-border': activeMood.softBorder,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Bar */}
+        <div className="fm-top-bar">
+          <button
+            type="button"
+            className="fm-circle-btn"
+            onClick={() => handleClose(isSuccess)}
+            aria-label="Close feedback"
           >
-            <X size={17} />
+            <X size={19} strokeWidth={2.3} />
           </button>
 
-          <div className="feedback-content-wrapper">
-            {/* Header */}
-            <div className="feedback-header">
-              <div className="feedback-pill-badge">
-                <span>LISTENER REVIEW</span>
-              </div>
-              <h3 id="feedback-modal-title" className="feedback-title">
-                How's your vibe so far?{' '}
-                <span
-                  aria-hidden="true"
-                  style={{
-                    display: 'inline-block',
-                    filter: 'grayscale(1) brightness(1.25)',
-                    opacity: 0.88,
-                  }}
-                >
-                  ✨
-                </span>
-              </h3>
-              <p className="feedback-subtitle">
-                Your ratings and thoughts directly shape the soundscapes, themes, and tracks we add next.
-              </p>
+          <button
+            type="button"
+            className="fm-circle-btn"
+            onClick={() => setShowInfo((v) => !v)}
+            aria-label="About feedback"
+          >
+            <Info size={18} strokeWidth={2.2} />
+          </button>
+
+          {showInfo && (
+            <div className="fm-info-toast">
+              Your quick feedback helps us make Musicly smoother, calmer, and better for every listener.
             </div>
+          )}
+        </div>
 
-            <form onSubmit={handleSubmit} className="feedback-form">
-              {/* Star Rating Section */}
-              <div 
-                className="feedback-stars-box"
-                style={{
-                  '--rating-color': currentConfig.color,
-                  '--rating-glow': currentConfig.glow,
-                  '--rating-bg': currentConfig.bg
-                }}
-              >
-                <div className="feedback-stars-row" role="radiogroup" aria-label="Rating from 1 to 5 stars">
-                  {[1, 2, 3, 4, 5].map((starNum) => {
-                    const isFilled = rating > 0 && starNum <= rating;
-                    const isApex = rating === starNum;
-                    return (
-                      <button
-                        type="button"
-                        key={starNum}
-                        className={`feedback-star-col-btn ${isFilled ? 'is-active' : ''} ${isApex ? 'is-apex' : ''}`}
-                        onClick={() => {
-                          setRating(starNum);
-                          playStarChime(starNum);
-                        }}
-                        aria-label={`${starNum} star${starNum > 1 ? 's' : ''}`}
-                        title={`${starNum} Star${starNum > 1 ? 's' : ''}`}
-                        style={{
-                          '--star-color': currentConfig.color,
-                          '--star-glow': currentConfig.glow,
-                          '--star-bg': currentConfig.bg
-                        }}
-                      >
-                        <div className="feedback-star-icon-wrap">
-                          <Star 
-                            size={28} 
-                            fill={isFilled ? currentConfig.color : 'none'} 
-                            color={isFilled ? currentConfig.color : 'rgba(255, 255, 255, 0.3)'}
-                            style={{
-                              filter: isFilled ? `drop-shadow(0 0 10px ${currentConfig.glow})` : 'none',
-                              transition: 'all 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
-                            }}
-                          />
-                        </div>
-                        <span className="feedback-star-badge">
-                          {starNum}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div 
-                  className="feedback-rating-label"
-                  style={{
-                    color: currentConfig.color,
-                    textShadow: rating > 0 ? `0 0 14px ${currentConfig.glow}` : 'none',
-                    opacity: rating > 0 ? 1 : 0
-                  }}
+        {/* Heading */}
+        <h2 id="fm-title" className="fm-heading">
+          {isSuccess ? (
+            <>Thank you for<br />sharing!</>
+          ) : (
+            <>How was your<br />Musicly experience?</>
+          )}
+        </h2>
+
+        {/* Expressive Giant Morphing Face + Bold Mood Word */}
+        <div className={`fm-face-stage ${isNoteOpen ? 'note-open' : ''}`}>
+          <svg
+            className={`fm-face-svg ${isSuccess ? 'is-success' : ''}`}
+            viewBox="0 0 230 158"
+            aria-hidden="true"
+          >
+            {/* Left Eye */}
+            <rect
+              className="fm-eye-shape"
+              x={moodIdx === 0 ? 52 : moodIdx === 1 ? 26 : 16}
+              y={moodIdx === 0 ? 28 : moodIdx === 1 ? 58 : 4}
+              width={moodIdx === 0 ? 44 : moodIdx === 1 ? 82 : 96}
+              height={moodIdx === 0 ? 44 : moodIdx === 1 ? 24 : 96}
+              rx={moodIdx === 1 ? 12 : 48}
+            />
+            {/* Right Eye */}
+            <rect
+              className="fm-eye-shape"
+              x={moodIdx === 0 ? 134 : moodIdx === 1 ? 122 : 118}
+              y={moodIdx === 0 ? 28 : moodIdx === 1 ? 58 : 4}
+              width={moodIdx === 0 ? 44 : moodIdx === 1 ? 82 : 96}
+              height={moodIdx === 0 ? 44 : moodIdx === 1 ? 24 : 96}
+              rx={moodIdx === 1 ? 12 : 48}
+            />
+            {/* Morphing Mouth */}
+            <path className="fm-mouth-path" d={mouthPath} />
+          </svg>
+
+          {isSuccess ? (
+            <p className="fm-success-text">We really appreciate your thoughts.</p>
+          ) : (
+            <div className="fm-word-viewport">
+              <span key={activeMood.word} className="fm-word">
+                {activeMood.word}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* 3-Stop Interactive Slider + Bottom Actions */}
+        {!isSuccess && (
+          <div>
+            {!isNoteOpen && (
+              <div className="fm-slider-section">
+                <div
+                  ref={trackRef}
+                  className={`fm-slider-track-wrap ${dragPct !== null ? 'is-dragging' : ''}`}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
                 >
-                  {rating > 0 ? currentConfig.label : '\u00A0'}
+                  <div className="fm-slider-line">
+                    <span className="fm-slider-stop-dot" style={{ left: '0%' }} />
+                    <span className="fm-slider-stop-dot" style={{ left: '50%' }} />
+                    <span className="fm-slider-stop-dot" style={{ left: '100%' }} />
+                  </div>
+
+                  <div className="fm-slider-knob" style={{ left: `${knobPct}%` }}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d={miniMouthPath}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className="fm-slider-labels">
+                  {MOODS.map((m, i) => (
+                    <button
+                      key={m.shortLabel}
+                      type="button"
+                      className={`fm-stop-label ${i === 0 ? 'left' : i === 1 ? 'center' : 'right'} ${moodIdx === i ? 'active' : ''}`}
+                      onClick={() => selectMood(i, true)}
+                    >
+                      {m.shortLabel}
+                    </button>
+                  ))}
                 </div>
               </div>
+            )}
 
-              {/* Text Comments / Suggestions */}
-              <div className="feedback-field-group">
-                <label htmlFor="feedback-comment-input" className="feedback-input-label">
-                  Comments or Feature Suggestions <span className="label-optional">(optional)</span>
-                </label>
+            {isNoteOpen ? (
+              <form className="fm-note-card" onSubmit={handleSubmit}>
                 <textarea
-                  id="feedback-comment-input"
-                  rows={3}
-                  maxLength={500}
-                  placeholder="What tracks, ambient sounds, or features would you like to see?"
+                  ref={noteInputRef}
+                  className="fm-note-textarea"
+                  placeholder="Add note..."
                   value={comments}
                   onChange={(e) => setComments(e.target.value)}
-                  className="feedback-textarea"
+                  rows={3}
                 />
-                <div className="feedback-char-count">
-                  {comments.length}/500
+                <div className="fm-note-card-footer">
+                  <button
+                    type="button"
+                    className="fm-note-cancel"
+                    onClick={() => setIsNoteOpen(false)}
+                  >
+                    Back
+                  </button>
+                  <button type="submit" className="fm-note-submit">
+                    <span>Submit</span>
+                    <ArrowRight size={16} strokeWidth={2.4} />
+                  </button>
                 </div>
-              </div>
-
-              {/* Guest Identity (Only if not logged in) */}
-              {!user && (
-                <div className="feedback-guest-fields-row">
-                  <div className="guest-field">
-                    <input
-                      type="text"
-                      placeholder="Your Name (optional)"
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      className="feedback-text-input"
-                      maxLength={40}
-                    />
-                  </div>
-                  <div className="guest-field">
-                    <input
-                      type="email"
-                      placeholder="Email (optional, if you'd like a reply)"
-                      value={guestEmail}
-                      onChange={(e) => setGuestEmail(e.target.value)}
-                      className="feedback-text-input"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {user && (
-                <div className="feedback-logged-user-hint">
-                  <span>Submitting as <strong>{user.displayName || user.email}</strong></span>
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="feedback-error-banner" role="alert">
-                  {errorMsg}
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="feedback-actions-row">
+              </form>
+            ) : (
+              <div className="fm-bottom-actions">
                 <button
-                  type="submit"
-                  id="btn-submit-feedback"
-                  disabled={isSubmitting}
-                  className={`feedback-submit-btn ${isSubmitting ? 'is-submitting' : ''}`}
+                  type="button"
+                  className="fm-note-btn"
+                  onClick={() => {
+                    triggerHaptic(10);
+                    setIsNoteOpen(true);
+                  }}
                 >
-                  {isSubmitting ? (
-                    <>
-                      <span className="feedback-spinner" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send size={15} />
-                      <span>Submit Feedback</span>
-                    </>
-                  )}
+                  Add note
+                </button>
+                <button
+                  type="button"
+                  className="fm-submit-btn"
+                  onClick={handleSubmit}
+                >
+                  <span>Submit</span>
+                  <ArrowRight size={17} strokeWidth={2.4} />
                 </button>
               </div>
-            </form>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

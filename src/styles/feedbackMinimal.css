@@ -1,0 +1,444 @@
+/* ============================================================================
+   MUSICLY INTERACTIVE MOOD FEEDBACK MODAL
+   Expressive morphing geometric face + 3-stop slider + inline note composer.
+   ============================================================================ */
+
+.fm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 16, 0.62);
+  padding: 16px;
+  font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+  animation: fmFadeIn 0.24s ease both;
+}
+
+.fm-backdrop.is-closing {
+  animation: fmFadeOut 0.24s ease both;
+}
+
+@keyframes fmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fmFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.fm-card {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  min-height: 620px;
+  border-radius: 36px;
+  background: var(--fm-bg, #dff2e6);
+  color: var(--fm-ink, #1e6f4c);
+  padding: calc(env(safe-area-inset-top, 14px) + 10px) 22px calc(env(safe-area-inset-bottom, 16px) + 12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background-color 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: fmPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fm-backdrop.is-closing .fm-card {
+  transform: translateY(16px) scale(0.96);
+}
+
+@keyframes fmPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fm-card button,
+.fm-card span,
+.fm-card div,
+.fm-card p,
+.fm-card h2,
+.fm-card textarea {
+  font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+}
+
+@media (max-width: 520px) {
+  .fm-backdrop {
+    padding: 0;
+  }
+
+  .fm-card {
+    max-width: none;
+    height: 100dvh;
+    min-height: 100%;
+    border-radius: 0;
+    padding: calc(env(safe-area-inset-top, 16px) + 14px) 24px calc(env(safe-area-inset-bottom, 18px) + 18px);
+  }
+}
+
+/* ── Top Bar ── */
+.fm-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 4;
+}
+
+.fm-circle-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--fm-soft-border, rgba(30, 111, 76, 0.16));
+  background: var(--fm-soft-bg, rgba(30, 111, 76, 0.08));
+  color: var(--fm-ink, #1e6f4c);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.35s ease, color 0.35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fm-circle-btn:active {
+  transform: scale(0.92);
+}
+
+.fm-info-toast {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  max-width: 220px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #1f2328;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+  z-index: 10;
+  animation: fmFadeIn 0.18s ease both;
+}
+
+/* ── Heading ── */
+.fm-heading {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--fm-ink, #1e6f4c);
+  transition: color 0.42s ease;
+}
+
+/* ── Expressive Giant Geometric Face ── */
+.fm-face-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 12px 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-face-stage.note-open {
+  transform: scale(0.84) translateY(-6px);
+}
+
+.fm-face-svg {
+  width: 230px;
+  height: 158px;
+  overflow: visible;
+}
+
+.fm-eye-shape,
+.fm-mouth-path {
+  fill: var(--fm-ink, #1e6f4c);
+  stroke: var(--fm-ink, #1e6f4c);
+  transition: all 0.44s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transform-origin: center center;
+}
+
+.fm-mouth-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 14px;
+}
+
+.fm-face-svg.is-success {
+  animation: fmJoyBounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes fmJoyBounce {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* ── Giant Bold Mood Wordmark ── */
+.fm-word-viewport {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 100%;
+}
+
+.fm-word {
+  font-size: 3.1rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--fm-ink, #1e6f4c);
+  transition: color 0.42s ease;
+  animation: fmWordSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fmWordSlide {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── 3-Stop Mood Slider ── */
+.fm-slider-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.fm-slider-track-wrap {
+  position: relative;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.fm-slider-line {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--fm-soft-border, rgba(30, 111, 76, 0.22));
+  position: relative;
+}
+
+.fm-slider-stop-dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fm-soft-border, rgba(30, 111, 76, 0.32));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.fm-slider-knob {
+  position: absolute;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--fm-ink, #1e6f4c);
+  color: var(--fm-bg, #dff2e6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  transition: left 0.32s cubic-bezier(0.34, 1.36, 0.64, 1),
+              background-color 0.42s ease,
+              color 0.42s ease;
+  pointer-events: none;
+}
+
+.fm-slider-track-wrap.is-dragging .fm-slider-knob {
+  transition: background-color 0.25s ease, color 0.25s ease;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.fm-slider-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+}
+
+.fm-stop-label {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--fm-ink, #1e6f4c);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.24s ease, color 0.35s ease;
+}
+
+.fm-stop-label.left { text-align: left; }
+.fm-stop-label.center { text-align: center; }
+.fm-stop-label.right { text-align: right; }
+
+.fm-stop-label.active {
+  opacity: 1;
+  font-weight: 700;
+}
+
+/* ── Bottom Actions & Inline Note Composer ── */
+.fm-bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fm-note-btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 999px;
+  border: 1px solid var(--fm-soft-border, rgba(30, 111, 76, 0.16));
+  background: var(--fm-soft-bg, rgba(30, 111, 76, 0.08));
+  color: var(--fm-ink, #1e6f4c);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fm-note-btn:active {
+  transform: scale(0.96);
+}
+
+.fm-submit-btn {
+  flex: 1.25;
+  height: 50px;
+  border-radius: 999px;
+  border: none;
+  background: var(--fm-ink, #1e6f4c);
+  color: var(--fm-bg, #dff2e6);
+  font-size: 0.94rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  transition: transform 0.14s ease, background-color 0.42s ease, color 0.42s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fm-submit-btn:active {
+  transform: scale(0.96);
+}
+
+/* Expanded inline note card (matches frame 00:14 of video) */
+.fm-note-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--fm-soft-border, rgba(30, 111, 76, 0.16));
+  border-radius: 26px;
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fmNoteExpand 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fmNoteExpand {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fm-note-textarea {
+  width: 100%;
+  min-height: 76px;
+  border: none;
+  background: transparent;
+  color: #1c1d20;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.fm-note-textarea::placeholder {
+  color: rgba(28, 29, 32, 0.48);
+}
+
+.fm-note-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fm-note-cancel {
+  border: none;
+  background: transparent;
+  color: var(--fm-ink, #1e6f4c);
+  font-size: 0.84rem;
+  font-weight: 600;
+  opacity: 0.75;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.fm-note-submit {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: none;
+  background: var(--fm-ink, #1e6f4c);
+  color: var(--fm-bg, #dff2e6);
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+/* ── Success State ── */
+.fm-success-text {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--fm-ink, #1e6f4c);
+  margin: 0;
+}
