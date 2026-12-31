@@ -88,10 +88,13 @@ export default function MobileMinimalUI({
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [pillMode, setPillMode] = useState('genre'); // 'genre' | 'language'
   const [swipeAnim, setSwipeAnim] = useState('');
-  const switcherRef = useRef(null);
+  const rootRef = useRef(null);
   const dragStartYRef = useRef(null);
   const dragSwitchedRef = useRef(false);
   const wheelLockRef = useRef(0);
+  const blockedRef = useRef(false);
+
+  blockedRef.current = Boolean(isDrawerOpen || isMoreOpen);
 
   const safeDuration = duration && !isNaN(duration) && duration > 0 ? duration : 0;
   const safeCurrent = currentTime && !isNaN(currentTime) && currentTime > 0
@@ -129,10 +132,17 @@ export default function MobileMinimalUI({
   };
 
   useEffect(() => {
-    const el = switcherRef.current;
+    const el = rootRef.current;
     if (!el) return;
 
+    const shouldIgnore = (target) => {
+      if (blockedRef.current) return true;
+      if (!target || typeof target.closest !== 'function') return false;
+      return Boolean(target.closest('.mm-player-card, .mm-nav-pill, .mm-sheet-backdrop, .mm-sheet-panel, input'));
+    };
+
     const onTouchStart = (e) => {
+      if (shouldIgnore(e.target)) return;
       const y = e.touches?.[0]?.clientY;
       if (typeof y === 'number') {
         dragStartYRef.current = y;
@@ -142,10 +152,11 @@ export default function MobileMinimalUI({
 
     const onTouchMove = (e) => {
       if (dragStartYRef.current === null || dragSwitchedRef.current) return;
+      if (shouldIgnore(e.target)) return;
       const y = e.touches?.[0]?.clientY;
       if (typeof y !== 'number') return;
       const deltaY = y - dragStartYRef.current;
-      if (Math.abs(deltaY) >= 12) {
+      if (Math.abs(deltaY) >= 16) {
         if (e.cancelable) e.preventDefault();
         dragSwitchedRef.current = true;
         togglePillMode(deltaY < 0 ? 'up' : 'down');
@@ -157,6 +168,7 @@ export default function MobileMinimalUI({
     };
 
     const onWheel = (e) => {
+      if (shouldIgnore(e.target)) return;
       if (Math.abs(e.deltaY) < 6) return;
       e.preventDefault();
       const now = Date.now();
@@ -181,7 +193,8 @@ export default function MobileMinimalUI({
   }, []);
 
   const handlePointerDown = (e) => {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' || blockedRef.current) return;
+    if (e.target?.closest?.('.mm-player-card, .mm-nav-pill, .mm-sheet-backdrop, .mm-sheet-panel, input')) return;
     dragStartYRef.current = e.clientY;
     dragSwitchedRef.current = false;
   };
@@ -189,7 +202,7 @@ export default function MobileMinimalUI({
   const handlePointerMove = (e) => {
     if (e.pointerType === 'touch' || dragStartYRef.current === null || dragSwitchedRef.current) return;
     const deltaY = e.clientY - dragStartYRef.current;
-    if (Math.abs(deltaY) >= 14) {
+    if (Math.abs(deltaY) >= 18) {
       dragSwitchedRef.current = true;
       togglePillMode(deltaY < 0 ? 'up' : 'down');
     }
@@ -205,7 +218,14 @@ export default function MobileMinimalUI({
   };
 
   return (
-    <div className="mobile-minimal-root">
+    <div
+      ref={rootRef}
+      className="mobile-minimal-root"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+    >
       {/* Top Bar + Swipeable Genre/Language Pills */}
       <div className="mm-top-group">
         <div className="mm-header-row">
@@ -251,14 +271,7 @@ export default function MobileMinimalUI({
           </div>
         </div>
 
-        <div
-          ref={switcherRef}
-          className="mm-pill-switcher"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
+        <div className="mm-pill-switcher">
           <div
             key={pillMode}
             className={`mm-mood-row ${swipeAnim}`}

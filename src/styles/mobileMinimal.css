@@ -26,7 +26,8 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    pointer-events: none;
+    pointer-events: auto;
+    touch-action: none;
     padding: calc(env(safe-area-inset-top, 14px) + 10px) 16px calc(env(safe-area-inset-bottom, 14px) + 10px);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     box-sizing: border-box;
