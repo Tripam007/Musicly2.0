@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Search,
   SlidersHorizontal,
   User,
   Sparkles,
+  Disc3,
+  Guitar,
   Headphones,
-  Heart,
-  Star,
   AudioLines,
+  Leaf,
+  Moon,
+  Globe,
   Music,
   Shuffle,
   SkipBack,
@@ -26,16 +29,21 @@ import {
   Coffee,
   MessageSquare,
 } from 'lucide-react';
+import { GENRES, LANGUAGES } from '../data/tracks';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileMinimal.css';
 
-const MOOD_PILLS = [
-  { id: 'All', label: 'All', Icon: Sparkles, activeColor: '#d99b26' },
-  { id: 'Chill', label: 'Chill', Icon: Headphones },
-  { id: 'Mood', label: 'Mood', Icon: Heart },
-  { id: 'Focus', label: 'Focus', Icon: Star },
-  { id: 'Party', label: 'Party', Icon: AudioLines },
-];
+const GENRE_ICON_MAP = {
+  All: { Icon: Sparkles, activeColor: '#d99b26' },
+  Retro: { Icon: Disc3 },
+  Indie: { Icon: Guitar },
+  'Lo-Fi': { Icon: Headphones },
+  Synthwave: { Icon: AudioLines },
+  Peace: { Icon: Leaf },
+  'Chill/Sleep': { Icon: Moon },
+};
+
+const LANG_OPTIONS = ['All', ...LANGUAGES];
 
 function formatTime(sec) {
   if (!sec || isNaN(sec) || sec < 0) return '0:00';
@@ -61,6 +69,9 @@ export default function MobileMinimalUI({
   onSeek,
   selectedGenre,
   onSelectGenre,
+  selectedLanguage,
+  selectedLanguages = [],
+  onSelectLanguage,
   user,
   isDrawerOpen,
   onOpenHome,
@@ -75,6 +86,10 @@ export default function MobileMinimalUI({
   onOpenFeedbackModal,
 }) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [pillMode, setPillMode] = useState('genre'); // 'genre' | 'language'
+  const [swipeAnim, setSwipeAnim] = useState('');
+  const touchStartYRef = useRef(null);
+  const wheelLockRef = useRef(0);
 
   const safeDuration = duration && !isNaN(duration) && duration > 0 ? duration : 0;
   const safeCurrent = currentTime && !isNaN(currentTime) && currentTime > 0
@@ -88,6 +103,46 @@ export default function MobileMinimalUI({
 
   const activeGenre = selectedGenre || 'All';
 
+  const isLangActive = (lang) => {
+    if (lang === 'All') {
+      return !selectedLanguage || selectedLanguage === 'All' || (Array.isArray(selectedLanguages) && selectedLanguages.length === 0);
+    }
+    if (Array.isArray(selectedLanguages) && selectedLanguages.length > 0) {
+      return selectedLanguages.includes(lang);
+    }
+    return selectedLanguage === lang;
+  };
+
+  const togglePillMode = (dir = 'up') => {
+    setSwipeAnim(dir === 'up' ? 'mm-flip-up' : 'mm-flip-down');
+    setPillMode((prev) => (prev === 'genre' ? 'language' : 'genre'));
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches && e.touches.length > 0) {
+      touchStartYRef.current = e.touches[0].clientY;
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartYRef.current === null) return;
+    const endY = e.changedTouches?.[0]?.clientY;
+    if (typeof endY === 'number') {
+      const deltaY = endY - touchStartYRef.current;
+      if (Math.abs(deltaY) >= 18) {
+        togglePillMode(deltaY < 0 ? 'up' : 'down');
+      }
+    }
+    touchStartYRef.current = null;
+  };
+
+  const handleWheel = (e) => {
+    const now = Date.now();
+    if (Math.abs(e.deltaY) < 12 || now - wheelLockRef.current < 300) return;
+    wheelLockRef.current = now;
+    togglePillMode(e.deltaY > 0 ? 'up' : 'down');
+  };
+
   const handleMoreAction = (fn) => {
     setIsMoreOpen(false);
     fn?.();
@@ -95,7 +150,7 @@ export default function MobileMinimalUI({
 
   return (
     <div className="mobile-minimal-root">
-      {/* Top Bar + Mood Pills */}
+      {/* Top Bar + Swipeable Genre/Language Pills */}
       <div className="mm-top-group">
         <div className="mm-header-row">
           <button
@@ -140,27 +195,74 @@ export default function MobileMinimalUI({
           </div>
         </div>
 
-        <div className="mm-mood-row" role="tablist" aria-label="Mood filters">
-          {MOOD_PILLS.map(({ id, label, Icon, activeColor }) => {
-            const isActive = activeGenre.toLowerCase() === id.toLowerCase();
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`mm-mood-pill ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectGenre?.(id)}
-              >
-                <Icon
-                  size={14}
-                  strokeWidth={2.2}
-                  color={isActive && activeColor ? activeColor : undefined}
-                />
-                <span>{label}</span>
-              </button>
-            );
-          })}
+        <div
+          className="mm-pill-switcher"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onWheel={handleWheel}
+        >
+          <div
+            key={pillMode}
+            className={`mm-mood-row ${swipeAnim}`}
+            role="tablist"
+            aria-label={pillMode === 'genre' ? 'Genre filters' : 'Language filters'}
+          >
+            {pillMode === 'genre'
+              ? GENRES.map((genre) => {
+                  const meta = GENRE_ICON_MAP[genre] || { Icon: Sparkles };
+                  const Icon = meta.Icon;
+                  const isActive = activeGenre.toLowerCase() === genre.toLowerCase();
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`mm-mood-pill ${isActive ? 'active' : ''}`}
+                      onClick={() => onSelectGenre?.(genre)}
+                    >
+                      <Icon
+                        size={12}
+                        strokeWidth={2.2}
+                        color={isActive && meta.activeColor ? meta.activeColor : undefined}
+                      />
+                      <span>{genre}</span>
+                    </button>
+                  );
+                })
+              : LANG_OPTIONS.map((lang) => {
+                  const isActive = isLangActive(lang);
+                  const Icon = lang === 'All' ? Sparkles : Globe;
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`mm-mood-pill ${isActive ? 'active' : ''}`}
+                      onClick={() => onSelectLanguage?.(lang)}
+                    >
+                      <Icon
+                        size={12}
+                        strokeWidth={2.2}
+                        color={isActive && lang === 'All' ? '#d99b26' : undefined}
+                      />
+                      <span>{lang}</span>
+                    </button>
+                  );
+                })}
+          </div>
+
+          <button
+            type="button"
+            className="mm-mode-dots"
+            onClick={() => togglePillMode('up')}
+            aria-label={pillMode === 'genre' ? 'Switch to languages' : 'Switch to genres'}
+            title="Swipe up/down to switch"
+          >
+            <span className={`mm-mode-dot ${pillMode === 'genre' ? 'active' : ''}`} />
+            <span className={`mm-mode-dot ${pillMode === 'language' ? 'active' : ''}`} />
+          </button>
         </div>
       </div>
 
@@ -191,11 +293,7 @@ export default function MobileMinimalUI({
                 onClick={onToggleFavorite}
                 aria-label={isFavorite ? 'Unlike' : 'Like'}
               >
-                <Heart
-                  size={20}
-                  strokeWidth={2}
-                  fill={isFavorite ? 'currentColor' : 'none'}
-                />
+                <HeartIcon isFavorite={isFavorite} />
               </button>
               <button
                 type="button"
@@ -370,5 +468,22 @@ export default function MobileMinimalUI({
         </div>
       )}
     </div>
+  );
+}
+
+function HeartIcon({ isFavorite }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill={isFavorite ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    </svg>
   );
 }

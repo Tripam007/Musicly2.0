@@ -4545,6 +4545,9 @@ export default function App() {
           onSeek={handleSeek}
           selectedGenre={selectedGenre}
           onSelectGenre={handleSelectGenre}
+          selectedLanguage={selectedLanguage}
+          selectedLanguages={selectedLanguages}
+          onSelectLanguage={handleSelectLanguage}
           user={user}
           isDrawerOpen={isDrawerOpen}
           onOpenHome={() => {

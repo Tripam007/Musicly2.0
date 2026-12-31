@@ -124,33 +124,38 @@
     display: block;
   }
 
-  /* ── MOOD / FILTER PILLS ── */
-  .mm-mood-row {
+  /* ── SWIPEABLE GENRE / LANGUAGE PILLS (All fit cleanly on screen) ── */
+  .mm-pill-switcher {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding: 2px 0 4px;
+    touch-action: pan-x;
+    min-height: 34px;
   }
 
-  .mm-mood-row::-webkit-scrollbar {
-    display: none;
+  .mm-mood-row {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
   }
 
   .mm-mood-pill {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 14px;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px;
     border-radius: 999px;
     border: 1px solid #9d9ea4;
     background: #88898e;
     color: #ffffff;
-    font-size: 0.84rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.005em;
     cursor: pointer;
@@ -168,6 +173,63 @@
     color: #1f1e1b;
     border-color: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .mm-mode-dots {
+    flex-shrink: 0;
+    border: none;
+    background: #6d6d72;
+    border-radius: 999px;
+    padding: 6px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-mode-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.42);
+    transition: background 0.18s ease, transform 0.18s ease;
+  }
+
+  .mm-mode-dot.active {
+    background: #f2ede6;
+    transform: scale(1.25);
+  }
+
+  .mm-flip-up {
+    animation: mmFlipUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mm-flip-down {
+    animation: mmFlipDown 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes mmFlipUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes mmFlipDown {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   /* ── BOTTOM SECTION: Floating Solid Player Card + Bottom Nav Pill ── */
