@@ -892,13 +892,20 @@
   .mlv-mini-player {
     flex-shrink: 0;
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px 10px;
     border-radius: 18px;
     background: #4f4c47;
     border: 1px solid #6b6761;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  .mlv-mini-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .mlv-mini-cover-wrap {
@@ -989,4 +996,132 @@
   .mlv-nav-item.active {
     color: #ffffff;
   }
+}
+
+
+/* ============================================================================
+   FLOATING WAVE SEEKBAR — Flowing vibe-colored sine waves + hollow ring thumb
+   ============================================================================ */
+
+.fws-wrap {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+.fws-wave-clip {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  height: 15px;
+  width: var(--fws-pct, 0%);
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 4px 0 0 0;
+}
+
+.fws-wave-svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  height: 15px;
+  opacity: 0.42;
+  will-change: transform;
+}
+
+.fws-wave-1 {
+  opacity: 0.36;
+  animation: fwsSlideA 4.8s linear infinite;
+}
+
+.fws-wave-2 {
+  opacity: 0.48;
+  animation: fwsSlideB 3.4s linear infinite reverse;
+}
+
+.fws-wave-3 {
+  opacity: 0.62;
+  animation: fwsSlideA 2.6s linear infinite;
+}
+
+.fws-wrap.paused .fws-wave-svg {
+  animation-play-state: paused;
+  opacity: 0.25;
+}
+
+@keyframes fwsSlideA {
+  0% {
+    transform: translateX(0) scaleY(1);
+  }
+  50% {
+    transform: translateX(-40px) scaleY(1.22);
+  }
+  100% {
+    transform: translateX(-80px) scaleY(1);
+  }
+}
+
+@keyframes fwsSlideB {
+  0% {
+    transform: translateX(0) scaleY(0.9);
+  }
+  50% {
+    transform: translateX(-30px) scaleY(1.3);
+  }
+  100% {
+    transform: translateX(-60px) scaleY(0.9);
+  }
+}
+
+.fws-track-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.26);
+  pointer-events: none;
+}
+
+.fws-track-fill {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  height: 3px;
+  width: var(--fws-pct, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fws-c1, #93c5fd), var(--fws-c2, #e2e8f0), var(--fws-c3, #fbbf24));
+  pointer-events: none;
+}
+
+.fws-thumb {
+  position: absolute;
+  bottom: -1px;
+  left: calc(var(--fws-pct, 0%) - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2f2d2a;
+  border: 2.2px solid #ffffff;
+  box-shadow: 0 0 8px var(--fws-c2, #ffffff);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.fws-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
 }

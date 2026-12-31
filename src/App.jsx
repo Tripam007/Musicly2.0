@@ -4691,6 +4691,9 @@ export default function App() {
           onSelectLanguage={handleSelectLanguage}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          onSeek={handleSeek}
           onSelectTrack={(track, shouldPlay = true, isFromPlaylist = false, playlistId = null) => {
             if (track.genre !== 'Chill/Sleep') {
               const sleepPreset = getScaledPresetVolumes('sleep', volume);
