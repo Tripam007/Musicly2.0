@@ -226,6 +226,9 @@ export default function MobileMinimalUI({
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
     >
+      {/* Dedicated bg layer so opening More blurs the wallpaper itself reliably on all devices */}
+      <div className="mm-bg-layer" aria-hidden="true" />
+
       {/* Top Bar + Swipeable Genre/Language Pills */}
       <div className="mm-top-group">
         <div className="mm-header-row">

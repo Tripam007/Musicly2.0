@@ -47,10 +47,27 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     box-sizing: border-box;
     background-color: #2f343b;
+    overflow: hidden;
+  }
+
+  .mm-bg-layer {
+    position: fixed;
+    inset: -12px;
+    z-index: 0;
+    background-color: #2f343b;
     background-image: url('/assets/mobile-sunset-bg.jpg');
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
+    pointer-events: none;
+    transition: filter 0.26s ease, transform 0.26s ease;
+    will-change: filter, transform;
+  }
+
+  .mm-top-group,
+  .mm-bottom-group {
+    position: relative;
+    z-index: 2;
   }
 
   /* Enforce uniform clean sans font on all mobile UI text (prevents scene font leaks) */
@@ -482,8 +499,12 @@
     transform: scale(0.94);
   }
 
-  /* Physically blur the home UI + alpine bg whenever the More sheet is open
-     (works 100% reliably on every Android WebView even if backdrop-filter is overridden) */
+  /* Physically blur BOTH the wallpaper image AND the home UI whenever the More sheet is open */
+  .mobile-minimal-root.is-sheet-open .mm-bg-layer {
+    filter: blur(16px) brightness(0.66) !important;
+    transform: scale(1.06) !important;
+  }
+
   .mobile-minimal-root.is-sheet-open .mm-top-group,
   .mobile-minimal-root.is-sheet-open .mm-bottom-group {
     filter: blur(12px) brightness(0.75) !important;
