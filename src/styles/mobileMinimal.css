@@ -1487,14 +1487,14 @@
     width: calc(100vw - 24px) !important;
     max-width: 420px !important;
     max-height: 88dvh !important;
-    background: #c9c0b4 !important;
-    border: 1px solid #dfd7cc !important;
-    border-radius: 28px !important;
+    background: #dcdbd9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.65) !important;
+    border-radius: 30px !important;
     padding: 20px 16px 18px !important;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: #241d17 !important;
+    color: #2c2c2c !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 14px !important;
@@ -1504,7 +1504,7 @@
   }
 
   html body .ambient-panel .modal-header {
-    padding: 0 !important;
+    padding: 0 4px !important;
     margin: 0 !important;
     border-bottom: none !important;
     display: flex !important;
@@ -1514,20 +1514,20 @@
   }
 
   html body .ambient-panel .panel-title-icon {
-    color: #b4690e !important;
+    color: #4f4f4f !important;
     flex-shrink: 0 !important;
   }
 
   html body .ambient-panel .modal-title-group h3 {
-    color: #211b15 !important;
-    font-size: 1.18rem !important;
+    color: #242424 !important;
+    font-size: 1.16rem !important;
     font-weight: 800 !important;
     letter-spacing: -0.015em !important;
     margin: 0 !important;
   }
 
   html body .ambient-panel .modal-title-group p {
-    color: #4f463d !important;
+    color: #666666 !important;
     font-size: 0.78rem !important;
     font-weight: 500 !important;
     margin: 2px 0 0 !important;
@@ -1535,24 +1535,24 @@
 
   html body .ambient-panel #btn-close-ambient,
   html body .ambient-panel .drawer-close-btn {
-    width: 34px !important;
-    height: 34px !important;
+    width: 36px !important;
+    height: 36px !important;
     border-radius: 50% !important;
-    background: #b6ada0 !important;
-    border: 1px solid #9f968a !important;
-    color: #211b15 !important;
+    background: #e1e0de !important;
+    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    color: #2d2d2d !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 0 !important;
-    box-shadow: none !important;
+    box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(155, 155, 155, 0.38) !important;
     flex-shrink: 0 !important;
   }
 
   html body .ambient-panel #btn-close-ambient svg,
   html body .ambient-panel .drawer-close-btn svg {
-    color: #211b15 !important;
-    stroke: #211b15 !important;
+    color: #2d2d2d !important;
+    stroke: #2d2d2d !important;
   }
 
   /* Presets row */
@@ -1560,13 +1560,13 @@
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 7px !important;
-    padding: 0 !important;
+    gap: 8px !important;
+    padding: 0 2px !important;
     margin: 0 !important;
   }
 
   html body .ambient-panel .presets-label {
-    color: #3f3730 !important;
+    color: #525252 !important;
     font-size: 0.74rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.04em !important;
@@ -1574,37 +1574,38 @@
   }
 
   html body .ambient-panel .preset-chip {
-    background: #b9b0a3 !important;
-    border: 1px solid #a69d90 !important;
-    color: #211b15 !important;
+    background: #e0dfdd !important;
+    border: 1px solid rgba(255, 255, 255, 0.65) !important;
+    color: #2e2e2e !important;
     border-radius: 999px !important;
-    padding: 6px 12px !important;
+    padding: 6px 13px !important;
     font-size: 0.75rem !important;
     font-weight: 600 !important;
-    box-shadow: none !important;
+    box-shadow: -2px -2px 6px rgba(255, 255, 255, 0.8), 2px 2px 6px rgba(160, 160, 160, 0.32) !important;
   }
 
   html body .ambient-panel .preset-chip.is-active {
-    background: #2b231c !important;
-    border-color: #2b231c !important;
-    color: #f7f3ec !important;
+    background: #2f2f2f !important;
+    border-color: #2f2f2f !important;
+    color: #f5f5f5 !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
   }
 
   html body .ambient-panel .preset-chip.reset-chip {
-    background: rgba(185, 28, 28, 0.14) !important;
-    border: 1px solid rgba(185, 28, 28, 0.36) !important;
-    color: #991b1b !important;
+    background: #e3d6d5 !important;
+    border: 1px solid rgba(185, 28, 28, 0.28) !important;
+    color: #a62626 !important;
   }
 
-  /* Soundscape Fader List */
+  /* Neumorphic Full-Pill Soundscape Cards (exact 2nd pic style) */
   html body .ambient-panel .ambient-channels-list {
     display: flex !important;
     flex-direction: column !important;
-    gap: 9px !important;
+    gap: 11px !important;
     overflow-y: auto !important;
     scrollbar-width: none !important;
-    padding: 2px 0 4px !important;
-    margin: 0 !important;
+    padding: 4px 4px 8px !important;
+    margin: 0 -2px !important;
   }
 
   html body .ambient-panel .ambient-channels-list::-webkit-scrollbar {
@@ -1612,35 +1613,42 @@
   }
 
   html body .ambient-panel .ambient-fader-card {
-    background: #d8d0c5 !important;
-    border: 1px solid #beb5a8 !important;
-    border-radius: 16px !important;
-    padding: 11px 13px !important;
-    box-shadow: none !important;
+    background: #e0dfdd !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    border-radius: 999px !important;
+    padding: 9px 16px 9px 10px !important;
+    box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.85), 5px 5px 12px rgba(152, 150, 146, 0.38) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     gap: 10px !important;
+    min-width: 0 !important;
   }
 
   html body .ambient-panel .ambient-fader-card.is-active {
-    background: #e4ddd2 !important;
-    border-color: #9b8f7e !important;
+    background: #e6e5e3 !important;
+    box-shadow: inset -3px -3px 7px rgba(255, 255, 255, 0.85), inset 3px 3px 7px rgba(155, 153, 148, 0.32) !important;
   }
 
   html body .ambient-panel .fader-label-side {
-    flex: 1 !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
+    gap: 11px !important;
+    overflow: hidden !important;
+  }
+
+  html body .ambient-panel .fader-label-side > div:last-child {
+    min-width: 0 !important;
+    overflow: hidden !important;
   }
 
   html body .ambient-panel .fader-icon-badge {
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 11px !important;
-    background: #c8bfb2 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    background: #d0cfcd !important;
     border: none !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -1649,44 +1657,45 @@
   }
 
   html body .ambient-panel .fader-name {
-    color: #211b15 !important;
-    font-size: 0.85rem !important;
+    color: #2b2b2b !important;
+    font-size: 0.86rem !important;
     font-weight: 700 !important;
     margin: 0 !important;
-    line-height: 1.2 !important;
+    line-height: 1.25 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
 
   html body .ambient-panel .fader-pct {
-    color: #4f463d !important;
+    color: #6c6c6c !important;
     font-size: 0.74rem !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
     font-variant-numeric: tabular-nums !important;
   }
 
   html body .ambient-panel .fader-slider-side {
-    width: 112px !important;
-    flex-shrink: 0 !important;
+    width: 96px !important;
+    flex: 0 0 96px !important;
   }
 
   html body .ambient-panel .ambient-range-input {
-    accent-color: #2b231c !important;
+    width: 100% !important;
+    accent-color: #3a3a3a !important;
   }
 
   html body .ambient-panel .ambient-range-input::-webkit-slider-runnable-track {
-    background: #a99f91 !important;
+    background: #b9b8b5 !important;
     height: 4px !important;
     border-radius: 999px !important;
   }
 
   html body .ambient-panel .ambient-range-input::-webkit-slider-thumb {
-    background: #2b231c !important;
-    border: 2px solid #f7f3ec !important;
+    background: #3a3a3a !important;
+    border: 2.5px solid #f4f4f2 !important;
     width: 16px !important;
     height: 16px !important;
     margin-top: -6px !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
   }
 }
