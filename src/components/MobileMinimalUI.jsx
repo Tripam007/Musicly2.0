@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -88,6 +88,7 @@ export default function MobileMinimalUI({
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [pillMode, setPillMode] = useState('genre'); // 'genre' | 'language'
   const [swipeAnim, setSwipeAnim] = useState('');
+  const switcherRef = useRef(null);
   const dragStartYRef = useRef(null);
   const dragSwitchedRef = useRef(false);
   const wheelLockRef = useRef(0);
@@ -119,48 +120,6 @@ export default function MobileMinimalUI({
     setPillMode((prev) => (prev === 'genre' ? 'language' : 'genre'));
   };
 
-  const handleTouchStart = (e) => {
-    const y = e.touches?.[0]?.clientY;
-    if (typeof y === 'number') {
-      dragStartYRef.current = y;
-      dragSwitchedRef.current = false;
-    }
-  };
-
-  const handleTouchMove = (e) => {
-    if (dragStartYRef.current === null || dragSwitchedRef.current) return;
-    const y = e.touches?.[0]?.clientY;
-    if (typeof y !== 'number') return;
-    const deltaY = y - dragStartYRef.current;
-    if (Math.abs(deltaY) >= 14) {
-      dragSwitchedRef.current = true;
-      togglePillMode(deltaY < 0 ? 'up' : 'down');
-    }
-  };
-
-  const handleTouchEnd = () => {
-    dragStartYRef.current = null;
-  };
-
-  const handlePointerDown = (e) => {
-    if (e.pointerType === 'touch') return; // handled by touch events
-    dragStartYRef.current = e.clientY;
-    dragSwitchedRef.current = false;
-  };
-
-  const handlePointerMove = (e) => {
-    if (e.pointerType === 'touch' || dragStartYRef.current === null || dragSwitchedRef.current) return;
-    const deltaY = e.clientY - dragStartYRef.current;
-    if (Math.abs(deltaY) >= 16) {
-      dragSwitchedRef.current = true;
-      togglePillMode(deltaY < 0 ? 'up' : 'down');
-    }
-  };
-
-  const handlePointerUp = () => {
-    dragStartYRef.current = null;
-  };
-
   const handlePillClick = (fn) => {
     if (dragSwitchedRef.current) {
       dragSwitchedRef.current = false;
@@ -169,11 +128,75 @@ export default function MobileMinimalUI({
     fn?.();
   };
 
-  const handleWheel = (e) => {
-    const now = Date.now();
-    if (Math.abs(e.deltaY) < 8 || now - wheelLockRef.current < 260) return;
-    wheelLockRef.current = now;
-    togglePillMode(e.deltaY > 0 ? 'up' : 'down');
+  useEffect(() => {
+    const el = switcherRef.current;
+    if (!el) return;
+
+    const onTouchStart = (e) => {
+      const y = e.touches?.[0]?.clientY;
+      if (typeof y === 'number') {
+        dragStartYRef.current = y;
+        dragSwitchedRef.current = false;
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (dragStartYRef.current === null || dragSwitchedRef.current) return;
+      const y = e.touches?.[0]?.clientY;
+      if (typeof y !== 'number') return;
+      const deltaY = y - dragStartYRef.current;
+      if (Math.abs(deltaY) >= 12) {
+        if (e.cancelable) e.preventDefault();
+        dragSwitchedRef.current = true;
+        togglePillMode(deltaY < 0 ? 'up' : 'down');
+      }
+    };
+
+    const onTouchEnd = () => {
+      dragStartYRef.current = null;
+    };
+
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) < 6) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLockRef.current < 240) return;
+      wheelLockRef.current = now;
+      togglePillMode(e.deltaY > 0 ? 'up' : 'down');
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, []);
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch') return;
+    dragStartYRef.current = e.clientY;
+    dragSwitchedRef.current = false;
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch' || dragStartYRef.current === null || dragSwitchedRef.current) return;
+    const deltaY = e.clientY - dragStartYRef.current;
+    if (Math.abs(deltaY) >= 14) {
+      dragSwitchedRef.current = true;
+      togglePillMode(deltaY < 0 ? 'up' : 'down');
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStartYRef.current = null;
   };
 
   const handleMoreAction = (fn) => {
@@ -229,16 +252,12 @@ export default function MobileMinimalUI({
         </div>
 
         <div
+          ref={switcherRef}
           className="mm-pill-switcher"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchEnd}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          onWheel={handleWheel}
         >
           <div
             key={pillMode}
@@ -291,17 +310,6 @@ export default function MobileMinimalUI({
                   );
                 })}
           </div>
-
-          <button
-            type="button"
-            className="mm-mode-dots"
-            onClick={() => togglePillMode('up')}
-            aria-label={pillMode === 'genre' ? 'Switch to languages' : 'Switch to genres'}
-            title="Swipe up/down to switch"
-          >
-            <span className={`mm-mode-dot ${pillMode === 'genre' ? 'active' : ''}`} />
-            <span className={`mm-mode-dot ${pillMode === 'language' ? 'active' : ''}`} />
-          </button>
         </div>
       </div>
 

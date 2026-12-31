@@ -179,33 +179,6 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
 
-  .mm-mode-dots {
-    flex-shrink: 0;
-    border: none;
-    background: #6d6d72;
-    border-radius: 999px;
-    padding: 4px 8px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mm-mode-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.42);
-    transition: background 0.18s ease, transform 0.18s ease;
-  }
-
-  .mm-mode-dot.active {
-    background: #f2ede6;
-    transform: scale(1.25);
-  }
-
   .mm-flip-up {
     animation: mmFlipUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
