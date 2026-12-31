@@ -93,15 +93,13 @@ export default function MobileLibraryView({
     // Filter by elastic/fuzzy search query
     const q = query.trim();
     if (q) {
-      return filterAndRankItems(base, q, {
-        fields: [
-          { key: 'title', weight: 3.0 },
-          { key: 'artist', weight: 2.2 },
-          { key: 'genre', weight: 1.4 },
-          { key: 'language', weight: 1.0 },
-          { key: 'album', weight: 1.0 },
-        ],
-      });
+      return filterAndRankItems(base, q, (t) => [
+        { value: t.title, weight: 3.0 },
+        { value: t.artist, weight: 2.2 },
+        { value: t.genre, weight: 1.4 },
+        { value: t.language, weight: 1.0 },
+        { value: t.album, weight: 1.0 },
+      ]);
     }
 
     return base;
