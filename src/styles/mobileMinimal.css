@@ -1176,6 +1176,7 @@
 
 @media (max-width: 768px) {
   .mml-story-root {
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 9999;
