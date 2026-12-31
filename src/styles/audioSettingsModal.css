@@ -1513,3 +1513,203 @@
     border-radius: 14px !important;
   }
 }
+
+
+/* ============================================================================
+   SOUND & SETTINGS — MOBILE PRECISION POLISH PATCH (<= 768px only)
+   Fixes contrast, active tab color, single-line alignment, dark sliders, footer.
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  /* Active Tab = Deep Espresso #2b1a14 with crisp cream text/icon */
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn.active,
+  html body .audio-settings-modal-container .audio-settings-tab-btn.active {
+    background: #2b1a14 !important;
+    background-color: #2b1a14 !important;
+    color: #fcf9f2 !important;
+    border-color: #2b1a14 !important;
+  }
+
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn.active *,
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn.active svg {
+    color: #fcf9f2 !important;
+    stroke: #fcf9f2 !important;
+  }
+
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn:not(.active),
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn:not(.active) *,
+  html body .audio-settings-modal-container .audio-settings-tabs .audio-settings-tab-btn:not(.active) svg {
+    color: #2b1a14 !important;
+    stroke: #2b1a14 !important;
+  }
+
+  /* Equalizer DSP & Vocals Only labels = Crisp Warm White */
+  html body .audio-settings-modal-container .eq-master-bar .eq-master-label,
+  html body .audio-settings-modal-container .eq-master-bar .eq-master-info span {
+    color: #fcf9f2 !important;
+    font-weight: 700 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-master-bar .eq-reset-btn {
+    color: #f6e7c8 !important;
+    background: #52392f !important;
+    border: 1px solid #7c5c4c !important;
+  }
+
+  /* ACOUSTIC PRESETS label = Readable Warm Champagne */
+  html body .audio-settings-modal-container .eq-presets-wrapper .eq-section-label {
+    color: #e8d4b7 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  /* Active Preset Chip = Cream with dark espresso text & check icon */
+  html body .audio-settings-modal-container .eq-preset-chip.active,
+  html body .audio-settings-modal-container .eq-preset-chip.active *,
+  html body .audio-settings-modal-container .eq-preset-chip.active svg {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    stroke: #2b1a14 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-preset-chip:not(.active) {
+    background: #754f2b !important;
+    color: #f8ecd8 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* Balanced Preset Chips Grid */
+  html body .audio-settings-modal-container .eq-presets-scroll {
+    justify-content: flex-start !important;
+    gap: 7px !important;
+  }
+
+  html body .audio-settings-modal-container .eq-preset-chip {
+    padding: 6px 12px !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* Precision 3-Column EQ Band Cards — Zero awkward line breaks */
+  html body .audio-settings-modal-container .eq-horizontal-bar-row {
+    display: grid !important;
+    grid-template-columns: 74px minmax(0, 1fr) 54px !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 11px 12px !important;
+    border-radius: 15px !important;
+    background: #dfa24a !important;
+  }
+
+  html body .audio-settings-modal-container .eq-band-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-band-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 3px !important;
+  }
+
+  html body .audio-settings-modal-container .eq-band-title {
+    color: #2b1a14 !important;
+    font-size: 0.8rem !important;
+    font-weight: 800 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+
+  html body .audio-settings-modal-container .eq-band-freq-tag {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    padding: 2px 6px !important;
+    border-radius: 6px !important;
+    font-size: 0.65rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-slider-track-wrapper {
+    width: 100% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  html body .audio-settings-modal-container .eq-slider-guide-marks {
+    display: flex !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-guide-mark {
+    color: rgba(43, 26, 20, 0.78) !important;
+    font-size: 0.64rem !important;
+    font-weight: 700 !important;
+  }
+
+  html body .audio-settings-modal-container .eq-horizontal-slider,
+  html body .audio-settings-modal-container input[type='range'] {
+    accent-color: #2b1a14 !important;
+  }
+
+  html body .audio-settings-modal-container input[type='range']::-webkit-slider-runnable-track {
+    background: #2b1a14 !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+  }
+
+  html body .audio-settings-modal-container input[type='range']::-webkit-slider-thumb {
+    background: #2b1a14 !important;
+    border: 2.5px solid #fcf9f2 !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin-top: -6px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+  }
+
+  html body .audio-settings-modal-container .eq-db-badge {
+    background: #f6e7c8 !important;
+    color: #2b1a14 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 5px 6px !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    min-width: 50px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Clean minimal footer — remove grey box & purple bolt icon */
+  html body .audio-settings-modal-container .audio-settings-footer {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 6px 0 2px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body .audio-settings-modal-container .audio-settings-footer-logo {
+    display: none !important;
+  }
+
+  html body .audio-settings-modal-container .audio-settings-footer-brandname {
+    color: #2b1a14 !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.22em !important;
+  }
+}
