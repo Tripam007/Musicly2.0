@@ -10,6 +10,7 @@
 @media (max-width: 768px) {
   body:has(.mv-root) .mobile-minimal-root,
   body:has(.mv-root) .vinyl-scene-root,
+  body:has(.mv-root) .vinyl-scene-active-shell,
   body:has(.mv-root) .desktop-only-chrome {
     display: none !important;
   }
@@ -17,10 +18,11 @@
   .mv-root {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: 90;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background: #8f7f80;
     font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
     user-select: none;
     -webkit-user-select: none;

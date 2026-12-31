@@ -4331,6 +4331,28 @@ export default function App() {
 
       {/* 💽 VINYL Retro Hi-Fi Editorial Scene */}
       {currentScene?.id === 'vinyl' && (
+        <MobileVinylView
+          currentTrack={currentTrack}
+          upcomingNextTrack={upcomingNextTrack}
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          volume={volume}
+          onVolumeChange={setVolume}
+          onSeek={handleSeek}
+          onTogglePlay={togglePlay}
+          onNextTrack={handleNextTrack}
+          onPrevTrack={handlePrevTrack}
+          repeatMode={repeatMode}
+          onToggleRepeat={handleToggleRepeat}
+          playbackRate={playbackRate}
+          onChangePlaybackRate={setPlaybackRate}
+          isFavorite={favorites.includes(currentTrack?.id)}
+          onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+        />
+      )}
+      {currentScene?.id === 'vinyl' && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         <VinylScene
           currentScene={currentScene}
@@ -4530,30 +4552,6 @@ export default function App() {
           activePlayingPlaylist={activePlayingPlaylist}
         />
         </div>
-
-        {/* Mobile-Only Minimal Vinyl Scene (<= 768px when Vinyl scene selected) */}
-        {currentScene?.id === 'vinyl' && (
-          <MobileVinylView
-            currentTrack={currentTrack}
-            upcomingNextTrack={upcomingNextTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            volume={volume}
-            onVolumeChange={setVolume}
-            onSeek={handleSeek}
-            onTogglePlay={togglePlay}
-            onNextTrack={handleNextTrack}
-            onPrevTrack={handlePrevTrack}
-            repeatMode={repeatMode}
-            onToggleRepeat={handleToggleRepeat}
-            playbackRate={playbackRate}
-            onChangePlaybackRate={setPlaybackRate}
-            isFavorite={favorites.includes(currentTrack?.id)}
-            onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
-            onOpenSceneModal={() => setIsSceneOpen(true)}
-          />
-        )}
 
         {/* Mobile-Only Minimal UI (<= 768px) — Desktop untouched */}
         <MobileMinimalUI
