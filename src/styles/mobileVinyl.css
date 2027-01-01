@@ -580,3 +580,90 @@
     transform: scale(0.94);
   }
 }
+
+
+/* ── Live Synced Lyrics Strip under Playing Disc / Pod ── */
+@media (max-width: 768px) {
+  .mv-disc-stage.with-lyrics,
+  .mv-pod-stage.with-lyrics {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .mv-disc-stage.with-lyrics .mv-disc {
+    width: min(56vw, 212px);
+    height: min(56vw, 212px);
+  }
+
+  .mv-lyrics-box {
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    animation: mvLyricFade 0.25s ease both;
+  }
+
+  .mv-lyrics-box.is-scrollable {
+    max-height: 92px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .mv-lyrics-box.is-scrollable::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mv-lyric-active {
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.32;
+    color: #161313;
+    animation: mvLyricFade 0.28s ease both;
+  }
+
+  .mv-lyric-side {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: rgba(22, 19, 19, 0.48);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mv-lyric-muted {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: rgba(22, 19, 19, 0.56);
+    font-style: italic;
+  }
+
+  .mv-lyrics-box.is-light .mv-lyric-active {
+    color: #191716;
+  }
+
+  .mv-lyrics-box.is-light .mv-lyric-side {
+    color: rgba(25, 23, 22, 0.46);
+  }
+
+  .mv-lyrics-box.is-light .mv-lyric-muted {
+    color: rgba(25, 23, 22, 0.52);
+  }
+
+  @keyframes mvLyricFade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

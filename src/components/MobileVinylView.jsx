@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ChevronDown,
   MoreHorizontal,
@@ -7,15 +7,100 @@ import {
   Play,
   Pause,
 } from 'lucide-react';
-import { audioEqualizer } from '../utils/audioEqualizer';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileVinyl.css';
+
+const lyricsCache = new Map();
 
 function formatTime(sec) {
   if (!sec || isNaN(sec) || sec < 0) return '00:00';
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function parseLrc(lrc) {
+  if (!lrc || typeof lrc !== 'string') return [];
+  const lines = [];
+  const regex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)/;
+  for (const raw of lrc.split('\n')) {
+    const match = raw.match(regex);
+    if (!match) continue;
+    const mins = parseInt(match[1], 10);
+    const secs = parseInt(match[2], 10);
+    const msStr = match[3] || '0';
+    const ms = parseInt(msStr.padEnd(3, '0').slice(0, 3), 10);
+    const text = (match[4] || '').trim();
+    if (text) {
+      lines.push({ time: mins * 60 + secs + ms / 1000, text });
+    }
+  }
+  return lines.sort((a, b) => a.time - b.time);
+}
+
+function cleanTrackQuery(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/\s*\([^)]*(?:from|official|lyric|video|audio|remaster|feat|ft\.)[^)]*\)/gi, '')
+    .replace(/\s*\[[^\]]*\]/g, '')
+    .trim();
+}
+
+async function fetchLyricsForTrack(track) {
+  if (!track?.title) return { synced: [], plain: [] };
+  const key = track.id || `${track.title}|${track.artist}`;
+  if (lyricsCache.has(key)) return lyricsCache.get(key);
+
+  const cleanTitle = cleanTrackQuery(track.title);
+  const cleanArtist = cleanTrackQuery((track.artist || '').split(',')[0].split('&')[0]);
+
+  const extractResult = (item) => {
+    if (!item) return null;
+    const synced = parseLrc(item.syncedLyrics);
+    const plain = item.plainLyrics
+      ? item.plainLyrics.split('\n').map((l) => l.trim()).filter(Boolean)
+      : [];
+    if (synced.length > 0 || plain.length > 0) {
+      return { synced, plain };
+    }
+    return null;
+  };
+
+  try {
+    const q = new URLSearchParams({
+      track_name: cleanTitle,
+      artist_name: cleanArtist,
+    });
+    const res = await fetch(`https://lrclib.net/api/get?${q.toString()}`);
+    if (res.ok) {
+      const data = await res.json();
+      const parsed = extractResult(data);
+      if (parsed) {
+        lyricsCache.set(key, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+
+  try {
+    const sq = new URLSearchParams({ q: `${cleanTitle} ${cleanArtist}`.trim() });
+    const res = await fetch(`https://lrclib.net/api/search?${sq.toString()}`);
+    if (res.ok) {
+      const list = await res.json();
+      if (Array.isArray(list)) {
+        const best = list.find((i) => i.syncedLyrics) || list.find((i) => i.plainLyrics);
+        const parsed = extractResult(best);
+        if (parsed) {
+          lyricsCache.set(key, parsed);
+          return parsed;
+        }
+      }
+    }
+  } catch {}
+
+  const empty = { synced: [], plain: [] };
+  lyricsCache.set(key, empty);
+  return empty;
 }
 
 function RotaryKnob({ value, min, max, label, valueText, onChange }) {
@@ -64,6 +149,59 @@ function RotaryKnob({ value, min, max, label, valueText, onChange }) {
   );
 }
 
+function InlineLyricsStrip({ lyricsState, currentTime, isLight = false }) {
+  const { loading, synced, plain } = lyricsState;
+
+  const activeIdx = useMemo(() => {
+    if (!synced || synced.length === 0) return -1;
+    let idx = 0;
+    for (let i = 0; i < synced.length; i += 1) {
+      if (synced[i].time <= currentTime + 0.25) idx = i;
+      else break;
+    }
+    return idx;
+  }, [synced, currentTime]);
+
+  if (loading) {
+    return (
+      <div className={`mv-lyrics-box ${isLight ? 'is-light' : ''}`}>
+        <span className="mv-lyric-muted">Loading lyrics…</span>
+      </div>
+    );
+  }
+
+  if (synced && synced.length > 0) {
+    const prevLine = activeIdx > 0 ? synced[activeIdx - 1].text : '';
+    const currLine = synced[activeIdx]?.text || '';
+    const nextLine = activeIdx < synced.length - 1 ? synced[activeIdx + 1].text : '';
+    return (
+      <div className={`mv-lyrics-box ${isLight ? 'is-light' : ''}`}>
+        {prevLine && <span className="mv-lyric-side">{prevLine}</span>}
+        <span key={`${activeIdx}-${currLine}`} className="mv-lyric-active">{currLine}</span>
+        {nextLine && <span className="mv-lyric-side">{nextLine}</span>}
+      </div>
+    );
+  }
+
+  if (plain && plain.length > 0) {
+    return (
+      <div className={`mv-lyrics-box is-scrollable ${isLight ? 'is-light' : ''}`}>
+        {plain.slice(0, 14).map((line, i) => (
+          <span key={i} className={i === 0 ? 'mv-lyric-active' : 'mv-lyric-side'}>
+            {line}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`mv-lyrics-box ${isLight ? 'is-light' : ''}`}>
+      <span className="mv-lyric-muted">No lyrics found for this song</span>
+    </div>
+  );
+}
+
 export default function MobileVinylView({
   currentTrack,
   upcomingNextTrack,
@@ -85,13 +223,22 @@ export default function MobileVinylView({
   onOpenSceneModal,
 }) {
   const [showControls, setShowControls] = useState(false);
-  const [vocalOnly, setVocalOnly] = useState(() => {
-    try {
-      return Boolean(audioEqualizer.state?.vocalIsolate);
-    } catch {
-      return false;
-    }
-  });
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [lyricsState, setLyricsState] = useState({ loading: false, synced: [], plain: [] });
+
+  useEffect(() => {
+    if (!showLyrics || !currentTrack?.title) return;
+    let cancelled = false;
+    setLyricsState({ loading: true, synced: [], plain: [] });
+    fetchLyricsForTrack(currentTrack).then((res) => {
+      if (!cancelled) {
+        setLyricsState({ loading: false, synced: res.synced || [], plain: res.plain || [] });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showLyrics, currentTrack?.id, currentTrack?.title, currentTrack?.artist]);
 
   const safeDuration = duration && !isNaN(duration) && duration > 0 ? duration : 0;
   const safeCurrent = currentTime && !isNaN(currentTime) && currentTime > 0
@@ -104,14 +251,6 @@ export default function MobileVinylView({
   const genre = currentTrack?.genre || 'Lo-Fi';
   const cover = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
   const nextCover = getSafeTrackCover(upcomingNextTrack?.cover || upcomingNextTrack?.coverUrl || cover);
-
-  const toggleVocals = () => {
-    const next = !vocalOnly;
-    setVocalOnly(next);
-    try {
-      audioEqualizer.setVocalIsolate(next);
-    } catch {}
-  };
 
   return (
     <div className="mv-root">
@@ -144,7 +283,7 @@ export default function MobileVinylView({
             </div>
           </div>
 
-          <div className="mv-disc-stage">
+          <div className={`mv-disc-stage ${showLyrics ? 'with-lyrics' : ''}`}>
             <div
               className={`mv-disc ${isPlaying ? 'is-playing' : ''}`}
               onClick={() => onTogglePlay?.()}
@@ -160,6 +299,10 @@ export default function MobileVinylView({
               </div>
               <span className="mv-disc-dot" aria-hidden="true" />
             </div>
+
+            {showLyrics && (
+              <InlineLyricsStrip lyricsState={lyricsState} currentTime={safeCurrent} />
+            )}
           </div>
 
           <div>
@@ -185,7 +328,6 @@ export default function MobileVinylView({
               </button>
             </div>
 
-            {/* Precision Analog Ruler Seekbar */}
             <div className="mv-ruler-wrap">
               <div className="mv-ruler-ticks" aria-hidden="true" />
               <div className="mv-ruler-ticks-bottom" aria-hidden="true" />
@@ -207,7 +349,6 @@ export default function MobileVinylView({
               <span>{formatTime(safeDuration)}</span>
             </div>
 
-            {/* 3 Tactile Square-Rounded Transport Keys */}
             <div className="mv-transport-row">
               <button
                 type="button"
@@ -256,7 +397,7 @@ export default function MobileVinylView({
             <span />
           </div>
 
-          <div className="mv-pod-stage">
+          <div className={`mv-pod-stage ${showLyrics ? 'with-lyrics' : ''}`}>
             <div className="mv-dual-pod">
               <span className="mv-pod-label">Session 1</span>
               <div className={`mv-mini-disc ${isPlaying ? 'is-playing' : ''}`}>
@@ -268,6 +409,10 @@ export default function MobileVinylView({
                 <span className="mv-mini-dot" />
               </div>
             </div>
+
+            {showLyrics && (
+              <InlineLyricsStrip lyricsState={lyricsState} currentTime={safeCurrent} isLight />
+            )}
           </div>
 
           <div className="mv-hw-tray">
@@ -275,12 +420,12 @@ export default function MobileVinylView({
               <div className="mv-hw-card">
                 <button
                   type="button"
-                  className={`mv-hw-switch ${vocalOnly ? 'is-on' : ''}`}
-                  onClick={toggleVocals}
+                  className={`mv-hw-switch ${showLyrics ? 'is-on' : ''}`}
+                  onClick={() => setShowLyrics((v) => !v)}
                 >
-                  <span>{vocalOnly ? 'On' : 'Off vocal'}</span>
+                  <span>{showLyrics ? 'On' : 'Lyrics'}</span>
                 </button>
-                <span className="mv-hw-caption">Vocal</span>
+                <span className="mv-hw-caption">Lyrics</span>
               </div>
 
               <div className="mv-hw-card wide">
