@@ -1933,29 +1933,47 @@
   }
 
   html body .scene-panel .modal-header {
-    padding: 0 !important;
+    position: relative !important;
+    padding: 4px 0 8px !important;
     margin: 0 !important;
     border-bottom: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body .scene-panel .modal-title-group {
+    text-align: center !important;
+    justify-content: center !important;
+    width: 100% !important;
   }
 
   html body .scene-panel .modal-title-group h3 {
-    color: #1f1a15 !important;
-    font-size: 1.18rem !important;
-    font-weight: 800 !important;
-    letter-spacing: -0.015em !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
     margin: 0 !important;
+    text-align: center !important;
+  }
+
+  html body .scene-panel .modal-title-group h3::after {
+    content: 'Scenes' !important;
+    font-size: 1.24rem !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    color: #1f1a15 !important;
   }
 
   html body .scene-panel .modal-title-group p {
-    color: #574e45 !important;
-    font-size: 0.76rem !important;
-    font-weight: 500 !important;
-    margin: 2px 0 0 !important;
-    line-height: 1.35 !important;
+    display: none !important;
   }
 
   html body .scene-panel #btn-close-scene,
   html body .scene-panel .drawer-close-btn {
+    position: absolute !important;
+    right: 0 !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
     width: 34px !important;
     height: 34px !important;
     border-radius: 50% !important;
@@ -1976,37 +1994,9 @@
     stroke: #1f1a15 !important;
   }
 
-  /* Room Brightness Control Card */
+  /* Hide Room Brightness Control on mobile */
   html body .scene-panel .scene-dim-control {
-    background: #ebe6de !important;
-    border: 1px solid #cbc2b4 !important;
-    border-radius: 16px !important;
-    padding: 12px 14px !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
-
-  html body .scene-panel .dim-labels,
-  html body .scene-panel .dim-labels span:first-child {
-    color: #2b231c !important;
-    font-size: 0.8rem !important;
-    font-weight: 700 !important;
-  }
-
-  html body .scene-panel .dim-labels span:last-child {
-    color: #b45309 !important;
-    font-size: 0.8rem !important;
-    font-weight: 800 !important;
-  }
-
-  html body .scene-panel .dim-slider {
-    accent-color: #d97706 !important;
-  }
-
-  html body .scene-panel .dim-slider::-webkit-slider-runnable-track {
-    background: #cfc6b9 !important;
-    height: 5px !important;
-    border-radius: 999px !important;
+    display: none !important;
   }
 
   /* Full-width clean scroll list — hide chunky desktop scrollbar on mobile */
@@ -2037,8 +2027,9 @@
     display: none !important;
   }
 
-  /* Crisp rounded scene cards with readable dark title bar */
+  /* Crisp rounded scene cards with comfortable height & readable dark title bar */
   html body .scene-panel .scene-card.apple-glass-scene-card {
+    min-height: 94px !important;
     border-radius: 18px !important;
     overflow: hidden !important;
     border: 2px solid transparent !important;
@@ -2067,13 +2058,17 @@
   }
 
   html body .scene-panel .scenes-coming-soon-banner {
-    background: #ebe6de !important;
-    border: 1px dashed #bfb5a7 !important;
-    border-radius: 14px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 8px 0 4px !important;
+    text-align: center !important;
   }
 
   html body .scene-panel .scenes-coming-soon-text {
-    color: #4f463d !important;
-    font-weight: 600 !important;
+    color: #574e45 !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    font-style: italic !important;
   }
 }
