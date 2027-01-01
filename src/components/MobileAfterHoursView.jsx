@@ -1,12 +1,29 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { SkipBack, SkipForward, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileAfterHours.css';
 
-const MAX_CRATE_ITEMS = 22;
+const MAX_CRATE_ITEMS = 26;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
+}
+
+// Deterministic rich album spine palette when a sleeve doesn't have precomputed dominant color
+const SPINE_PALETTES = [
+  { bg: '#e8e6e2', fg: '#111113', sub: 'rgba(17,17,19,0.62)' },
+  { bg: '#d9481e', fg: '#ffffff', sub: 'rgba(255,255,255,0.78)' },
+  { bg: '#1e429f', fg: '#f4f6fb', sub: 'rgba(244,246,251,0.74)' },
+  { bg: '#1f2023', fg: '#f5f5f7', sub: 'rgba(245,245,247,0.62)' },
+  { bg: '#84b816', fg: '#111608', sub: 'rgba(17,22,8,0.66)' },
+  { bg: '#8ea3b8', fg: '#10161d', sub: 'rgba(16,22,29,0.64)' },
+  { bg: '#b8253a', fg: '#ffffff', sub: 'rgba(255,255,255,0.78)' },
+  { bg: '#2c2c30', fg: '#f4f4f6', sub: 'rgba(244,244,246,0.62)' },
+];
+
+function getSpineColors(track, idx) {
+  const seed = (track?.title || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), idx);
+  return SPINE_PALETTES[Math.abs(seed) % SPINE_PALETTES.length];
 }
 
 export default function MobileAfterHoursView({
@@ -15,12 +32,12 @@ export default function MobileAfterHoursView({
   isPlaying,
   onSelectTrack,
   onTogglePlay,
-  onNextTrack,
-  onPrevTrack,
   onOpenSceneModal,
 }) {
-  // 'crate' = 3D record stack selector | 'turntable' = glossy platter + interactive tonearm
+  // 'crate' -> 'isolating' -> 'turntable'
   const [stage, setStage] = useState('crate');
+  const [pickedIdx, setPickedIdx] = useState(-1);
+  const [tapRing, setTapRing] = useState(null);
   const [tonearmEngaged, setTonearmEngaged] = useState(Boolean(isPlaying));
 
   const crateTracks = useMemo(() => {
@@ -35,27 +52,31 @@ export default function MobileAfterHoursView({
     return list;
   }, [tracks, currentTrack?.id]);
 
-  // Keep tonearm synchronized with external play/pause state
   useEffect(() => {
     setTonearmEngaged(Boolean(isPlaying));
   }, [isPlaying]);
 
-  // ── ZERO-RERENDER 60/120fps 3D Vinyl Crate Engine ──
+  // ── 60/120fps Zero-Rerender 3D Vinyl Crate Engine ──
   const crateStageRef = useRef(null);
   const cardRefs = useRef([]);
-  const scrollTargetRef = useRef(2);
-  const scrollCurrentRef = useRef(2);
+  const faceRefs = useRef([]);
+  const scrollTargetRef = useRef(4);
+  const scrollCurrentRef = useRef(4);
   const velocityRef = useRef(0);
   const touchYRef = useRef(null);
   const touchTimeRef = useRef(0);
   const movedDistRef = useRef(0);
   const isDraggingRef = useRef(false);
-  const activeIdxRef = useRef(2);
+  const isolateTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (isolateTimerRef.current) clearTimeout(isolateTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (stage !== 'crate' || crateTracks.length === 0) return;
 
-    const initialIdx = Math.min(2, Math.max(0, crateTracks.length - 1));
+    const initialIdx = Math.min(4, Math.max(0, crateTracks.length - 1));
     scrollTargetRef.current = initialIdx;
     scrollCurrentRef.current = initialIdx;
 
@@ -66,29 +87,51 @@ export default function MobileAfterHoursView({
       const count = crateTracks.length;
       for (let i = 0; i < count; i += 1) {
         const el = cardRefs.current[i];
+        const face = faceRefs.current[i];
         if (!el) continue;
-        const delta = i - pos; // 0 = centered, negative = above, positive = below
+
+        const delta = i - pos; // <0 = upper rack, 0 = center spine, >0 = lower rack
         const abs = Math.abs(delta);
 
-        if (abs > 4.6) {
+        if (abs > 5.2) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           continue;
         }
 
-        // Exact MD Vinyl vertical perspective fan
-        const y = delta * 54 + Math.sign(delta) * Math.pow(abs, 1.32) * 14;
-        const z = -abs * 52;
-        const rotateX = clamp(-delta * 26, -72, 72);
-        const scale = clamp(1 - abs * 0.042, 0.72, 1.0);
-        const opacity = abs <= 3.1 ? 1 : Math.max(0, 1 - (abs - 3.1) / 1.4);
+        // Exact vertical fan spacing matching MD Vinyl video
+        const y = delta * 58 + Math.sign(delta) * Math.pow(abs, 1.24) * 10;
+        const z = -abs * 18;
+        const scale = clamp(1 - abs * 0.018, 0.86, 1.0);
+        const opacity = abs <= 3.6 ? 1 : Math.max(0, 1 - (abs - 3.6) / 1.4);
 
-        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) rotateX(${rotateX.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(Math.round(100 - abs * 10));
-        el.style.pointerEvents = abs < 3.6 ? 'auto' : 'none';
+        el.style.zIndex = String(Math.round(100 - abs * 8));
+        el.style.pointerEvents = abs < 4.2 ? 'auto' : 'none';
+
+        if (face) {
+          // Upper sleeves hang DOWN below their spine; lower sleeves project UP above their spine
+          if (abs < 0.06) {
+            face.style.transform = 'rotateX(90deg)';
+            face.style.opacity = '0';
+          } else if (delta < 0) {
+            const angle = clamp(-90 + abs * 22, -88, -22);
+            face.style.transformOrigin = 'center top';
+            face.style.top = '100%';
+            face.style.bottom = 'auto';
+            face.style.transform = `rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp(abs * 1.45, 0, 1).toFixed(3);
+          } else {
+            const angle = clamp(90 - abs * 22, 22, 88);
+            face.style.transformOrigin = 'center bottom';
+            face.style.bottom = '100%';
+            face.style.top = 'auto';
+            face.style.transform = `rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp(abs * 1.45, 0, 1).toFixed(3);
+          }
+        }
       }
-      activeIdxRef.current = clamp(Math.round(pos), 0, maxIdx);
     };
 
     paint(scrollCurrentRef.current);
@@ -97,9 +140,8 @@ export default function MobileAfterHoursView({
       if (!isDraggingRef.current) {
         if (Math.abs(velocityRef.current) > 0.0008) {
           scrollTargetRef.current = clamp(scrollTargetRef.current + velocityRef.current, -0.35, maxIdx + 0.35);
-          velocityRef.current *= 0.91;
+          velocityRef.current *= 0.92;
         } else {
-          // Gentle magnetic snap to closest sleeve
           const snapped = clamp(Math.round(scrollTargetRef.current), 0, maxIdx);
           scrollTargetRef.current += (snapped - scrollTargetRef.current) * 0.14;
         }
@@ -107,7 +149,7 @@ export default function MobileAfterHoursView({
 
       const diff = scrollTargetRef.current - scrollCurrentRef.current;
       if (Math.abs(diff) > 0.0005) {
-        scrollCurrentRef.current += diff * 0.16;
+        scrollCurrentRef.current += diff * 0.18;
         paint(scrollCurrentRef.current);
       }
 
@@ -118,7 +160,7 @@ export default function MobileAfterHoursView({
     return () => cancelAnimationFrame(rafId);
   }, [stage, crateTracks]);
 
-  // Touch & wheel input for 3D crate
+  // Native smooth touch & wheel scrolling for 3D crate
   useEffect(() => {
     if (stage !== 'crate') return;
     const el = crateStageRef.current;
@@ -147,9 +189,9 @@ export default function MobileAfterHoursView({
       touchTimeRef.current = now;
       movedDistRef.current += Math.abs(dy);
 
-      const deltaIdx = dy / 76;
+      const deltaIdx = dy / 70;
       scrollTargetRef.current = clamp(scrollTargetRef.current + deltaIdx, -0.45, maxIdx + 0.45);
-      velocityRef.current = clamp((deltaIdx / dt) * 16, -0.42, 0.42);
+      velocityRef.current = clamp((deltaIdx / dt) * 16, -0.48, 0.48);
     };
 
     const onTouchEnd = () => {
@@ -160,7 +202,7 @@ export default function MobileAfterHoursView({
     const onWheel = (e) => {
       e.preventDefault();
       velocityRef.current = 0;
-      scrollTargetRef.current = clamp(scrollTargetRef.current + e.deltaY / 150, 0, maxIdx);
+      scrollTargetRef.current = clamp(scrollTargetRef.current + e.deltaY / 130, 0, maxIdx);
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -178,21 +220,35 @@ export default function MobileAfterHoursView({
     };
   }, [stage, crateTracks.length]);
 
-  const handleRecordPick = (track, idx) => {
-    if (movedDistRef.current > 10) return;
-    if (Math.abs(idx - scrollCurrentRef.current) > 0.65) {
-      // Smoothly bring clicked record to center first
+  const handleRecordPick = (track, idx, e) => {
+    if (movedDistRef.current > 10 || stage !== 'crate') return;
+
+    // Brief tactile tap ripple like video
+    const rect = crateStageRef.current?.getBoundingClientRect();
+    if (rect && e) {
+      setTapRing({ x: e.clientX - rect.left, y: e.clientY - rect.top, id: Date.now() });
+    }
+
+    if (Math.abs(idx - scrollCurrentRef.current) > 0.72) {
       velocityRef.current = 0;
       scrollTargetRef.current = idx;
       return;
     }
+
+    setPickedIdx(idx);
+    setStage('isolating');
     if (track?.id !== currentTrack?.id) {
       onSelectTrack?.(track, false);
     }
-    setStage('turntable');
+
+    if (isolateTimerRef.current) clearTimeout(isolateTimerRef.current);
+    isolateTimerRef.current = setTimeout(() => {
+      setStage('turntable');
+      setPickedIdx(-1);
+    }, 520);
   };
 
-  // ── Interactive Tonearm Drag/Tap (GPU rotate, 60fps) ──
+  // ── Interactive Tonearm Drag/Tap ──
   const tonearmRef = useRef(null);
   const armDragStartXRef = useRef(null);
   const armAngleRef = useRef(tonearmEngaged ? 26 : 0);
@@ -201,7 +257,7 @@ export default function MobileAfterHoursView({
     const nextAngle = tonearmEngaged ? 26 : 0;
     armAngleRef.current = nextAngle;
     if (tonearmRef.current) {
-      tonearmRef.current.style.transition = 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)';
+      tonearmRef.current.style.transition = 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)';
       tonearmRef.current.style.transform = `rotate(${nextAngle}deg)`;
     }
   }, [tonearmEngaged]);
@@ -217,7 +273,7 @@ export default function MobileAfterHoursView({
 
   const handleArmPointerMove = (e) => {
     if (armDragStartXRef.current === null || !tonearmRef.current) return;
-    const dx = armDragStartXRef.current - e.clientX; // dragging left swings arm onto vinyl
+    const dx = armDragStartXRef.current - e.clientX;
     const base = tonearmEngaged ? 26 : 0;
     const next = clamp(base + dx * 0.28, 0, 32);
     armAngleRef.current = next;
@@ -233,26 +289,21 @@ export default function MobileAfterHoursView({
     setTonearmEngaged(shouldEngage);
 
     if (tonearmRef.current) {
-      tonearmRef.current.style.transition = 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)';
+      tonearmRef.current.style.transition = 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)';
       tonearmRef.current.style.transform = `rotate(${shouldEngage ? 26 : 0}deg)`;
     }
 
     if (shouldEngage !== Boolean(isPlaying)) {
-      if (shouldEngage && currentTrack && !isPlaying) {
-        onTogglePlay?.();
-      } else if (!shouldEngage && isPlaying) {
-        onTogglePlay?.();
-      }
+      onTogglePlay?.();
     }
   };
 
   const title = currentTrack?.title || 'Select a record';
-  const artist = currentTrack?.artist || 'Musicly';
   const cover = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
 
   return (
     <div className="mah-root">
-      {/* Minimal top chrome */}
+      {/* Minimal top chrome matching video */}
       <div className="mah-topbar">
         <button
           type="button"
@@ -266,49 +317,69 @@ export default function MobileAfterHoursView({
         <button
           type="button"
           className="mah-skip-btn"
-          onClick={() => (stage === 'crate' ? setStage('turntable') : setStage('crate'))}
+          onClick={() => setStage(stage === 'turntable' ? 'crate' : 'turntable')}
         >
-          {stage === 'crate' ? 'Player' : 'Records'}
+          {stage === 'turntable' ? 'Skip' : 'Skip'}
         </button>
       </div>
 
-      {stage === 'crate' ? (
-        /* ── STAGE 1: 3D Perspective Vinyl Record Crate ── */
-        <div className="mah-crate-view">
+      {stage !== 'turntable' ? (
+        /* ── STAGE 1: Exact 3D Perspective Vinyl Record Crate ── */
+        <div className={`mah-crate-view ${stage === 'isolating' ? 'is-isolating' : ''}`}>
           <div ref={crateStageRef} className="mah-crate-stage">
-            {/* Subtle radial focus reticle ticks */}
-            <div className="mah-focus-reticle" aria-hidden="true">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <span key={i} style={{ transform: `rotate(${i * 45}deg) translateY(-34px)` }} />
-              ))}
-            </div>
+            {tapRing && (
+              <span
+                key={tapRing.id}
+                className="mah-tap-ripple"
+                style={{ left: tapRing.x, top: tapRing.y }}
+                aria-hidden="true"
+              />
+            )}
 
             <div className="mah-crate-perspective">
-              {crateTracks.map((track, idx) => (
-                <div
-                  key={track.id || idx}
-                  ref={(el) => {
-                    cardRefs.current[idx] = el;
-                  }}
-                  className="mah-sleeve"
-                  onClick={() => handleRecordPick(track, idx)}
-                >
-                  <div className="mah-sleeve-face">
-                    <img
-                      src={getSafeTrackCover(track.cover || track.coverUrl)}
-                      alt={track.title}
-                      loading="lazy"
-                      decoding="async"
-                      onLoad={handleTrackCoverLoad}
-                      onError={handleTrackCoverError}
-                    />
+              {crateTracks.map((track, idx) => {
+                const spine = getSpineColors(track, idx);
+                const isPicked = stage === 'isolating' && idx === pickedIdx;
+                return (
+                  <div
+                    key={track.id || idx}
+                    ref={(el) => {
+                      cardRefs.current[idx] = el;
+                    }}
+                    className={`mah-sleeve ${isPicked ? 'is-picked' : ''} ${stage === 'isolating' && !isPicked ? 'is-fade-away' : ''}`}
+                    onClick={(e) => handleRecordPick(track, idx, e)}
+                  >
+                    {/* Color-matched horizontal spine edge */}
+                    <div
+                      className="mah-sleeve-spine"
+                      style={{ backgroundColor: spine.bg, color: spine.fg }}
+                    >
+                      <span className="mah-spine-title">{track.title}</span>
+                      <span className="mah-spine-artist" style={{ color: spine.sub }}>
+                        {track.artist}
+                      </span>
+                    </div>
+
+                    {/* True 3D perspective album cover face projecting from the spine */}
+                    <div
+                      ref={(el) => {
+                        faceRefs.current[idx] = el;
+                      }}
+                      className="mah-sleeve-face"
+                      style={{ backgroundColor: spine.bg }}
+                    >
+                      <img
+                        src={getSafeTrackCover(track.cover || track.coverUrl)}
+                        alt={track.title}
+                        loading="lazy"
+                        decoding="async"
+                        onLoad={handleTrackCoverLoad}
+                        onError={handleTrackCoverError}
+                      />
+                    </div>
                   </div>
-                  <div className="mah-sleeve-spine">
-                    <span className="mah-spine-title">{track.title}</span>
-                    <span className="mah-spine-artist">{track.artist}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -319,10 +390,9 @@ export default function MobileAfterHoursView({
           </div>
         </div>
       ) : (
-        /* ── STAGE 2: Glossy Vinyl Turntable & Interactive Tonearm ── */
+        /* ── STAGE 2: Exact Glossy Vinyl Turntable & Interactive Tonearm ── */
         <div className="mah-turntable-view">
           <div className="mah-deck-stage">
-            {/* Giant offset glossy vinyl disc */}
             <div
               className={`mah-platter ${isPlaying ? 'is-spinning' : ''}`}
               onClick={() => onTogglePlay?.()}
@@ -340,7 +410,6 @@ export default function MobileAfterHoursView({
               </div>
             </div>
 
-            {/* Machined brushed-aluminum tonearm with interactive stylus ring */}
             <div className="mah-arm-mount">
               <div className="mah-arm-base" aria-hidden="true" />
               <div
@@ -357,7 +426,7 @@ export default function MobileAfterHoursView({
                 <div className="mah-arm-pivot" />
                 <div className="mah-arm-rod" />
                 <div className="mah-arm-headshell">
-                  <span className={`mah-stylus-ring ${!tonearmEngaged ? 'is-pulse' : ''}`} />
+                  {!tonearmEngaged && <span className="mah-stylus-ring" />}
                 </div>
               </div>
             </div>
@@ -370,41 +439,18 @@ export default function MobileAfterHoursView({
               </p>
             ) : (
               <>
-                <div className="mah-now-meta">
-                  <span className="mah-now-title">{title}</span>
-                  <span className="mah-now-artist">{artist}</span>
-                </div>
-                <p className="mah-hero-copy is-playing-copy">
+                <p className="mah-hero-copy">
                   A fresh way to browse, play, and enjoy your music — all in After Hours.
                 </p>
+                <button
+                  type="button"
+                  className="mah-continue-btn"
+                  onClick={() => setStage('crate')}
+                >
+                  Continue
+                </button>
               </>
             )}
-
-            <div className="mah-action-row">
-              <button
-                type="button"
-                className="mah-mini-skip"
-                onClick={onPrevTrack}
-                aria-label="Previous record"
-              >
-                <SkipBack size={18} fill="currentColor" />
-              </button>
-              <button
-                type="button"
-                className="mah-continue-btn"
-                onClick={() => setStage('crate')}
-              >
-                Continue
-              </button>
-              <button
-                type="button"
-                className="mah-mini-skip"
-                onClick={onNextTrack}
-                aria-label="Next record"
-              >
-                <SkipForward size={18} fill="currentColor" />
-              </button>
-            </div>
           </div>
         </div>
       )}

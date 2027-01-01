@@ -1,6 +1,6 @@
 /* ============================================================================
-   MOBILE AFTER HOURS — 3D Vinyl Record Crate & Interactive Turntable
-   Strictly mobile (<= 768px). Desktop AfterglowScene is completely untouched.
+   MOBILE AFTER HOURS — Exact MD Vinyl 3D Record Crate & Interactive Turntable
+   Strictly mobile (<= 768px). Desktop ChooseYourVibeScene completely untouched.
    Pure GPU transforms (zero React rerenders per frame) for locked 60/120fps.
    ============================================================================ */
 
@@ -24,9 +24,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #09090b;
+    background: #0a0a0b;
     color: #f4f4f6;
-    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
@@ -39,7 +39,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(env(safe-area-inset-top, 14px) + 10px) 18px 6px;
+    padding: calc(env(safe-area-inset-top, 14px) + 10px) 18px 4px;
   }
 
   .mah-top-btn {
@@ -47,7 +47,7 @@
     height: 34px;
     border: none;
     background: transparent;
-    color: rgba(244, 244, 246, 0.72);
+    color: rgba(244, 244, 246, 0.56);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -56,15 +56,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .mah-top-btn:active {
-    transform: scale(0.9);
-  }
-
   .mah-skip-btn {
     border: none;
     background: transparent;
-    color: rgba(244, 244, 246, 0.56);
-    font-size: 0.92rem;
+    color: rgba(244, 244, 246, 0.52);
+    font-size: 0.96rem;
     font-weight: 500;
     padding: 6px 8px;
     cursor: pointer;
@@ -76,20 +72,20 @@
     color: #ffffff;
   }
 
-  /* ── STAGE 1: 3D Perspective Vinyl Crate ── */
+  /* ── STAGE 1: Exact 3D Perspective Vinyl Record Crate ── */
   .mah-crate-view {
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     min-height: 0;
-    animation: mahFadeIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: mahReveal 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  @keyframes mahFadeIn {
+  @keyframes mahReveal {
     from {
       opacity: 0;
-      transform: translate3d(0, 12px, 0);
+      transform: translate3d(0, 10px, 0);
     }
     to {
       opacity: 1;
@@ -108,55 +104,112 @@
     touch-action: none;
   }
 
-  .mah-focus-reticle {
+  /* Subtle brief tap ring like reference video */
+  .mah-tap-ripple {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    z-index: 120;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    margin-top: -24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 200;
     pointer-events: none;
+    animation: mahTapRing 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  .mah-focus-reticle span {
-    position: absolute;
-    left: -1px;
-    top: -6px;
-    width: 2px;
-    height: 12px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.85);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  @keyframes mahTapRing {
+    0% {
+      transform: scale(0.75);
+      opacity: 0.95;
+    }
+    100% {
+      transform: scale(1.45);
+      opacity: 0;
+    }
   }
 
   .mah-crate-perspective {
     position: relative;
     width: 100%;
     height: 100%;
-    perspective: 980px;
+    perspective: 720px;
     perspective-origin: 50% 50%;
     transform-style: preserve-3d;
   }
 
+  /* Each sleeve is anchored by its solid color-matched spine edge */
   .mah-sleeve {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: min(74vw, 278px);
+    width: min(76vw, 294px);
+    height: 20px;
     transform-style: preserve-3d;
     will-change: transform, opacity;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
     cursor: pointer;
+    transition: opacity 0.38s ease, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .mah-crate-view.is-isolating .mah-sleeve {
+    transition: opacity 0.32s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .mah-sleeve.is-fade-away {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .mah-sleeve.is-picked {
+    z-index: 250 !important;
+    transform: translate3d(-50%, -62%, 80px) scale(1.06) !important;
+  }
+
+  .mah-sleeve-spine {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 20px;
+    padding: 0 12px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  .mah-spine-title {
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 60%;
+  }
+
+  .mah-spine-artist {
+    font-size: 0.62rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 38%;
   }
 
   .mah-sleeve-face {
-    width: 100%;
-    aspect-ratio: 1 / 0.56;
-    background: #17171a;
-    border-radius: 4px 4px 0 0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: min(62vw, 240px);
     overflow: hidden;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    will-change: transform, opacity;
   }
 
   .mah-sleeve-face img {
@@ -167,63 +220,28 @@
     pointer-events: none;
   }
 
-  .mah-sleeve-spine {
-    height: 22px;
-    padding: 0 10px;
-    background: linear-gradient(90deg, #1b1b1e 0%, #26262b 50%, #1b1b1e 100%);
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0 0 3px 3px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    overflow: hidden;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
-  }
-
-  .mah-spine-title {
-    color: #f4f4f6;
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 58%;
-  }
-
-  .mah-spine-artist {
-    color: rgba(244, 244, 246, 0.56);
-    font-size: 0.62rem;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 38%;
-  }
-
   .mah-crate-footer {
-    padding: 12px 24px calc(env(safe-area-inset-bottom, 18px) + 20px);
-    background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.94) 36%, #09090b 100%);
+    padding: 10px 24px calc(env(safe-area-inset-bottom, 18px) + 24px);
+    background: linear-gradient(180deg, rgba(10, 10, 11, 0) 0%, rgba(10, 10, 11, 0.92) 38%, #0a0a0b 100%);
   }
 
   .mah-hero-copy {
     margin: 0;
     color: #f5f5f7;
-    font-size: 1.52rem;
+    font-size: 1.56rem;
     font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
+    line-height: 1.18;
+    letter-spacing: -0.032em;
   }
 
-  /* ── STAGE 2: Glossy Vinyl Turntable & Interactive Tonearm ── */
+  /* ── STAGE 2: Exact Glossy Vinyl Turntable & Interactive Tonearm ── */
   .mah-turntable-view {
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     min-height: 0;
-    animation: mahFadeIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: mahReveal 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .mah-deck-stage {
@@ -233,18 +251,19 @@
     overflow: hidden;
   }
 
+  /* Full-height glossy dark vinyl platter offset to left edge matching video */
   .mah-platter {
     position: absolute;
     left: -34vw;
-    top: 46%;
-    width: min(116vw, 440px);
-    height: min(116vw, 440px);
-    margin-top: calc(min(116vw, 440px) * -0.5);
+    top: 44%;
+    width: min(116vw, 452px);
+    height: min(116vw, 452px);
+    margin-top: calc(min(116vw, 452px) * -0.5);
     border-radius: 50%;
     background:
-      repeating-radial-gradient(circle at center, #0e0e10 0px, #0e0e10 2px, #19191d 3px, #101012 4px);
+      repeating-radial-gradient(circle at center, #0e0e10 0px, #0e0e10 2px, #1a1a1e 3px, #111114 4px);
     box-shadow:
-      0 28px 72px rgba(0, 0, 0, 0.8),
+      0 28px 72px rgba(0, 0, 0, 0.85),
       inset 0 0 0 2px rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
@@ -273,24 +292,24 @@
     inset: 0;
     border-radius: 50%;
     background: conic-gradient(
-      from 15deg,
+      from 18deg,
       rgba(255, 255, 255, 0.0) 0deg,
-      rgba(255, 255, 255, 0.14) 32deg,
-      rgba(255, 255, 255, 0.0) 78deg,
-      rgba(255, 255, 255, 0.0) 180deg,
-      rgba(255, 255, 255, 0.12) 216deg,
-      rgba(255, 255, 255, 0.0) 262deg
+      rgba(255, 255, 255, 0.16) 34deg,
+      rgba(255, 255, 255, 0.0) 80deg,
+      rgba(255, 255, 255, 0.0) 184deg,
+      rgba(255, 255, 255, 0.14) 220deg,
+      rgba(255, 255, 255, 0.0) 268deg
     );
     pointer-events: none;
   }
 
   .mah-platter-label {
     position: relative;
-    width: 38%;
-    height: 38%;
+    width: 44%;
+    height: 44%;
     border-radius: 50%;
     overflow: hidden;
-    background: #141416;
+    background: #0d0d0f;
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
   }
 
@@ -306,11 +325,11 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: #0b0b0c;
-    border: 2px solid rgba(255, 255, 255, 0.36);
+    border: 2px solid rgba(255, 255, 255, 0.28);
     transform: translate(-50%, -50%);
   }
 
@@ -318,9 +337,9 @@
   .mah-arm-mount {
     position: absolute;
     right: 12px;
-    top: 10%;
-    width: 92px;
-    height: 320px;
+    top: 6%;
+    width: 96px;
+    height: 360px;
     pointer-events: none;
   }
 
@@ -328,20 +347,20 @@
     position: absolute;
     top: 0;
     left: 50%;
-    width: 72px;
-    height: 72px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
-    background: radial-gradient(circle, #222226 0%, #141416 70%, #0d0d0f 100%);
+    background: radial-gradient(circle, #1e1e21 0%, #121215 70%, #0b0b0d 100%);
     transform: translateX(-50%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.7);
   }
 
   .mah-arm-assembly {
     position: absolute;
-    top: 36px;
+    top: 39px;
     left: 50%;
     width: 24px;
-    height: 256px;
+    height: 292px;
     margin-left: -12px;
     transform-origin: 12px 0;
     pointer-events: auto;
@@ -357,136 +376,78 @@
   .mah-arm-pivot {
     position: absolute;
     top: -18px;
-    left: -12px;
-    width: 48px;
-    height: 44px;
-    border-radius: 8px;
-    background: linear-gradient(145deg, #2d2d32 0%, #17171a 100%);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    left: -14px;
+    width: 52px;
+    height: 46px;
+    border-radius: 7px;
+    background: linear-gradient(145deg, #2a2a2f 0%, #141417 100%);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
   .mah-arm-rod {
     position: absolute;
-    top: 18px;
+    top: 20px;
     left: 50%;
-    width: 9px;
-    height: 210px;
-    margin-left: -4.5px;
+    width: 10px;
+    height: 244px;
+    margin-left: -5px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #8b8d94 0%, #e5e7ec 42%, #7d7f86 100%);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+    background: linear-gradient(90deg, #83858c 0%, #eceef2 44%, #73757c 100%);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
   }
 
   .mah-arm-headshell {
     position: absolute;
     bottom: 0;
     left: 50%;
-    width: 28px;
-    height: 42px;
-    margin-left: -14px;
+    width: 30px;
+    height: 44px;
+    margin-left: -15px;
     border-radius: 5px;
-    background: linear-gradient(160deg, #2c2c31 0%, #121215 100%);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.78);
+    background: linear-gradient(160deg, #2a2a2f 0%, #111114 100%);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.8);
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .mah-stylus-ring {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.05);
     flex-shrink: 0;
+    animation: mahRingBreath 1.8s ease-in-out infinite;
   }
 
-  .mah-stylus-ring.is-pulse {
-    animation: mahPulseRing 1.9s ease-in-out infinite;
-  }
-
-  @keyframes mahPulseRing {
+  @keyframes mahRingBreath {
     0%, 100% {
-      transform: scale(0.94);
-      opacity: 0.78;
+      transform: scale(0.95);
+      opacity: 0.84;
     }
     50% {
-      transform: scale(1.12);
+      transform: scale(1.08);
       opacity: 1;
     }
   }
 
-  /* Footer */
+  /* Clean Bottom Footer matching video */
   .mah-turntable-footer {
-    padding: 8px 22px calc(env(safe-area-inset-bottom, 18px) + 18px);
+    padding: 8px 24px calc(env(safe-area-inset-bottom, 18px) + 22px);
     display: flex;
     flex-direction: column;
-    gap: 14px;
-  }
-
-  .mah-now-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .mah-now-title {
-    color: #ffffff;
-    font-size: 0.92rem;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mah-now-artist {
-    color: rgba(244, 244, 246, 0.56);
-    font-size: 0.78rem;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mah-hero-copy.is-playing-copy {
-    font-size: 1.38rem;
-  }
-
-  .mah-action-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .mah-mini-skip {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(255, 255, 255, 0.1);
-    color: #f4f4f6;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    cursor: pointer;
-    flex-shrink: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mah-mini-skip:active {
-    transform: scale(0.92);
-    background: rgba(255, 255, 255, 0.18);
+    gap: 18px;
   }
 
   .mah-continue-btn {
-    flex: 1;
-    height: 52px;
+    width: 100%;
+    height: 54px;
     border-radius: 999px;
     border: none;
-    background: #e9e9ec;
+    background: #e6e6e9;
     color: #111113;
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 700;
     letter-spacing: -0.015em;
     cursor: pointer;
@@ -495,7 +456,7 @@
   }
 
   .mah-continue-btn:active {
-    transform: scale(0.97);
+    transform: scale(0.975);
     background: #ffffff;
   }
 }
