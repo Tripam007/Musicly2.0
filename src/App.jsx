@@ -118,6 +118,23 @@ export default function App() {
     audioEngine.setPlaybackRate(playbackRate);
   }, [playbackRate]);
 
+  // Pre-warm frequently used modal/panel chunks during idle time so switching feels instant
+  useEffect(() => {
+    const warm = () => {
+      import('./components/SceneSelector').catch(() => {});
+      import('./components/AudioSettingsModal').catch(() => {});
+      import('./components/AuthModal').catch(() => {});
+      import('./components/FeedbackModal').catch(() => {});
+      import('./components/UploadModal').catch(() => {});
+    };
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const t = setTimeout(warm, 1400);
+    return () => clearTimeout(t);
+  }, []);
+
   const [volume, setVolume] = useState(() => {
     try {
       const saved = localStorage.getItem('musicly_volume');
@@ -4361,7 +4378,7 @@ export default function App() {
           }}
         />
       )}
-      {currentScene?.id === 'vinyl' && (
+      {currentScene?.id === 'vinyl' && (typeof window === 'undefined' || window.innerWidth > 768) && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         <VinylScene
           currentScene={currentScene}

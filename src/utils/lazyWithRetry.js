@@ -42,7 +42,7 @@ export function lazyWithRetry(importer) {
       if (isChunkLoadError(err) && triggerSafeChunkReload()) {
         // Wait briefly for the page reload to take effect; if it doesn't, surface the error
         // to ErrorBoundary (which shows a Reload button) instead of staying stuck on the skeleton.
-        await new Promise((resolve) => setTimeout(resolve, 4000));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       throw err;
     }

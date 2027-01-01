@@ -11,6 +11,7 @@
   body:has(.mv-root) .mobile-minimal-root,
   body:has(.mv-root) .vinyl-scene-root,
   body:has(.mv-root) .vinyl-scene-active-shell,
+  body:has(.mv-root) .scene-skeleton-fallback,
   body:has(.mv-root) .desktop-only-chrome {
     display: none !important;
   }

@@ -4,6 +4,7 @@ import Skeleton from 'react-loading-skeleton';
 export function SceneSkeletonFallback({ bg = '#090b10' }) {
   return (
     <div
+      className="scene-skeleton-fallback"
       style={{
         position: 'fixed',
         inset: 0,
