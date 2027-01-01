@@ -4077,8 +4077,31 @@ export default function App() {
         </>
       )}
 
-      {/* 🪐 Choose Your Vibe 3D Glass Cylindrical Scene */}
+      {/* 🪐 AFTER HOURS (vibe_carousel) — Mobile 3D Record Crate & Interactive Turntable */}
       {currentScene?.id === 'vibe_carousel' && (
+        <MobileAfterHoursView
+          tracks={allTracks}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          onSelectTrack={(track, shouldPlay = true) => {
+            if (!track) return;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+            setCurrentTrackId(track.id);
+            setIsPlaying(shouldPlay);
+            if (shouldPlay) {
+              audioEngine.playTrack(track, 0);
+            }
+          }}
+          onTogglePlay={togglePlay}
+          onNextTrack={handleNextTrack}
+          onPrevTrack={handlePrevTrack}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+        />
+      )}
+
+      {/* 🪐 Choose Your Vibe 3D Glass Cylindrical Scene */}
+      {currentScene?.id === 'vibe_carousel' && (typeof window === 'undefined' || window.innerWidth > 768) && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
           <ChooseYourVibeScene
         currentScene={currentScene}
@@ -4164,32 +4187,9 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* 🌌 AFTERGLOW / AFTER HOURS — Mobile 3D Record Crate & Interactive Turntable */}
-      {currentScene?.id === 'afterglow' && (
-        <MobileAfterHoursView
-          tracks={allTracks}
-          currentTrack={currentTrack}
-          isPlaying={isPlaying}
-          onSelectTrack={(track, shouldPlay = true) => {
-            if (!track) return;
-            setCurrentTime(0);
-            currentTimeRef.current = 0;
-            setCurrentTrackId(track.id);
-            setIsPlaying(shouldPlay);
-            if (shouldPlay) {
-              audioEngine.playTrack(track, 0);
-            }
-          }}
-          onTogglePlay={togglePlay}
-          onNextTrack={handleNextTrack}
-          onPrevTrack={handlePrevTrack}
-          onOpenSceneModal={() => setIsSceneOpen(true)}
-        />
-      )}
-
       {/* 🌌 AFTERGLOW Immersive Editorial Cinematic Scene (9-Panel Continuous Scroll Film) */}
       <Suspense fallback={null}>
-      {currentScene?.id === 'afterglow' && (typeof window === 'undefined' || window.innerWidth > 768) && (
+      {currentScene?.id === 'afterglow' && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         {afterglowMode === 'classic' ? (
           <AfterglowScene

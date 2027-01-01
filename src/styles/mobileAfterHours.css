@@ -10,7 +10,8 @@
 
 @media (max-width: 768px) {
   body:has(.mah-root) .mobile-minimal-root,
-  body:has(.mah-root) .afterglow-scene-root,
+  body:has(.mah-root) .vibe-scene-root,
+  body:has(.mah-root) .vibe-scene-active-shell,
   body:has(.mah-root) .scene-skeleton-fallback,
   body:has(.mah-root) .desktop-only-chrome {
     display: none !important;
