@@ -666,4 +666,84 @@
       transform: translateY(0);
     }
   }
+
+  /* ── Hide Deck & Smooth Left Slide-In Restore Cross ── */
+  .mv-hw-switch-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mv-controls-screen {
+    position: relative;
+  }
+
+  .mv-ctrl-topbar {
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .mv-hw-tray {
+    transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .mv-pod-stage {
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-ctrl-topbar {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0);
+    pointer-events: none;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-hw-tray {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) scale(0.96);
+    pointer-events: none;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage {
+    transform: translate3d(0, 12vh, 0);
+  }
+
+  .mv-restore-cross-btn {
+    position: fixed;
+    left: 18px;
+    top: calc(env(safe-area-inset-top, 14px) + 12px);
+    z-index: 120;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: #1f1e1e;
+    color: #f3f1ea;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-150%, 0, 0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform, opacity;
+  }
+
+  .mv-restore-cross-btn.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .mv-restore-cross-btn:active {
+    transform: translate3d(0, 0, 0) scale(0.92);
+  }
 }

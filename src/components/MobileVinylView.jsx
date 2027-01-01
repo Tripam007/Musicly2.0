@@ -6,6 +6,7 @@ import {
   SkipForward,
   Play,
   Pause,
+  X,
 } from 'lucide-react';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileVinyl.css';
@@ -225,6 +226,49 @@ export default function MobileVinylView({
   const [showControls, setShowControls] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
   const [lyricsState, setLyricsState] = useState({ loading: false, synced: [], plain: [] });
+  const [isDeckHidden, setIsDeckHidden] = useState(false);
+  const [showRestoreBtn, setShowRestoreBtn] = useState(false);
+  const restoreTimerRef = useRef(null);
+
+  const clearRestoreTimer = () => {
+    if (restoreTimerRef.current) {
+      clearTimeout(restoreTimerRef.current);
+      restoreTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearRestoreTimer(), []);
+
+  const handleHideDeck = (e) => {
+    e.stopPropagation();
+    clearRestoreTimer();
+    setShowRestoreBtn(false);
+    setIsDeckHidden(true);
+  };
+
+  const handleControlsOpenSpaceTap = () => {
+    if (!isDeckHidden) return;
+    setShowRestoreBtn(true);
+    clearRestoreTimer();
+    restoreTimerRef.current = setTimeout(() => {
+      setShowRestoreBtn(false);
+      restoreTimerRef.current = null;
+    }, 1000);
+  };
+
+  const handleRestoreDeck = (e) => {
+    e.stopPropagation();
+    clearRestoreTimer();
+    setShowRestoreBtn(false);
+    setIsDeckHidden(false);
+  };
+
+  const handleCloseControls = () => {
+    clearRestoreTimer();
+    setShowRestoreBtn(false);
+    setIsDeckHidden(false);
+    setShowControls(false);
+  };
 
   useEffect(() => {
     if (!showLyrics || !currentTrack?.title) return;
@@ -383,12 +427,24 @@ export default function MobileVinylView({
         </div>
       ) : (
         /* ── SCREEN 2: Bone-Cream Hardware Vinyl Controls ── */
-        <div className="mv-controls-screen">
+        <div
+          className={`mv-controls-screen ${isDeckHidden ? 'is-deck-hidden' : ''}`}
+          onClick={handleControlsOpenSpaceTap}
+        >
+          <button
+            type="button"
+            className={`mv-restore-cross-btn ${isDeckHidden && showRestoreBtn ? 'is-visible' : ''}`}
+            onClick={handleRestoreDeck}
+            aria-label="Show vinyl controls"
+          >
+            <X size={20} strokeWidth={2.3} />
+          </button>
+
           <div className="mv-ctrl-topbar">
             <button
               type="button"
               className="mv-icon-btn"
-              onClick={() => setShowControls(false)}
+              onClick={handleCloseControls}
               aria-label="Back to vinyl player"
             >
               <ChevronDown size={24} strokeWidth={2.2} />
@@ -415,7 +471,7 @@ export default function MobileVinylView({
             )}
           </div>
 
-          <div className="mv-hw-tray">
+          <div className="mv-hw-tray" onClick={(e) => e.stopPropagation()}>
             <div className="mv-hw-row-top">
               <div className="mv-hw-card">
                 <button
@@ -429,13 +485,18 @@ export default function MobileVinylView({
               </div>
 
               <div className="mv-hw-card wide">
-                <div className="mv-hw-text-block">
-                  <span className="mv-hw-muted">Deck mode</span>
-                  <span className="mv-hw-prompt">
-                    Drag knobs up or down to tune speed & volume
-                  </span>
+                <div className="mv-hw-switch-col">
+                  <button
+                    type="button"
+                    className="mv-hw-switch"
+                    onClick={handleHideDeck}
+                    aria-label="Hide deck controls"
+                  >
+                    <span>Hide</span>
+                  </button>
+                  <span className="mv-hw-caption">Deck</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="mv-hw-switch-col">
                   <button
                     type="button"
                     className={`mv-hw-switch ${repeatMode === 'one' ? 'is-on' : ''}`}
@@ -468,7 +529,7 @@ export default function MobileVinylView({
               <button
                 type="button"
                 className="mv-ok-btn"
-                onClick={() => setShowControls(false)}
+                onClick={handleCloseControls}
               >
                 Ok
               </button>
