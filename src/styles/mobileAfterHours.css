@@ -194,32 +194,42 @@
     transform: scale(0.94);
   }
 
-  .mah-lang-option.is-active {
+  .mah-lang-menu.is-open .mah-lang-option.is-active {
     background: #ffffff;
     color: #111113;
     border-color: #ffffff;
-    box-shadow: 0 10px 26px rgba(255, 255, 255, 0.22);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35), 0 8px 24px rgba(255, 255, 255, 0.28);
+    animation: mahLangActiveBreathe 1.9s ease-in-out infinite;
   }
 
-  .mah-lang-option.is-pulsing {
+  .mah-lang-menu.is-open .mah-lang-option.is-pulsing {
     background: #ffffff !important;
     color: #111113 !important;
     border-color: #ffffff !important;
-    animation: mahLangPulse 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    animation: mahLangPulse 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  }
+
+  @keyframes mahLangActiveBreathe {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.28), 0 8px 22px rgba(255, 255, 255, 0.24);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(255, 255, 255, 0), 0 10px 30px rgba(255, 255, 255, 0.36);
+    }
   }
 
   @keyframes mahLangPulse {
     0% {
-      transform: scale(0.95);
-      box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
+      transform: scale(0.92);
+      box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.78);
     }
     45% {
-      transform: scale(1.07);
-      box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.16);
+      transform: scale(1.1);
+      box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.24);
     }
     100% {
       transform: scale(1);
-      box-shadow: 0 0 0 18px rgba(255, 255, 255, 0);
+      box-shadow: 0 0 0 22px rgba(255, 255, 255, 0);
     }
   }
 

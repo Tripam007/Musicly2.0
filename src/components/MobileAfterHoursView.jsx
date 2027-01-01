@@ -61,14 +61,14 @@ export default function MobileAfterHoursView({
     setSelectedLang(lang);
     setPulsingLang(lang);
     try {
-      navigator.vibrate?.(14);
+      navigator.vibrate?.(16);
     } catch {}
     if (stage !== 'crate') setStage('crate');
     langCloseTimerRef.current = setTimeout(() => {
       setIsLangOpen(false);
       setPulsingLang(null);
       langCloseTimerRef.current = null;
-    }, 280);
+    }, 420);
   };
 
   const searchResults = useMemo(() => {
@@ -473,9 +473,11 @@ export default function MobileAfterHoursView({
                   type="button"
                   className={`mah-lang-option ${isActive ? 'is-active' : ''} ${isPulsing ? 'is-pulsing' : ''}`}
                   style={{
-                    transitionDelay: isLangOpen
-                      ? `${i * 42}ms`
-                      : `${(LANG_OPTIONS.length - 1 - i) * 24}ms`,
+                    transitionDelay: isPulsing
+                      ? '0ms'
+                      : isLangOpen
+                        ? `${i * 42}ms`
+                        : `${(LANG_OPTIONS.length - 1 - i) * 24}ms`,
                   }}
                   tabIndex={isLangOpen ? 0 : -1}
                   onClick={() => handleSelectLanguageOption(lang)}
