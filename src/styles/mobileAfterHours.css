@@ -98,6 +98,108 @@
     pointer-events: none;
   }
 
+  /* ── Top-Center Language Trigger & 60fps Staggered Pill Dropdown ── */
+  .mah-lang-wrap {
+    position: absolute;
+    left: 50%;
+    top: calc(env(safe-area-inset-top, 14px) + 10px);
+    transform: translateX(-50%);
+    z-index: 310;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+  }
+
+  .mah-lang-wrap.is-hidden {
+    opacity: 0;
+  }
+
+  .mah-lang-wrap.is-hidden * {
+    pointer-events: none !important;
+  }
+
+  .mah-lang-trigger {
+    pointer-events: auto;
+    border: none;
+    background: transparent;
+    color: rgba(244, 244, 246, 0.82);
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.22s ease, background 0.24s ease, transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mah-lang-trigger:active {
+    transform: scale(0.95);
+  }
+
+  .mah-lang-trigger.is-open {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .mah-lang-menu {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .mah-lang-menu.is-open {
+    pointer-events: auto;
+  }
+
+  .mah-lang-option {
+    min-width: 118px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #1b1b20;
+    color: rgba(244, 244, 246, 0.88);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.9);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      background 0.18s ease,
+      color 0.18s ease;
+    will-change: transform, opacity;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mah-lang-menu.is-open .mah-lang-option {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.3s ease,
+      background 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .mah-lang-option:active {
+    transform: scale(0.94);
+  }
+
+  .mah-lang-option.is-active {
+    background: #f4f4f6;
+    color: #111113;
+    border-color: #f4f4f6;
+  }
+
   /* ── Expanding Icon-to-Search-Bar Morph (same as Vinyl scene, dark obsidian palette) ── */
   .mah-search-backdrop {
     position: fixed;

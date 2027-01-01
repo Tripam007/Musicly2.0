@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
+import { LANGUAGES } from '../data/tracks';
 import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileAfterHours.css';
 
 const MAX_CRATE_ITEMS = 26;
+const LANG_OPTIONS = ['All', ...LANGUAGES];
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -42,6 +44,8 @@ export default function MobileAfterHoursView({
   const [tonearmEngaged, setTonearmEngaged] = useState(Boolean(isPlaying));
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLangOpen, setIsLangOpen] = useState(false);
+  const [selectedLang, setSelectedLang] = useState('All');
   const searchInputRef = useRef(null);
 
   const searchResults = useMemo(() => {
@@ -72,15 +76,16 @@ export default function MobileAfterHoursView({
 
   const crateTracks = useMemo(() => {
     if (!tracks || tracks.length === 0) return [];
+    const pool = selectedLang === 'All'
+      ? tracks
+      : tracks.filter((t) => (t.language || 'English') === selectedLang);
+    const source = pool.length > 0 ? pool : tracks;
     const list = [];
-    if (currentTrack) list.push(currentTrack);
-    for (let i = 0; i < tracks.length && list.length < MAX_CRATE_ITEMS; i += 1) {
-      const t = tracks[i];
-      if (!t || t.id === currentTrack?.id) continue;
-      list.push(t);
+    for (let i = 0; i < source.length && list.length < MAX_CRATE_ITEMS; i += 1) {
+      if (source[i]) list.push(source[i]);
     }
     return list;
-  }, [tracks, currentTrack?.id]);
+  }, [tracks, selectedLang]);
 
   useEffect(() => {
     setTonearmEngaged(Boolean(isPlaying));
@@ -91,8 +96,8 @@ export default function MobileAfterHoursView({
   const ambientBgRef = useRef(null);
   const cardRefs = useRef([]);
   const faceRefs = useRef([]);
-  const scrollTargetRef = useRef(5);
-  const scrollCurrentRef = useRef(5);
+  const scrollTargetRef = useRef(0);
+  const scrollCurrentRef = useRef(0);
   const lastAmbientIdxRef = useRef(-1);
   const velocityRef = useRef(0);
   const touchYRef = useRef(null);
@@ -108,7 +113,7 @@ export default function MobileAfterHoursView({
   useEffect(() => {
     if (stage !== 'crate' || crateTracks.length === 0) return;
 
-    const initialIdx = Math.min(5, Math.max(0, crateTracks.length - 1));
+    const initialIdx = 0;
     scrollTargetRef.current = initialIdx;
     scrollCurrentRef.current = initialIdx;
 
@@ -344,7 +349,7 @@ export default function MobileAfterHoursView({
   const cover = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
 
   return (
-    <div className={`mah-root ${isSearchOpen ? 'is-search-open' : ''}`}>
+    <div className={`mah-root ${isSearchOpen || isLangOpen ? 'is-search-open' : ''}`}>
       {/* Atmospheric blurry vision background synced to active record cover */}
       <div
         ref={ambientBgRef}
@@ -354,11 +359,12 @@ export default function MobileAfterHoursView({
       />
       <div className="mah-ambient-vignette" aria-hidden="true" />
 
-      {/* Focus blur backdrop when search is expanded */}
+      {/* Focus blur backdrop when search or language menu is open */}
       <div
-        className={`mah-search-backdrop ${isSearchOpen ? 'is-open' : ''}`}
+        className={`mah-search-backdrop ${isSearchOpen || isLangOpen ? 'is-open' : ''}`}
         onClick={() => {
           setIsSearchOpen(false);
+          setIsLangOpen(false);
           setSearchQuery('');
         }}
         aria-hidden="true"
@@ -369,16 +375,61 @@ export default function MobileAfterHoursView({
         <button
           type="button"
           className={`mah-top-btn ${isSearchOpen ? 'is-hidden' : ''}`}
-          onClick={onOpenSceneModal}
+          onClick={() => {
+            setIsLangOpen(false);
+            onOpenSceneModal?.();
+          }}
           aria-label="Switch scene"
         >
           <ChevronDown size={22} strokeWidth={2} />
         </button>
 
+        {/* Center Language trigger + 60fps staggered pill menu */}
+        <div className={`mah-lang-wrap ${isSearchOpen ? 'is-hidden' : ''}`}>
+          <button
+            type="button"
+            className={`mah-lang-trigger ${isLangOpen ? 'is-open' : ''}`}
+            onClick={() => setIsLangOpen((v) => !v)}
+            aria-expanded={isLangOpen}
+            aria-label="Filter by language"
+          >
+            <span>{selectedLang === 'All' ? 'Language' : selectedLang}</span>
+          </button>
+
+          <div className={`mah-lang-menu ${isLangOpen ? 'is-open' : ''}`} aria-hidden={!isLangOpen}>
+            {LANG_OPTIONS.map((lang, i) => {
+              const isActive = selectedLang === lang;
+              return (
+                <button
+                  key={lang}
+                  type="button"
+                  className={`mah-lang-option ${isActive ? 'is-active' : ''}`}
+                  style={{
+                    transitionDelay: isLangOpen
+                      ? `${i * 42}ms`
+                      : `${(LANG_OPTIONS.length - 1 - i) * 24}ms`,
+                  }}
+                  tabIndex={isLangOpen ? 0 : -1}
+                  onClick={() => {
+                    setSelectedLang(lang);
+                    setIsLangOpen(false);
+                    if (stage !== 'crate') setStage('crate');
+                  }}
+                >
+                  {lang}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div
           className={`mah-search-expand ${isSearchOpen ? 'is-open' : ''}`}
           onClick={() => {
-            if (!isSearchOpen) setIsSearchOpen(true);
+            if (!isSearchOpen) {
+              setIsLangOpen(false);
+              setIsSearchOpen(true);
+            }
           }}
           role={!isSearchOpen ? 'button' : undefined}
           tabIndex={!isSearchOpen ? 0 : undefined}
