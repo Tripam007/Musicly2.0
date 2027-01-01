@@ -505,11 +505,11 @@ export default function MobileVinylView({
 
             <button
               type="button"
-              className="mv-icon-btn"
+              className="mv-icon-btn mv-search-trigger-btn"
               onClick={() => setIsSearchOpen(true)}
               aria-label="Search songs"
             >
-              <Search size={20} strokeWidth={2.2} />
+              <Search size={20} strokeWidth={2.2} className="mv-search-trigger-icon" />
             </button>
 
             <div className={`mv-search-expand ${isSearchOpen ? 'is-open' : ''}`}>
