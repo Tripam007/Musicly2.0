@@ -58,10 +58,12 @@ export default function MobileAfterHoursView({
 
   // ── 60/120fps Zero-Rerender 3D Vinyl Crate Engine ──
   const crateStageRef = useRef(null);
+  const ambientBgRef = useRef(null);
   const cardRefs = useRef([]);
   const faceRefs = useRef([]);
-  const scrollTargetRef = useRef(4);
-  const scrollCurrentRef = useRef(4);
+  const scrollTargetRef = useRef(5);
+  const scrollCurrentRef = useRef(5);
+  const lastAmbientIdxRef = useRef(-1);
   const velocityRef = useRef(0);
   const touchYRef = useRef(null);
   const touchTimeRef = useRef(0);
@@ -76,7 +78,7 @@ export default function MobileAfterHoursView({
   useEffect(() => {
     if (stage !== 'crate' || crateTracks.length === 0) return;
 
-    const initialIdx = Math.min(4, Math.max(0, crateTracks.length - 1));
+    const initialIdx = Math.min(5, Math.max(0, crateTracks.length - 1));
     scrollTargetRef.current = initialIdx;
     scrollCurrentRef.current = initialIdx;
 
@@ -85,6 +87,17 @@ export default function MobileAfterHoursView({
 
     const paint = (pos) => {
       const count = crateTracks.length;
+      const activeIdx = clamp(Math.round(pos), 0, maxIdx);
+
+      // Sync blurred ambient background glow directly via DOM (zero rerenders)
+      if (ambientBgRef.current && activeIdx !== lastAmbientIdxRef.current) {
+        lastAmbientIdxRef.current = activeIdx;
+        const activeCover = getSafeTrackCover(
+          crateTracks[activeIdx]?.cover || crateTracks[activeIdx]?.coverUrl
+        );
+        ambientBgRef.current.style.backgroundImage = `url("${activeCover}")`;
+      }
+
       for (let i = 0; i < count; i += 1) {
         const el = cardRefs.current[i];
         const face = faceRefs.current[i];
@@ -93,41 +106,41 @@ export default function MobileAfterHoursView({
         const delta = i - pos; // <0 = upper rack, 0 = center spine, >0 = lower rack
         const abs = Math.abs(delta);
 
-        if (abs > 5.2) {
+        if (abs > 7.4) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           continue;
         }
 
-        // Exact vertical fan spacing matching MD Vinyl video — zero 3D intersection
-        const y = delta * 56 + Math.sign(delta) * Math.pow(abs, 1.18) * 8;
-        const scale = clamp(1 - abs * 0.02, 0.86, 1.0);
-        const opacity = abs <= 3.6 ? 1 : Math.max(0, 1 - (abs - 3.6) / 1.4);
+        // Full-screen vertical rack fan matching the reference frame edge-to-edge
+        const y = delta * 76 + Math.sign(delta) * Math.pow(abs, 1.12) * 8;
+        const scale = clamp(1 - abs * 0.012, 0.88, 1.0);
+        const opacity = abs <= 5.4 ? 1 : Math.max(0, 1 - (abs - 5.4) / 1.8);
 
         el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(Math.round(100 - abs * 10));
-        el.style.pointerEvents = abs < 4.2 ? 'auto' : 'none';
+        el.style.pointerEvents = abs < 5.8 ? 'auto' : 'none';
 
         if (face) {
-          // Each face uses its own perspective() so faces never slice through neighbor spines
+          // Bold trapezoidal perspective matching screenshot — isolated per sleeve
           if (abs < 0.08) {
-            face.style.transform = 'perspective(640px) rotateX(90deg)';
+            face.style.transform = 'perspective(540px) rotateX(90deg)';
             face.style.opacity = '0';
           } else if (delta < 0) {
-            const angle = clamp(-84 + abs * 18, -82, -32);
+            const angle = clamp(-82 + abs * 14, -80, -34);
             face.style.transformOrigin = 'center top';
             face.style.top = '100%';
             face.style.bottom = 'auto';
-            face.style.transform = `perspective(640px) rotateX(${angle.toFixed(1)}deg)`;
-            face.style.opacity = clamp((abs - 0.06) * 1.6, 0, 1).toFixed(3);
+            face.style.transform = `perspective(540px) rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp((abs - 0.06) * 1.65, 0, 1).toFixed(3);
           } else {
-            const angle = clamp(84 - abs * 18, 32, 82);
+            const angle = clamp(82 - abs * 14, 34, 80);
             face.style.transformOrigin = 'center bottom';
             face.style.bottom = '100%';
             face.style.top = 'auto';
-            face.style.transform = `perspective(640px) rotateX(${angle.toFixed(1)}deg)`;
-            face.style.opacity = clamp((abs - 0.06) * 1.6, 0, 1).toFixed(3);
+            face.style.transform = `perspective(540px) rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp((abs - 0.06) * 1.65, 0, 1).toFixed(3);
           }
         }
       }
@@ -302,7 +315,16 @@ export default function MobileAfterHoursView({
 
   return (
     <div className="mah-root">
-      {/* Minimal top chrome matching video */}
+      {/* Atmospheric blurry vision background synced to active record cover */}
+      <div
+        ref={ambientBgRef}
+        className="mah-ambient-blur-bg"
+        style={{ backgroundImage: `url("${cover}")` }}
+        aria-hidden="true"
+      />
+      <div className="mah-ambient-vignette" aria-hidden="true" />
+
+      {/* Minimal top chrome floating over full-screen rack */}
       <div className="mah-topbar">
         <button
           type="button"

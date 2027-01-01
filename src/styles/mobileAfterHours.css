@@ -24,7 +24,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #0a0a0b;
+    background: #08080a;
     color: #f4f4f6;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
     user-select: none;
@@ -32,14 +32,50 @@
     touch-action: none;
   }
 
+  /* Blurry atmospheric vision behind the full-screen vinyl rack */
+  .mah-ambient-blur-bg {
+    position: fixed;
+    inset: -24px;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(52px) saturate(1.45) brightness(0.42);
+    transform: scale(1.16) translateZ(0);
+    transition: background-image 0.5s ease;
+    pointer-events: none;
+  }
+
+  .mah-ambient-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 6, 8, 0.24) 0%,
+      rgba(8, 8, 10, 0.72) 26%,
+      rgba(8, 8, 10, 0.88) 50%,
+      rgba(8, 8, 10, 0.72) 74%,
+      rgba(6, 6, 8, 0.42) 100%
+    );
+    pointer-events: none;
+  }
+
   /* ── Top Chrome ── */
   .mah-topbar {
-    position: relative;
-    z-index: 30;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 300;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: calc(env(safe-area-inset-top, 14px) + 10px) 18px 4px;
+    pointer-events: none;
+  }
+
+  .mah-topbar button {
+    pointer-events: auto;
   }
 
   .mah-top-btn {
@@ -72,13 +108,14 @@
     color: #ffffff;
   }
 
-  /* ── STAGE 1: Exact 3D Perspective Vinyl Record Crate ── */
+  /* ── STAGE 1: Full-Screen 3D Perspective Vinyl Record Crate ── */
   .mah-crate-view {
-    flex: 1;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-height: 0;
+    justify-content: flex-end;
     animation: mahReveal 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
@@ -94,14 +131,14 @@
   }
 
   .mah-crate-stage {
-    position: relative;
-    flex: 1;
-    min-height: 0;
+    position: fixed;
+    inset: 0;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
     touch-action: none;
+    z-index: 5;
   }
 
   /* Subtle brief tap ring like reference video */
@@ -141,7 +178,7 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: min(76vw, 294px);
+    width: min(86vw, 344px);
     height: 22px;
     will-change: transform, opacity;
     cursor: pointer;
@@ -201,11 +238,11 @@
     z-index: 1;
     left: 0;
     right: 0;
-    height: min(44vw, 174px);
+    height: min(50vw, 198px);
     overflow: hidden;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.58);
     will-change: transform, opacity;
   }
 
@@ -218,8 +255,16 @@
   }
 
   .mah-crate-footer {
-    padding: 10px 24px calc(env(safe-area-inset-bottom, 18px) + 24px);
-    background: linear-gradient(180deg, rgba(10, 10, 11, 0) 0%, rgba(10, 10, 11, 0.92) 38%, #0a0a0b 100%);
+    position: relative;
+    z-index: 260;
+    padding: 46px 24px calc(env(safe-area-inset-bottom, 18px) + 26px);
+    background: linear-gradient(
+      180deg,
+      rgba(8, 8, 10, 0) 0%,
+      rgba(8, 8, 10, 0.56) 40%,
+      rgba(8, 8, 10, 0.92) 100%
+    );
+    pointer-events: none;
   }
 
   .mah-hero-copy {
@@ -233,11 +278,14 @@
 
   /* ── STAGE 2: Exact Glossy Vinyl Turntable & Interactive Tonearm ── */
   .mah-turntable-view {
+    position: relative;
+    z-index: 20;
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     min-height: 0;
+    padding-top: calc(env(safe-area-inset-top, 14px) + 46px);
     animation: mahReveal 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
