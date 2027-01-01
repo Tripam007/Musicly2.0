@@ -9,6 +9,7 @@ import MobileMinimalUI from './components/MobileMinimalUI';
 import MobileLibraryView from './components/MobileLibraryView';
 import MobileMinimalLoader from './components/MobileMinimalLoader';
 import MobileVinylView from './components/MobileVinylView';
+import MobileAfterHoursView from './components/MobileAfterHoursView';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4163,9 +4164,32 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* 🌌 AFTERGLOW / AFTER HOURS — Mobile 3D Record Crate & Interactive Turntable */}
+      {currentScene?.id === 'afterglow' && (
+        <MobileAfterHoursView
+          tracks={allTracks}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          onSelectTrack={(track, shouldPlay = true) => {
+            if (!track) return;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+            setCurrentTrackId(track.id);
+            setIsPlaying(shouldPlay);
+            if (shouldPlay) {
+              audioEngine.playTrack(track, 0);
+            }
+          }}
+          onTogglePlay={togglePlay}
+          onNextTrack={handleNextTrack}
+          onPrevTrack={handlePrevTrack}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+        />
+      )}
+
       {/* 🌌 AFTERGLOW Immersive Editorial Cinematic Scene (9-Panel Continuous Scroll Film) */}
       <Suspense fallback={null}>
-      {currentScene?.id === 'afterglow' && (
+      {currentScene?.id === 'afterglow' && (typeof window === 'undefined' || window.innerWidth > 768) && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         {afterglowMode === 'classic' ? (
           <AfterglowScene

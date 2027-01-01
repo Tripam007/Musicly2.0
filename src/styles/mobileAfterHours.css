@@ -1,0 +1,500 @@
+/* ============================================================================
+   MOBILE AFTER HOURS — 3D Vinyl Record Crate & Interactive Turntable
+   Strictly mobile (<= 768px). Desktop AfterglowScene is completely untouched.
+   Pure GPU transforms (zero React rerenders per frame) for locked 60/120fps.
+   ============================================================================ */
+
+.mah-root {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body:has(.mah-root) .mobile-minimal-root,
+  body:has(.mah-root) .afterglow-scene-root,
+  body:has(.mah-root) .scene-skeleton-fallback,
+  body:has(.mah-root) .desktop-only-chrome {
+    display: none !important;
+  }
+
+  .mah-root {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #09090b;
+    color: #f4f4f6;
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  /* ── Top Chrome ── */
+  .mah-topbar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 14px) + 10px) 18px 6px;
+  }
+
+  .mah-top-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: rgba(244, 244, 246, 0.72);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mah-top-btn:active {
+    transform: scale(0.9);
+  }
+
+  .mah-skip-btn {
+    border: none;
+    background: transparent;
+    color: rgba(244, 244, 246, 0.56);
+    font-size: 0.92rem;
+    font-weight: 500;
+    padding: 6px 8px;
+    cursor: pointer;
+    letter-spacing: -0.01em;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mah-skip-btn:active {
+    color: #ffffff;
+  }
+
+  /* ── STAGE 1: 3D Perspective Vinyl Crate ── */
+  .mah-crate-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    animation: mahFadeIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes mahFadeIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .mah-crate-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+
+  .mah-focus-reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    z-index: 120;
+    pointer-events: none;
+  }
+
+  .mah-focus-reticle span {
+    position: absolute;
+    left: -1px;
+    top: -6px;
+    width: 2px;
+    height: 12px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  }
+
+  .mah-crate-perspective {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    perspective: 980px;
+    perspective-origin: 50% 50%;
+    transform-style: preserve-3d;
+  }
+
+  .mah-sleeve {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(74vw, 278px);
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    cursor: pointer;
+  }
+
+  .mah-sleeve-face {
+    width: 100%;
+    aspect-ratio: 1 / 0.56;
+    background: #17171a;
+    border-radius: 4px 4px 0 0;
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+  }
+
+  .mah-sleeve-face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .mah-sleeve-spine {
+    height: 22px;
+    padding: 0 10px;
+    background: linear-gradient(90deg, #1b1b1e 0%, #26262b 50%, #1b1b1e 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0 0 3px 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  .mah-spine-title {
+    color: #f4f4f6;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 58%;
+  }
+
+  .mah-spine-artist {
+    color: rgba(244, 244, 246, 0.56);
+    font-size: 0.62rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 38%;
+  }
+
+  .mah-crate-footer {
+    padding: 12px 24px calc(env(safe-area-inset-bottom, 18px) + 20px);
+    background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.94) 36%, #09090b 100%);
+  }
+
+  .mah-hero-copy {
+    margin: 0;
+    color: #f5f5f7;
+    font-size: 1.52rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  /* ── STAGE 2: Glossy Vinyl Turntable & Interactive Tonearm ── */
+  .mah-turntable-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    animation: mahFadeIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .mah-deck-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .mah-platter {
+    position: absolute;
+    left: -34vw;
+    top: 46%;
+    width: min(116vw, 440px);
+    height: min(116vw, 440px);
+    margin-top: calc(min(116vw, 440px) * -0.5);
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle at center, #0e0e10 0px, #0e0e10 2px, #19191d 3px, #101012 4px);
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.8),
+      inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: mahSpin 16s linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+
+  .mah-platter.is-spinning {
+    animation-play-state: running;
+  }
+
+  @keyframes mahSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .mah-platter-sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 15deg,
+      rgba(255, 255, 255, 0.0) 0deg,
+      rgba(255, 255, 255, 0.14) 32deg,
+      rgba(255, 255, 255, 0.0) 78deg,
+      rgba(255, 255, 255, 0.0) 180deg,
+      rgba(255, 255, 255, 0.12) 216deg,
+      rgba(255, 255, 255, 0.0) 262deg
+    );
+    pointer-events: none;
+  }
+
+  .mah-platter-label {
+    position: relative;
+    width: 38%;
+    height: 38%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #141416;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+  }
+
+  .mah-platter-label img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .mah-spindle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #0b0b0c;
+    border: 2px solid rgba(255, 255, 255, 0.36);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Machined Aluminum Tonearm */
+  .mah-arm-mount {
+    position: absolute;
+    right: 12px;
+    top: 10%;
+    width: 92px;
+    height: 320px;
+    pointer-events: none;
+  }
+
+  .mah-arm-base {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #222226 0%, #141416 70%, #0d0d0f 100%);
+    transform: translateX(-50%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.65);
+  }
+
+  .mah-arm-assembly {
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    width: 24px;
+    height: 256px;
+    margin-left: -12px;
+    transform-origin: 12px 0;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    will-change: transform;
+  }
+
+  .mah-arm-assembly:active {
+    cursor: grabbing;
+  }
+
+  .mah-arm-pivot {
+    position: absolute;
+    top: -18px;
+    left: -12px;
+    width: 48px;
+    height: 44px;
+    border-radius: 8px;
+    background: linear-gradient(145deg, #2d2d32 0%, #17171a 100%);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .mah-arm-rod {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    width: 9px;
+    height: 210px;
+    margin-left: -4.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8b8d94 0%, #e5e7ec 42%, #7d7f86 100%);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+  }
+
+  .mah-arm-headshell {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 28px;
+    height: 42px;
+    margin-left: -14px;
+    border-radius: 5px;
+    background: linear-gradient(160deg, #2c2c31 0%, #121215 100%);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mah-stylus-ring {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+  }
+
+  .mah-stylus-ring.is-pulse {
+    animation: mahPulseRing 1.9s ease-in-out infinite;
+  }
+
+  @keyframes mahPulseRing {
+    0%, 100% {
+      transform: scale(0.94);
+      opacity: 0.78;
+    }
+    50% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+  }
+
+  /* Footer */
+  .mah-turntable-footer {
+    padding: 8px 22px calc(env(safe-area-inset-bottom, 18px) + 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mah-now-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mah-now-title {
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mah-now-artist {
+    color: rgba(244, 244, 246, 0.56);
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mah-hero-copy.is-playing-copy {
+    font-size: 1.38rem;
+  }
+
+  .mah-action-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mah-mini-skip {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f4f6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mah-mini-skip:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .mah-continue-btn {
+    flex: 1;
+    height: 52px;
+    border-radius: 999px;
+    border: none;
+    background: #e9e9ec;
+    color: #111113;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .mah-continue-btn:active {
+    transform: scale(0.97);
+    background: #ffffff;
+  }
+}

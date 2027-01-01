@@ -1914,10 +1914,13 @@
 @media (max-width: 768px) {
   /* Zero-lag universal background focus blur whenever ANY modal box is open on mobile */
   body:has(.modal-overlay) .mv-root,
+  body:has(.modal-overlay) .mah-root,
   body:has(.modal-overlay) .mobile-minimal-root,
   body:has(.audio-settings-modal-backdrop) .mv-root,
+  body:has(.audio-settings-modal-backdrop) .mah-root,
   body:has(.audio-settings-modal-backdrop) .mobile-minimal-root,
   body:has(.feedback-modal-overlay) .mv-root,
+  body:has(.feedback-modal-overlay) .mah-root,
   body:has(.feedback-modal-overlay) .mobile-minimal-root {
     filter: blur(12px) brightness(0.76) !important;
     transform: translateZ(0) !important;
