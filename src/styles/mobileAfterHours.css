@@ -159,40 +159,26 @@
   }
 
   .mah-lang-option {
-    position: relative;
-    overflow: hidden;
     min-width: 122px;
     height: 38px;
     padding: 0 18px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: #1b1b20;
-    color: rgba(244, 244, 246, 0.9);
+    color: rgba(244, 244, 246, 0.92);
     font-size: 0.86rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     cursor: pointer;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
     opacity: 0;
-    transform: translate3d(0, -12px, 0) scale(0.9);
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.24s ease,
-      border-color 0.28s ease,
-      color 0.28s ease;
-    will-change: transform, opacity;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  .mah-lang-option::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: #ffffff;
-    transform: translate3d(-102%, 0, 0);
-    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: transform;
-    z-index: 1;
   }
 
   .mah-lang-option-label {
@@ -203,31 +189,32 @@
   .mah-lang-menu.is-open .mah-lang-option {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 0.3s ease,
-      border-color 0.28s ease,
-      color 0.28s ease;
+    transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.24s ease,
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
   }
 
   .mah-lang-option:active {
-    transform: scale(0.94);
+    background: #ffffff !important;
+    color: #111113 !important;
+    border-color: #ffffff !important;
+    transform: scale(0.95);
   }
 
-  .mah-lang-menu.is-open .mah-lang-option.is-active {
-    color: #111113;
-    border-color: #ffffff;
-    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.24);
-  }
-
-  .mah-lang-menu.is-open .mah-lang-option.is-active::before,
-  .mah-lang-menu.is-open .mah-lang-option.is-pulsing::before {
-    transform: translate3d(0, 0, 0);
+  .mah-lang-option.is-active,
+  .mah-lang-menu.is-open .mah-lang-option.is-active,
+  .mah-lang-option.is-pulsing,
+  .mah-lang-menu.is-open .mah-lang-option.is-pulsing {
+    background: #ffffff !important;
+    color: #111113 !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 6px 22px rgba(255, 255, 255, 0.32) !important;
   }
 
   .mah-lang-menu.is-open .mah-lang-option.is-pulsing {
-    color: #111113 !important;
-    border-color: #ffffff !important;
-    animation: mahLangPulse 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    animation: mahLangPulse 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   }
 
   @keyframes mahLangActiveBreathe {

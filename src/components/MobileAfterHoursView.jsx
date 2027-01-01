@@ -64,11 +64,12 @@ export default function MobileAfterHoursView({
       navigator.vibrate?.(16);
     } catch {}
     if (stage !== 'crate') setStage('crate');
+    // Immediately close cleanly right after the crisp white confirmation flash
     langCloseTimerRef.current = setTimeout(() => {
       setIsLangOpen(false);
       setPulsingLang(null);
       langCloseTimerRef.current = null;
-    }, 320);
+    }, 180);
   };
 
   const searchResults = useMemo(() => {
