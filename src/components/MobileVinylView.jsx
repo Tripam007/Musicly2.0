@@ -547,34 +547,33 @@ export default function MobileVinylView({
               </button>
             </div>
 
-            {isSearchOpen && (
-              <div className="mv-search-dropdown">
-                {searchResults.length === 0 ? (
-                  <div className="mv-search-empty">No matching songs</div>
-                ) : (
-                  searchResults.map((track) => (
-                    <button
-                      key={track.id}
-                      type="button"
-                      className={`mv-search-item ${track.id === currentTrack?.id ? 'is-current' : ''}`}
-                      onClick={() => handlePickSearchTrack(track)}
-                    >
-                      <img
-                        src={getSafeTrackCover(track.cover || track.coverUrl)}
-                        alt=""
-                        className="mv-search-thumb"
-                        onLoad={handleTrackCoverLoad}
-                        onError={handleTrackCoverError}
-                      />
-                      <span className="mv-search-meta">
-                        <span className="mv-search-title">{track.title}</span>
-                        <span className="mv-search-artist">{track.artist}</span>
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
+            <div className={`mv-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
+              {searchResults.length === 0 ? (
+                <div className="mv-search-empty">No matching songs</div>
+              ) : (
+                searchResults.map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    className={`mv-search-item ${track.id === currentTrack?.id ? 'is-current' : ''}`}
+                    onClick={() => handlePickSearchTrack(track)}
+                    tabIndex={isSearchOpen ? 0 : -1}
+                  >
+                    <img
+                      src={getSafeTrackCover(track.cover || track.coverUrl)}
+                      alt=""
+                      className="mv-search-thumb"
+                      onLoad={handleTrackCoverLoad}
+                      onError={handleTrackCoverError}
+                    />
+                    <span className="mv-search-meta">
+                      <span className="mv-search-title">{track.title}</span>
+                      <span className="mv-search-artist">{track.artist}</span>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
 
           <div className={`mv-pod-stage ${showLyrics ? 'with-lyrics' : ''}`}>
