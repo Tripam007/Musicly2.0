@@ -456,14 +456,31 @@ export default function MobileVinylView({
           <div className={`mv-pod-stage ${showLyrics ? 'with-lyrics' : ''}`}>
             <div className="mv-dual-pod">
               <span className="mv-pod-label">Session 1</span>
-              <div className={`mv-mini-disc ${isPlaying ? 'is-playing' : ''}`}>
+              <button
+                type="button"
+                className={`mv-mini-disc ${isPlaying ? 'is-playing' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePlay?.();
+                }}
+                aria-label={isPlaying ? 'Pause current song' : 'Play current song'}
+              >
                 <img src={cover} alt="" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                 <span className="mv-mini-dot" />
-              </div>
-              <div className={`mv-mini-disc secondary ${isPlaying ? 'is-playing' : ''}`}>
+              </button>
+              <button
+                type="button"
+                className={`mv-mini-disc secondary ${isPlaying ? 'is-playing' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onNextTrack) onNextTrack();
+                  else onTogglePlay?.();
+                }}
+                aria-label="Play next song"
+              >
                 <img src={nextCover} alt="" onLoad={handleTrackCoverLoad} onError={handleTrackCoverError} />
                 <span className="mv-mini-dot" />
-              </div>
+              </button>
             </div>
 
             {showLyrics && (

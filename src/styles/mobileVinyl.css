@@ -390,12 +390,20 @@
     width: 112px;
     height: 112px;
     border-radius: 50%;
+    border: none;
+    padding: 0;
     background: #141313;
     display: flex;
     align-items: center;
     justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     animation: mvSpin 12s linear infinite;
     animation-play-state: paused;
+  }
+
+  .mv-mini-disc:active {
+    filter: brightness(1.08);
   }
 
   .mv-mini-disc.is-playing {
