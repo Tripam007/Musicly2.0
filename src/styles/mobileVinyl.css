@@ -1083,6 +1083,35 @@
     transform: translate3d(0, 12vh, 0);
   }
 
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage.with-lyrics {
+    transform: translate3d(0, 8vh, 0);
+  }
+
+  .mv-dual-pod,
+  .mv-lyrics-box {
+    transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage.with-lyrics .mv-dual-pod {
+    transform: rotate(-10deg) translate3d(0, -34px, 0);
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage.with-lyrics .mv-lyrics-box {
+    transform: translate3d(0, 62px, 0);
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage.with-lyrics .mv-lyric-active {
+    font-size: 1.08rem;
+    letter-spacing: -0.01em;
+  }
+
+  .mv-controls-screen.is-deck-hidden .mv-pod-stage.with-lyrics .mv-lyric-side {
+    font-size: 0.82rem;
+  }
+
   .mv-restore-cross-btn {
     position: fixed;
     left: 18px;
