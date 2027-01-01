@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
+import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileAfterHours.css';
 
@@ -39,6 +40,35 @@ export default function MobileAfterHoursView({
   const [pickedIdx, setPickedIdx] = useState(-1);
   const [tapRing, setTapRing] = useState(null);
   const [tonearmEngaged, setTonearmEngaged] = useState(Boolean(isPlaying));
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!tracks || tracks.length === 0) return [];
+    if (!q) return tracks.slice(0, 6);
+    return filterAndRankItems(tracks, q, (t) => [
+      { value: t.title, weight: 3.0 },
+      { value: t.artist, weight: 2.2 },
+      { value: t.genre, weight: 1.4 },
+      { value: t.language, weight: 1.0 },
+    ]).slice(0, 8);
+  }, [tracks, searchQuery]);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      const t = setTimeout(() => searchInputRef.current?.focus(), 260);
+      return () => clearTimeout(t);
+    }
+  }, [isSearchOpen]);
+
+  const handlePickSearchTrack = (track) => {
+    onSelectTrack?.(track, true);
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    setStage('turntable');
+  };
 
   const crateTracks = useMemo(() => {
     if (!tracks || tracks.length === 0) return [];
@@ -314,7 +344,7 @@ export default function MobileAfterHoursView({
   const cover = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
 
   return (
-    <div className="mah-root">
+    <div className={`mah-root ${isSearchOpen ? 'is-search-open' : ''}`}>
       {/* Atmospheric blurry vision background synced to active record cover */}
       <div
         ref={ambientBgRef}
@@ -324,24 +354,111 @@ export default function MobileAfterHoursView({
       />
       <div className="mah-ambient-vignette" aria-hidden="true" />
 
+      {/* Focus blur backdrop when search is expanded */}
+      <div
+        className={`mah-search-backdrop ${isSearchOpen ? 'is-open' : ''}`}
+        onClick={() => {
+          setIsSearchOpen(false);
+          setSearchQuery('');
+        }}
+        aria-hidden="true"
+      />
+
       {/* Minimal top chrome floating over full-screen rack */}
       <div className="mah-topbar">
         <button
           type="button"
-          className="mah-top-btn"
+          className={`mah-top-btn ${isSearchOpen ? 'is-hidden' : ''}`}
           onClick={onOpenSceneModal}
           aria-label="Switch scene"
         >
           <ChevronDown size={22} strokeWidth={2} />
         </button>
 
-        <button
-          type="button"
-          className="mah-skip-btn"
-          onClick={() => setStage(stage === 'turntable' ? 'crate' : 'turntable')}
+        <div
+          className={`mah-search-expand ${isSearchOpen ? 'is-open' : ''}`}
+          onClick={() => {
+            if (!isSearchOpen) setIsSearchOpen(true);
+          }}
+          role={!isSearchOpen ? 'button' : undefined}
+          tabIndex={!isSearchOpen ? 0 : undefined}
+          aria-label={!isSearchOpen ? 'Search songs' : undefined}
+          onKeyDown={(e) => {
+            if (!isSearchOpen && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              setIsSearchOpen(true);
+            }
+          }}
         >
-          {stage === 'turntable' ? 'Skip' : 'Skip'}
-        </button>
+          <span className="mah-search-lead-btn" aria-hidden="true">
+            <Search size={19} strokeWidth={2.2} className="mah-search-lead-icon" />
+          </span>
+          <input
+            ref={searchInputRef}
+            type="text"
+            className="mah-search-input"
+            placeholder="Search songs, artists…"
+            value={searchQuery}
+            tabIndex={isSearchOpen ? 0 : -1}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setIsSearchOpen(false);
+                setSearchQuery('');
+              } else if (e.key === 'Enter' && searchResults[0]) {
+                handlePickSearchTrack(searchResults[0]);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="mah-search-close-btn"
+            tabIndex={isSearchOpen ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (searchQuery) {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              } else {
+                setIsSearchOpen(false);
+              }
+            }}
+            aria-label={searchQuery ? 'Clear search' : 'Close search'}
+          >
+            <X size={15} strokeWidth={2.4} />
+          </button>
+        </div>
+
+        <div
+          className={`mah-search-dropdown ${isSearchOpen ? 'is-open' : ''}`}
+          aria-hidden={!isSearchOpen}
+        >
+          {searchResults.length === 0 ? (
+            <div className="mah-search-empty">No matching songs</div>
+          ) : (
+            searchResults.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                className={`mah-search-item ${track.id === currentTrack?.id ? 'is-current' : ''}`}
+                onClick={() => handlePickSearchTrack(track)}
+                tabIndex={isSearchOpen ? 0 : -1}
+              >
+                <img
+                  src={getSafeTrackCover(track.cover || track.coverUrl)}
+                  alt=""
+                  className="mah-search-thumb"
+                  onLoad={handleTrackCoverLoad}
+                  onError={handleTrackCoverError}
+                />
+                <span className="mah-search-meta">
+                  <span className="mah-search-title">{track.title}</span>
+                  <span className="mah-search-artist">{track.artist}</span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
       </div>
 
       {stage !== 'turntable' ? (
