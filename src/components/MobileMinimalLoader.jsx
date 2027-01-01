@@ -55,11 +55,16 @@ function getActOpacity(idx, p) {
 }
 
 export default function MobileMinimalLoader({ onDone }) {
-  const [progress, setProgress] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isGone, setIsGone] = useState(false);
 
   const rootRef = useRef(null);
+  const bgRef = useRef(null);
+  const glowRef = useRef(null);
+  const scrimRefs = useRef([]);
+  const actRefs = useRef([]);
+  const ruleRefs = useRef([]);
+  const edgeFillRef = useRef(null);
   const targetRef = useRef(0);
   const currentRef = useRef(0);
   const touchStartYRef = useRef(null);
@@ -68,6 +73,50 @@ export default function MobileMinimalLoader({ onDone }) {
   const leavingRef = useRef(false);
   const lastTimeRef = useRef(null);
 
+  const applyFrameToDom = (p) => {
+    const easedBg = smoothstep(0, 1, p);
+    const bgScale = 1.02 + easedBg * 0.09;
+    const bgShiftY = -easedBg * 22;
+    const glowOpacity = smoothstep(0.28, 0.88, p) * 0.55;
+
+    if (bgRef.current) {
+      bgRef.current.style.transform = `translate3d(0, ${bgShiftY.toFixed(2)}px, 0) scale(${bgScale.toFixed(4)})`;
+    }
+    if (glowRef.current) {
+      glowRef.current.style.opacity = glowOpacity.toFixed(3);
+      glowRef.current.style.transform = `translate3d(0, ${((1 - easedBg) * 28).toFixed(2)}px, 0)`;
+    }
+    if (edgeFillRef.current) {
+      edgeFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+    }
+
+    for (let idx = 0; idx < ACTS.length; idx += 1) {
+      const opacity = getActOpacity(idx, p);
+      const scrimEl = scrimRefs.current[idx];
+      if (scrimEl) {
+        scrimEl.style.opacity = opacity.toFixed(3);
+      }
+
+      const actEl = actRefs.current[idx];
+      if (actEl) {
+        const center = idx === 0 ? 0.08 : idx === 1 ? 0.41 : idx === 2 ? 0.69 : 0.94;
+        const rel = center - p;
+        const yOffset = rel * 62;
+        const scale = 0.97 + opacity * 0.03;
+        actEl.style.opacity = opacity.toFixed(3);
+        actEl.style.transform = `translate3d(0, ${yOffset.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        if (ACTS[idx].isArrival) {
+          actEl.style.pointerEvents = opacity > 0.55 ? 'auto' : 'none';
+        }
+      }
+
+      const ruleEl = ruleRefs.current[idx];
+      if (ruleEl) {
+        ruleEl.style.transform = `scaleX(${Math.max(0.2, opacity).toFixed(3)})`;
+      }
+    }
+  };
+
   const enterApp = () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
@@ -75,11 +124,12 @@ export default function MobileMinimalLoader({ onDone }) {
     setTimeout(() => {
       setIsGone(true);
       onDone?.();
-    }, 760);
+    }, 640);
   };
 
-  // Instant, buttery auto-scroll with weighted inertial damping
+  // Instant, zero-React-rerender 60/120fps auto-scroll with weighted inertial damping
   useEffect(() => {
+    applyFrameToDom(0);
     let rafId;
     const AUTO_SPEED = 1 / 8600;
 
@@ -94,9 +144,8 @@ export default function MobileMinimalLoader({ onDone }) {
 
       const diff = targetRef.current - currentRef.current;
       if (Math.abs(diff) > 0.0002) {
-        // Silky critically-damped lerp
         currentRef.current += diff * 0.095;
-        setProgress(currentRef.current);
+        applyFrameToDom(currentRef.current);
       }
 
       if (currentRef.current >= 0.992 && !leavingRef.current) {
@@ -177,11 +226,6 @@ export default function MobileMinimalLoader({ onDone }) {
 
   if (isGone) return null;
 
-  const easedBg = smoothstep(0, 1, progress);
-  const bgScale = 1.02 + easedBg * 0.09;
-  const bgShiftY = -easedBg * 22;
-  const glowOpacity = smoothstep(0.28, 0.88, progress) * 0.55;
-
   return (
     <div
       ref={rootRef}
@@ -190,18 +234,22 @@ export default function MobileMinimalLoader({ onDone }) {
     >
       {/* Slowly gliding alpine dusk canvas */}
       <div
+        ref={bgRef}
         className="mml-story-bg"
         style={{
-          transform: `translate3d(0, ${bgShiftY}px, 0) scale(${bgScale})`,
+          transform: 'translate3d(0, 0, 0) scale(1.02)',
+          willChange: 'transform',
         }}
       />
 
       {/* Warm rising horizon glow for cinematic depth */}
       <div
+        ref={glowRef}
         className="mml-story-glow"
         style={{
-          opacity: glowOpacity,
-          transform: `translate3d(0, ${(1 - easedBg) * 28}px, 0)`,
+          opacity: 0,
+          transform: 'translate3d(0, 28px, 0)',
+          willChange: 'transform, opacity',
         }}
       />
 
@@ -209,10 +257,14 @@ export default function MobileMinimalLoader({ onDone }) {
       {ACTS.map((act, idx) => (
         <div
           key={`scrim-${act.index}`}
+          ref={(el) => {
+            scrimRefs.current[idx] = el;
+          }}
           className="mml-story-scrim"
           style={{
             background: act.scrim,
-            opacity: getActOpacity(idx, progress),
+            opacity: idx === 0 ? 1 : 0,
+            willChange: 'opacity',
           }}
         />
       ))}
@@ -222,64 +274,64 @@ export default function MobileMinimalLoader({ onDone }) {
 
       {/* 4 Editorial Story Acts */}
       <div className="mml-story-stage">
-        {ACTS.map((act, idx) => {
-          const opacity = getActOpacity(idx, progress);
-          const center = idx === 0 ? 0.08 : idx === 1 ? 0.41 : idx === 2 ? 0.69 : 0.94;
-          const rel = center - progress;
-          const yOffset = rel * 62;
-          const scale = 0.97 + opacity * 0.03;
-
-          return (
-            <div
-              key={act.index}
-              className="mml-story-act"
-              style={{
-                opacity,
-                transform: `translate3d(0, ${yOffset}px, 0) scale(${scale})`,
-                pointerEvents: act.isArrival && opacity > 0.55 ? 'auto' : 'none',
+        {ACTS.map((act, idx) => (
+          <div
+            key={act.index}
+            ref={(el) => {
+              actRefs.current[idx] = el;
+            }}
+            className="mml-story-act"
+            style={{
+              opacity: idx === 0 ? 1 : 0,
+              transform: 'translate3d(0, 0, 0) scale(1)',
+              pointerEvents: 'none',
+              willChange: 'transform, opacity',
+            }}
+          >
+            <span className="mml-story-tag">{act.tag}</span>
+            <span
+              ref={(el) => {
+                ruleRefs.current[idx] = el;
               }}
-            >
-              <span className="mml-story-tag">{act.tag}</span>
-              <span
-                className="mml-story-rule"
-                style={{ transform: `scaleX(${Math.max(0.2, opacity)})` }}
-                aria-hidden="true"
-              />
+              className="mml-story-rule"
+              style={{ transform: `scaleX(${idx === 0 ? 1 : 0.2})`, willChange: 'transform' }}
+              aria-hidden="true"
+            />
 
-              {act.isBrand ? (
-                <div className="mml-story-brand-row">
-                  <h1 className="mml-story-brand">Musicly</h1>
-                  <Music size={24} strokeWidth={1.9} className="mml-story-note" />
-                </div>
-              ) : (
-                <h2 className="mml-story-headline">
-                  {act.lines.map((part, i) => (
-                    <span key={i} className="mml-story-line">
-                      {part.before || ''}
-                      {part.em ? <em className="mml-story-em">{part.em}</em> : null}
-                    </span>
-                  ))}
-                </h2>
-              )}
+            {act.isBrand ? (
+              <div className="mml-story-brand-row">
+                <h1 className="mml-story-brand">Musicly</h1>
+                <Music size={24} strokeWidth={1.9} className="mml-story-note" />
+              </div>
+            ) : (
+              <h2 className="mml-story-headline">
+                {act.lines.map((part, i) => (
+                  <span key={i} className="mml-story-line">
+                    {part.before || ''}
+                    {part.em ? <em className="mml-story-em">{part.em}</em> : null}
+                  </span>
+                ))}
+              </h2>
+            )}
 
-              <p className="mml-story-sub">{act.subtitle}</p>
+            <p className="mml-story-sub">{act.subtitle}</p>
 
-              {act.isArrival && (
-                <button type="button" className="mml-story-enter" onClick={enterApp}>
-                  <span>Enter Musicly</span>
-                  <ArrowRight size={16} strokeWidth={2.1} />
-                </button>
-              )}
-            </div>
-          );
-        })}
+            {act.isArrival && (
+              <button type="button" className="mml-story-enter" onClick={enterApp}>
+                <span>Enter Musicly</span>
+                <ArrowRight size={16} strokeWidth={2.1} />
+              </button>
+            )}
+          </div>
+        ))}
       </div>
 
       {/* Whisper-thin seamless horizon progress line flush on bottom edge */}
       <div className="mml-story-edge-track" aria-hidden="true">
         <div
+          ref={edgeFillRef}
           className="mml-story-edge-fill"
-          style={{ transform: `scaleX(${progress})` }}
+          style={{ transform: 'scaleX(0)', willChange: 'transform' }}
         />
       </div>
     </div>
