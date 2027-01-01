@@ -231,18 +231,38 @@ export default function MobileAfterHoursView({
 
     const tick = () => {
       if (!isDraggingRef.current) {
+        const nextRaw = scrollTargetRef.current + velocityRef.current;
         if (Math.abs(velocityRef.current) > 0.0008) {
-          scrollTargetRef.current = clamp(scrollTargetRef.current + velocityRef.current, -0.35, maxIdx + 0.35);
-          velocityRef.current *= 0.92;
+          scrollTargetRef.current = nextRaw;
+          // Extra edge friction when momentum pushes past top/bottom boundary
+          if (scrollTargetRef.current < 0 || scrollTargetRef.current > maxIdx) {
+            velocityRef.current *= 0.62;
+            const bound = scrollTargetRef.current < 0 ? 0 : maxIdx;
+            scrollTargetRef.current += (bound - scrollTargetRef.current) * 0.16;
+          } else {
+            velocityRef.current *= 0.92;
+          }
         } else {
+          // Smooth spring snap back from rubber-band edge or between sleeves
           const snapped = clamp(Math.round(scrollTargetRef.current), 0, maxIdx);
-          scrollTargetRef.current += (snapped - scrollTargetRef.current) * 0.14;
+          const stiffness = (scrollTargetRef.current < 0 || scrollTargetRef.current > maxIdx) ? 0.18 : 0.14;
+          scrollTargetRef.current += (snapped - scrollTargetRef.current) * stiffness;
         }
       }
 
-      const diff = scrollTargetRef.current - scrollCurrentRef.current;
-      if (Math.abs(diff) > 0.0005) {
-        scrollCurrentRef.current += diff * 0.18;
+      // Asymptotic iOS-style rubber-band resistance past 0 or maxIdx
+      let visualTarget = scrollTargetRef.current;
+      if (visualTarget < 0) {
+        const abs = Math.abs(visualTarget);
+        visualTarget = -(1 - 1 / (abs * 0.55 / 1.25 + 1)) * 1.25;
+      } else if (visualTarget > maxIdx) {
+        const abs = visualTarget - maxIdx;
+        visualTarget = maxIdx + (1 - 1 / (abs * 0.55 / 1.25 + 1)) * 1.25;
+      }
+
+      const diff = visualTarget - scrollCurrentRef.current;
+      if (Math.abs(diff) > 0.0004) {
+        scrollCurrentRef.current += diff * 0.2;
         paint(scrollCurrentRef.current);
       }
 
@@ -283,8 +303,8 @@ export default function MobileAfterHoursView({
       movedDistRef.current += Math.abs(dy);
 
       const deltaIdx = dy / 70;
-      scrollTargetRef.current = clamp(scrollTargetRef.current + deltaIdx, -0.45, maxIdx + 0.45);
-      velocityRef.current = clamp((deltaIdx / dt) * 16, -0.48, 0.48);
+      scrollTargetRef.current = clamp(scrollTargetRef.current + deltaIdx, -3.5, maxIdx + 3.5);
+      velocityRef.current = clamp((deltaIdx / dt) * 16, -0.52, 0.52);
     };
 
     const onTouchEnd = () => {
@@ -294,8 +314,9 @@ export default function MobileAfterHoursView({
 
     const onWheel = (e) => {
       e.preventDefault();
-      velocityRef.current = 0;
-      scrollTargetRef.current = clamp(scrollTargetRef.current + e.deltaY / 130, 0, maxIdx);
+      const step = e.deltaY / 130;
+      velocityRef.current = clamp(step * 0.24, -0.28, 0.28);
+      scrollTargetRef.current = clamp(scrollTargetRef.current + step * 0.72, -2.2, maxIdx + 2.2);
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });

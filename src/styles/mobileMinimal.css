@@ -2050,6 +2050,8 @@
     margin-right: 0 !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: auto !important;
   }
 
   html body .scene-panel .scenes-scroll-container::-webkit-scrollbar,

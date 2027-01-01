@@ -120,6 +120,70 @@ export default function MobileLibraryView({
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('songs'); // 'songs' | 'playlists'
   const inputRef = useRef(null);
+  const listRef = useRef(null);
+
+  // Silky 60fps iOS rubber-band overscroll past top/bottom edges
+  useEffect(() => {
+    const el = listRef.current;
+    if (!isOpen || !el) return;
+    let startY = null;
+    let pulling = false;
+    let pullOffset = 0;
+    const maxPull = 76;
+
+    const damp = (d) => {
+      const sign = Math.sign(d);
+      const abs = Math.abs(d);
+      return sign * (1 - 1 / ((abs * 0.52) / maxPull + 1)) * maxPull;
+    };
+
+    const onStart = (e) => {
+      startY = e.touches?.[0]?.clientY ?? null;
+      pulling = false;
+      pullOffset = 0;
+      el.style.transition = 'none';
+    };
+
+    const onMove = (e) => {
+      if (startY === null) return;
+      const y = e.touches?.[0]?.clientY;
+      if (typeof y !== 'number') return;
+      const dy = y - startY;
+      const atTop = el.scrollTop <= 0;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+
+      if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+        pulling = true;
+        pullOffset = damp(dy);
+        el.style.transform = `translate3d(0, ${pullOffset.toFixed(1)}px, 0)`;
+      } else if (pulling) {
+        pulling = false;
+        pullOffset = 0;
+        el.style.transform = 'translate3d(0, 0, 0)';
+      }
+    };
+
+    const onEnd = () => {
+      startY = null;
+      if (pulling || pullOffset !== 0) {
+        el.style.transition = 'transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0, 0, 0)';
+        pulling = false;
+        pullOffset = 0;
+      }
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: true });
+    el.addEventListener('touchend', onEnd, { passive: true });
+    el.addEventListener('touchcancel', onEnd, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && autoFocusSearch) {
@@ -266,7 +330,7 @@ export default function MobileLibraryView({
         </div>
 
         {/* Clean Frameless Song List (memoized + content-visibility for buttery 60/120fps scroll) */}
-        <div className="mlv-list">
+        <div ref={listRef} className="mlv-list">
           {filteredTracks.length === 0 ? (
             <div className="mlv-empty">No songs found</div>
           ) : (
