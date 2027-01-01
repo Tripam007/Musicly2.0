@@ -99,36 +99,35 @@ export default function MobileAfterHoursView({
           continue;
         }
 
-        // Exact vertical fan spacing matching MD Vinyl video
-        const y = delta * 58 + Math.sign(delta) * Math.pow(abs, 1.24) * 10;
-        const z = -abs * 18;
-        const scale = clamp(1 - abs * 0.018, 0.86, 1.0);
+        // Exact vertical fan spacing matching MD Vinyl video — zero 3D intersection
+        const y = delta * 56 + Math.sign(delta) * Math.pow(abs, 1.18) * 8;
+        const scale = clamp(1 - abs * 0.02, 0.86, 1.0);
         const opacity = abs <= 3.6 ? 1 : Math.max(0, 1 - (abs - 3.6) / 1.4);
 
-        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(Math.round(100 - abs * 8));
+        el.style.zIndex = String(Math.round(100 - abs * 10));
         el.style.pointerEvents = abs < 4.2 ? 'auto' : 'none';
 
         if (face) {
-          // Upper sleeves hang DOWN below their spine; lower sleeves project UP above their spine
-          if (abs < 0.06) {
-            face.style.transform = 'rotateX(90deg)';
+          // Each face uses its own perspective() so faces never slice through neighbor spines
+          if (abs < 0.08) {
+            face.style.transform = 'perspective(640px) rotateX(90deg)';
             face.style.opacity = '0';
           } else if (delta < 0) {
-            const angle = clamp(-90 + abs * 22, -88, -22);
+            const angle = clamp(-84 + abs * 18, -82, -32);
             face.style.transformOrigin = 'center top';
             face.style.top = '100%';
             face.style.bottom = 'auto';
-            face.style.transform = `rotateX(${angle.toFixed(1)}deg)`;
-            face.style.opacity = clamp(abs * 1.45, 0, 1).toFixed(3);
+            face.style.transform = `perspective(640px) rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp((abs - 0.06) * 1.6, 0, 1).toFixed(3);
           } else {
-            const angle = clamp(90 - abs * 22, 22, 88);
+            const angle = clamp(84 - abs * 18, 32, 82);
             face.style.transformOrigin = 'center bottom';
             face.style.bottom = '100%';
             face.style.top = 'auto';
-            face.style.transform = `rotateX(${angle.toFixed(1)}deg)`;
-            face.style.opacity = clamp(abs * 1.45, 0, 1).toFixed(3);
+            face.style.transform = `perspective(640px) rotateX(${angle.toFixed(1)}deg)`;
+            face.style.opacity = clamp((abs - 0.06) * 1.6, 0, 1).toFixed(3);
           }
         }
       }
