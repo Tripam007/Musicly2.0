@@ -33,6 +33,66 @@ function formatDuration(dur) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+const MobileTrackRow = React.memo(function MobileTrackRow({
+  track,
+  liked,
+  isCurrent,
+  onSelectTrack,
+  onToggleFavorite,
+}) {
+  return (
+    <div
+      className={`mlv-row ${isCurrent ? 'current' : ''}`}
+      onClick={() => onSelectTrack?.(track, true, false, null)}
+    >
+      <div className="mlv-row-cover-wrap">
+        <img
+          src={getSafeTrackCover(track.cover || track.coverUrl)}
+          alt={track.title}
+          className="mlv-row-cover"
+          loading="lazy"
+          decoding="async"
+          width="50"
+          height="50"
+          onLoad={handleTrackCoverLoad}
+          onError={handleTrackCoverError}
+        />
+      </div>
+
+      <div className="mlv-row-meta">
+        <div className="mlv-row-title">{track.title}</div>
+        <div className="mlv-row-artist">{track.artist}</div>
+      </div>
+
+      <div className="mlv-row-right">
+        <span className="mlv-row-dur">{formatDuration(track.duration)}</span>
+        <button
+          type="button"
+          className={`mlv-row-icon-btn ${liked ? 'liked' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite?.(track.id);
+          }}
+          aria-label={liked ? 'Unlike' : 'Like'}
+        >
+          <Heart size={18} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
+        </button>
+        <button
+          type="button"
+          className="mlv-row-icon-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectTrack?.(track, true, false, null);
+          }}
+          aria-label="Play song"
+        >
+          <MoreVertical size={17} strokeWidth={2} />
+        </button>
+      </div>
+    </div>
+  );
+});
+
 export default function MobileLibraryView({
   isOpen,
   onClose,
@@ -205,64 +265,21 @@ export default function MobileLibraryView({
           })}
         </div>
 
-        {/* Clean Frameless Song List */}
+        {/* Clean Frameless Song List (memoized + content-visibility for buttery 60/120fps scroll) */}
         <div className="mlv-list">
           {filteredTracks.length === 0 ? (
             <div className="mlv-empty">No songs found</div>
           ) : (
-            filteredTracks.map((track) => {
-              const liked = favorites.includes(track.id);
-              const isCurrent = currentTrack?.id === track.id;
-              return (
-                <div
-                  key={track.id}
-                  className={`mlv-row ${isCurrent ? 'current' : ''}`}
-                  onClick={() => onSelectTrack?.(track, true, false, null)}
-                >
-                  <div className="mlv-row-cover-wrap">
-                    <img
-                      src={getSafeTrackCover(track.cover || track.coverUrl)}
-                      alt={track.title}
-                      className="mlv-row-cover"
-                      loading="lazy"
-                      onLoad={handleTrackCoverLoad}
-                      onError={handleTrackCoverError}
-                    />
-                  </div>
-
-                  <div className="mlv-row-meta">
-                    <div className="mlv-row-title">{track.title}</div>
-                    <div className="mlv-row-artist">{track.artist}</div>
-                  </div>
-
-                  <div className="mlv-row-right">
-                    <span className="mlv-row-dur">{formatDuration(track.duration)}</span>
-                    <button
-                      type="button"
-                      className={`mlv-row-icon-btn ${liked ? 'liked' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleFavorite?.(track.id);
-                      }}
-                      aria-label={liked ? 'Unlike' : 'Like'}
-                    >
-                      <Heart size={18} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
-                    </button>
-                    <button
-                      type="button"
-                      className="mlv-row-icon-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectTrack?.(track, true, false, null);
-                      }}
-                      aria-label="Play song"
-                    >
-                      <MoreVertical size={17} strokeWidth={2} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
+            filteredTracks.map((track) => (
+              <MobileTrackRow
+                key={track.id}
+                track={track}
+                liked={favorites.includes(track.id)}
+                isCurrent={currentTrack?.id === track.id}
+                onSelectTrack={onSelectTrack}
+                onToggleFavorite={onToggleFavorite}
+              />
+            ))
           )}
         </div>
 

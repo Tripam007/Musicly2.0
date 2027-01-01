@@ -852,17 +852,24 @@
     border-color: #f2ede6;
   }
 
-  /* Frameless Song List */
+  /* Frameless Song List — GPU-promoted + soft edge fade + content-visibility for 120fps scroll */
   .mlv-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
     scrollbar-width: none;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 2px 0 8px;
+    padding: 8px 0 12px;
+    transform: translate3d(0, 0, 0);
+    will-change: scroll-position;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
   }
 
   .mlv-list::-webkit-scrollbar {
@@ -885,6 +892,9 @@
     border-radius: 12px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    content-visibility: auto;
+    contain-intrinsic-size: 58px;
+    contain: layout style paint;
   }
 
   .mlv-row:active {
@@ -902,7 +912,7 @@
     overflow: hidden;
     flex-shrink: 0;
     background: #232220;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+    transform: translateZ(0);
   }
 
   .mlv-row-cover {
