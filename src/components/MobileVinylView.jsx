@@ -529,23 +529,33 @@ export default function MobileVinylView({
 
             <h2 className={`mv-ctrl-heading ${isSearchOpen ? 'is-dimmed' : ''}`}>vinyl controls</h2>
 
-            <button
-              type="button"
-              className="mv-icon-btn"
-              onClick={() => setIsSearchOpen(true)}
-              aria-label="Search songs"
-            >
-              <Search size={20} strokeWidth={2.2} />
-            </button>
+            <span className="mv-search-slot-spacer" aria-hidden="true" />
 
-            <div className={`mv-search-expand ${isSearchOpen ? 'is-open' : ''}`}>
-              <Search size={17} strokeWidth={2.2} className="mv-search-lead-icon" />
+            <div
+              className={`mv-search-expand ${isSearchOpen ? 'is-open' : ''}`}
+              onClick={() => {
+                if (!isSearchOpen) setIsSearchOpen(true);
+              }}
+              role={!isSearchOpen ? 'button' : undefined}
+              tabIndex={!isSearchOpen ? 0 : undefined}
+              aria-label={!isSearchOpen ? 'Search songs' : undefined}
+              onKeyDown={(e) => {
+                if (!isSearchOpen && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  setIsSearchOpen(true);
+                }
+              }}
+            >
+              <span className="mv-search-lead-btn" aria-hidden="true">
+                <Search size={19} strokeWidth={2.2} className="mv-search-lead-icon" />
+              </span>
               <input
                 ref={searchInputRef}
                 type="text"
                 className="mv-search-input"
                 placeholder="Search songs, artists…"
                 value={searchQuery}
+                tabIndex={isSearchOpen ? 0 : -1}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
@@ -559,7 +569,9 @@ export default function MobileVinylView({
               <button
                 type="button"
                 className="mv-search-close-btn"
-                onClick={() => {
+                tabIndex={isSearchOpen ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
                   if (searchQuery) {
                     setSearchQuery('');
                     searchInputRef.current?.focus();
@@ -569,7 +581,7 @@ export default function MobileVinylView({
                 }}
                 aria-label={searchQuery ? 'Clear search' : 'Close search'}
               >
-                <X size={16} strokeWidth={2.4} />
+                <X size={15} strokeWidth={2.4} />
               </button>
             </div>
 
