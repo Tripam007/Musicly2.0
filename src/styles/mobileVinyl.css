@@ -703,24 +703,6 @@
     opacity: 0;
   }
 
-  .mv-search-trigger-icon {
-    animation: mvSearchScan 2.2s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  .mv-controls-screen.is-search-open .mv-search-trigger-icon {
-    animation-play-state: paused;
-  }
-
-  @keyframes mvSearchScan {
-    0%, 100% {
-      transform: translate3d(-2.5px, 0, 0) rotate(-7deg);
-    }
-    50% {
-      transform: translate3d(2.5px, 0, 0) rotate(7deg);
-    }
-  }
-
   /* ── Expanding Search Pill (Right Icon Origin) ── */
   .mv-search-expand {
     position: absolute;
