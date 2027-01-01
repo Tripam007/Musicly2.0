@@ -46,8 +46,30 @@ export default function MobileAfterHoursView({
   const [searchQuery, setSearchQuery] = useState('');
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [selectedLang, setSelectedLang] = useState('All');
+  const [pulsingLang, setPulsingLang] = useState(null);
   const [priorityTrack, setPriorityTrack] = useState(null);
   const searchInputRef = useRef(null);
+  const langCloseTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (langCloseTimerRef.current) clearTimeout(langCloseTimerRef.current);
+  }, []);
+
+  const handleSelectLanguageOption = (lang) => {
+    if (langCloseTimerRef.current) clearTimeout(langCloseTimerRef.current);
+    setPriorityTrack(null);
+    setSelectedLang(lang);
+    setPulsingLang(lang);
+    try {
+      navigator.vibrate?.(14);
+    } catch {}
+    if (stage !== 'crate') setStage('crate');
+    langCloseTimerRef.current = setTimeout(() => {
+      setIsLangOpen(false);
+      setPulsingLang(null);
+      langCloseTimerRef.current = null;
+    }, 280);
+  };
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim();
@@ -423,23 +445,19 @@ export default function MobileAfterHoursView({
           <div className={`mah-lang-menu ${isLangOpen ? 'is-open' : ''}`} aria-hidden={!isLangOpen}>
             {LANG_OPTIONS.map((lang, i) => {
               const isActive = selectedLang === lang;
+              const isPulsing = pulsingLang === lang;
               return (
                 <button
                   key={lang}
                   type="button"
-                  className={`mah-lang-option ${isActive ? 'is-active' : ''}`}
+                  className={`mah-lang-option ${isActive ? 'is-active' : ''} ${isPulsing ? 'is-pulsing' : ''}`}
                   style={{
                     transitionDelay: isLangOpen
                       ? `${i * 42}ms`
                       : `${(LANG_OPTIONS.length - 1 - i) * 24}ms`,
                   }}
                   tabIndex={isLangOpen ? 0 : -1}
-                  onClick={() => {
-                    setPriorityTrack(null);
-                    setSelectedLang(lang);
-                    setIsLangOpen(false);
-                    if (stage !== 'crate') setStage('crate');
-                  }}
+                  onClick={() => handleSelectLanguageOption(lang)}
                 >
                   {lang}
                 </button>
