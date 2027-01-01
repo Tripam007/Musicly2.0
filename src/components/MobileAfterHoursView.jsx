@@ -68,7 +68,7 @@ export default function MobileAfterHoursView({
       setIsLangOpen(false);
       setPulsingLang(null);
       langCloseTimerRef.current = null;
-    }, 520);
+    }, 320);
   };
 
   const searchResults = useMemo(() => {

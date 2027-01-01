@@ -32,16 +32,16 @@
     touch-action: none;
   }
 
-  /* Blurry atmospheric vision behind the full-screen vinyl rack */
+  /* Blurry atmospheric vision behind the full-screen vinyl rack (lightweight GPU pass) */
   .mah-ambient-blur-bg {
     position: fixed;
     inset: -24px;
     z-index: 0;
     background-size: cover;
     background-position: center;
-    filter: blur(52px) saturate(1.45) brightness(0.42);
-    transform: scale(1.16) translateZ(0);
-    transition: background-image 0.5s ease;
+    filter: blur(28px) saturate(1.4) brightness(0.42);
+    transform: scale(1.14) translateZ(0);
+    transition: background-image 0.45s ease;
     pointer-events: none;
   }
 
@@ -216,8 +216,7 @@
   .mah-lang-menu.is-open .mah-lang-option.is-active {
     color: #111113;
     border-color: #ffffff;
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35), 0 8px 24px rgba(255, 255, 255, 0.28);
-    animation: mahLangActiveBreathe 1.9s ease-in-out infinite;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.24);
   }
 
   .mah-lang-menu.is-open .mah-lang-option.is-active::before,
@@ -228,7 +227,7 @@
   .mah-lang-menu.is-open .mah-lang-option.is-pulsing {
     color: #111113 !important;
     border-color: #ffffff !important;
-    animation: mahLangPulse 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    animation: mahLangPulse 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   }
 
   @keyframes mahLangActiveBreathe {
@@ -255,17 +254,15 @@
     }
   }
 
-  /* ── Expanding Icon-to-Search-Bar Morph (same as Vinyl scene, dark obsidian palette) ── */
+  /* ── Expanding Icon-to-Search-Bar Morph (zero-lag dark scrim, no triple blur!) ── */
   .mah-search-backdrop {
     position: fixed;
     inset: 0;
     z-index: 280;
-    background: rgba(8, 8, 10, 0.56);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgba(6, 6, 8, 0.78);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity;
   }
 
@@ -276,10 +273,9 @@
 
   .mah-root.is-search-open .mah-crate-view,
   .mah-root.is-search-open .mah-turntable-view {
-    filter: blur(12px) saturate(0.85);
-    opacity: 0.65;
+    opacity: 0.38;
     pointer-events: none;
-    transition: filter 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+    transition: opacity 0.26s ease;
   }
 
   .mah-search-expand {
