@@ -68,7 +68,7 @@ export default function MobileAfterHoursView({
       setIsLangOpen(false);
       setPulsingLang(null);
       langCloseTimerRef.current = null;
-    }, 420);
+    }, 520);
   };
 
   const searchResults = useMemo(() => {
@@ -481,7 +481,7 @@ export default function MobileAfterHoursView({
                   tabIndex={isLangOpen ? 0 : -1}
                   onClick={() => handleSelectLanguageOption(lang)}
                 >
-                  {lang}
+                  <span className="mah-lang-option-label">{lang}</span>
                 </button>
               );
             })}
