@@ -4350,6 +4350,15 @@ export default function App() {
           isFavorite={favorites.includes(currentTrack?.id)}
           onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
           onOpenSceneModal={() => setIsSceneOpen(true)}
+          tracks={allTracks}
+          onSelectTrack={(track) => {
+            if (!track) return;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+            setCurrentTrackId(track.id);
+            setIsPlaying(true);
+            audioEngine.playTrack(track, 0);
+          }}
         />
       )}
       {currentScene?.id === 'vinyl' && (

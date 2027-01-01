@@ -7,7 +7,9 @@ import {
   Play,
   Pause,
   X,
+  Search,
 } from 'lucide-react';
+import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileVinyl.css';
 
@@ -222,13 +224,37 @@ export default function MobileVinylView({
   isFavorite,
   onToggleFavorite,
   onOpenSceneModal,
+  tracks = [],
+  onSelectTrack,
 }) {
   const [showControls, setShowControls] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
   const [lyricsState, setLyricsState] = useState({ loading: false, synced: [], plain: [] });
   const [isDeckHidden, setIsDeckHidden] = useState(false);
   const [showRestoreBtn, setShowRestoreBtn] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const restoreTimerRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!tracks || tracks.length === 0) return [];
+    if (!q) return tracks.slice(0, 6);
+    return filterAndRankItems(tracks, q, (t) => [
+      { value: t.title, weight: 3.0 },
+      { value: t.artist, weight: 2.2 },
+      { value: t.genre, weight: 1.4 },
+      { value: t.language, weight: 1.0 },
+    ]).slice(0, 8);
+  }, [tracks, searchQuery]);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      const t = setTimeout(() => searchInputRef.current?.focus(), 140);
+      return () => clearTimeout(t);
+    }
+  }, [isSearchOpen]);
 
   const clearRestoreTimer = () => {
     if (restoreTimerRef.current) {
@@ -243,10 +269,17 @@ export default function MobileVinylView({
     e.stopPropagation();
     clearRestoreTimer();
     setShowRestoreBtn(false);
+    setIsSearchOpen(false);
+    setSearchQuery('');
     setIsDeckHidden(true);
   };
 
   const handleControlsOpenSpaceTap = () => {
+    if (isSearchOpen) {
+      setIsSearchOpen(false);
+      setSearchQuery('');
+      return;
+    }
     if (!isDeckHidden) return;
     setShowRestoreBtn(true);
     clearRestoreTimer();
@@ -266,8 +299,16 @@ export default function MobileVinylView({
   const handleCloseControls = () => {
     clearRestoreTimer();
     setShowRestoreBtn(false);
+    setIsSearchOpen(false);
+    setSearchQuery('');
     setIsDeckHidden(false);
     setShowControls(false);
+  };
+
+  const handlePickSearchTrack = (track) => {
+    onSelectTrack?.(track);
+    setIsSearchOpen(false);
+    setSearchQuery('');
   };
 
   useEffect(() => {
@@ -440,7 +481,7 @@ export default function MobileVinylView({
             <X size={20} strokeWidth={2.3} />
           </button>
 
-          <div className="mv-ctrl-topbar">
+          <div className="mv-ctrl-topbar" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="mv-icon-btn"
@@ -449,8 +490,81 @@ export default function MobileVinylView({
             >
               <ChevronDown size={24} strokeWidth={2.2} />
             </button>
-            <h2 className="mv-ctrl-heading">vinyl controls</h2>
-            <span />
+
+            <h2 className={`mv-ctrl-heading ${isSearchOpen ? 'is-dimmed' : ''}`}>vinyl controls</h2>
+
+            <button
+              type="button"
+              className="mv-icon-btn"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Search songs"
+            >
+              <Search size={20} strokeWidth={2.2} />
+            </button>
+
+            <div className={`mv-search-expand ${isSearchOpen ? 'is-open' : ''}`}>
+              <Search size={17} strokeWidth={2.2} className="mv-search-lead-icon" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="mv-search-input"
+                placeholder="Search songs, artists…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setIsSearchOpen(false);
+                    setSearchQuery('');
+                  } else if (e.key === 'Enter' && searchResults[0]) {
+                    handlePickSearchTrack(searchResults[0]);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="mv-search-close-btn"
+                onClick={() => {
+                  if (searchQuery) {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  } else {
+                    setIsSearchOpen(false);
+                  }
+                }}
+                aria-label={searchQuery ? 'Clear search' : 'Close search'}
+              >
+                <X size={16} strokeWidth={2.4} />
+              </button>
+            </div>
+
+            {isSearchOpen && (
+              <div className="mv-search-dropdown">
+                {searchResults.length === 0 ? (
+                  <div className="mv-search-empty">No matching songs</div>
+                ) : (
+                  searchResults.map((track) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      className={`mv-search-item ${track.id === currentTrack?.id ? 'is-current' : ''}`}
+                      onClick={() => handlePickSearchTrack(track)}
+                    >
+                      <img
+                        src={getSafeTrackCover(track.cover || track.coverUrl)}
+                        alt=""
+                        className="mv-search-thumb"
+                        onLoad={handleTrackCoverLoad}
+                        onError={handleTrackCoverError}
+                      />
+                      <span className="mv-search-meta">
+                        <span className="mv-search-title">{track.title}</span>
+                        <span className="mv-search-artist">{track.artist}</span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           <div className={`mv-pod-stage ${showLyrics ? 'with-lyrics' : ''}`}>
