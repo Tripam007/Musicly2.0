@@ -251,7 +251,7 @@ export default function MobileVinylView({
 
   useEffect(() => {
     if (isSearchOpen) {
-      const t = setTimeout(() => searchInputRef.current?.focus(), 140);
+      const t = setTimeout(() => searchInputRef.current?.focus(), 260);
       return () => clearTimeout(t);
     }
   }, [isSearchOpen]);
@@ -469,9 +469,19 @@ export default function MobileVinylView({
       ) : (
         /* ── SCREEN 2: Bone-Cream Hardware Vinyl Controls ── */
         <div
-          className={`mv-controls-screen ${isDeckHidden ? 'is-deck-hidden' : ''}`}
+          className={`mv-controls-screen ${isDeckHidden ? 'is-deck-hidden' : ''} ${isSearchOpen ? 'is-search-open' : ''}`}
           onClick={handleControlsOpenSpaceTap}
         >
+          <div
+            className={`mv-search-backdrop ${isSearchOpen ? 'is-open' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsSearchOpen(false);
+              setSearchQuery('');
+            }}
+            aria-hidden="true"
+          />
+
           <button
             type="button"
             className={`mv-restore-cross-btn ${isDeckHidden && showRestoreBtn ? 'is-visible' : ''}`}
