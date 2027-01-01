@@ -1912,6 +1912,13 @@
    ============================================================================ */
 
 @media (max-width: 768px) {
+  html body .modal-overlay:has(.scene-panel) {
+    background: rgba(20, 18, 16, 0.34) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    animation: none !important;
+  }
+
   html body .glass-modal-panel.scene-panel {
     width: calc(100vw - 24px) !important;
     max-width: 420px !important;
@@ -1920,7 +1927,7 @@
     border: 1px solid rgba(255, 255, 255, 0.72) !important;
     border-radius: 28px !important;
     padding: 20px 16px 18px !important;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     color: #1f1a15 !important;
@@ -1930,6 +1937,19 @@
     box-sizing: border-box !important;
     overflow: hidden !important;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+    animation: mvSceneModalRise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+    will-change: transform !important;
+  }
+
+  @keyframes mvSceneModalRise {
+    from {
+      transform: translate3d(0, 18px, 0) scale(0.975);
+    }
+    to {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
   }
 
   html body .scene-panel .modal-header {
@@ -2032,8 +2052,18 @@
     min-height: 94px !important;
     border-radius: 18px !important;
     overflow: hidden !important;
+    background: #cfc8bc !important;
     border: 2px solid transparent !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+    contain: layout paint !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+  }
+
+  html body .scene-panel .scene-bg-cover-img {
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+    transform: translateZ(0) !important;
   }
 
   html body .scene-panel .scene-card.apple-glass-scene-card.is-selected {
