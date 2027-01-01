@@ -45,7 +45,7 @@ export default function MobileAfterHoursView({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLangOpen, setIsLangOpen] = useState(false);
-  const [selectedLang, setSelectedLang] = useState('All');
+  const [selectedLang, setSelectedLang] = useState(null); // null = none highlighted white yet
   const [pulsingLang, setPulsingLang] = useState(null);
   const [priorityTrack, setPriorityTrack] = useState(null);
   const searchInputRef = useRef(null);
@@ -92,7 +92,6 @@ export default function MobileAfterHoursView({
 
   const handlePickSearchTrack = (track) => {
     setPriorityTrack(track);
-    setSelectedLang('All');
     setIsSearchOpen(false);
     setSearchQuery('');
     scrollTargetRef.current = 0;
@@ -102,7 +101,7 @@ export default function MobileAfterHoursView({
 
   const crateTracks = useMemo(() => {
     if (!tracks || tracks.length === 0) return [];
-    const pool = selectedLang === 'All'
+    const pool = !selectedLang || selectedLang === 'All'
       ? tracks
       : tracks.filter((t) => (t.language || 'English') === selectedLang);
     const source = pool.length > 0 ? pool : tracks;
@@ -460,7 +459,7 @@ export default function MobileAfterHoursView({
             aria-expanded={isLangOpen}
             aria-label="Filter by language"
           >
-            <span>{selectedLang === 'All' ? 'Language' : selectedLang}</span>
+            <span>{!selectedLang || selectedLang === 'All' ? 'Language' : selectedLang}</span>
           </button>
 
           <div className={`mah-lang-menu ${isLangOpen ? 'is-open' : ''}`} aria-hidden={!isLangOpen}>
