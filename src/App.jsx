@@ -4367,6 +4367,15 @@ export default function App() {
           isFavorite={favorites.includes(currentTrack?.id)}
           onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
           onOpenSceneModal={() => setIsSceneOpen(true)}
+          onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
+          onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenUploadModal={() => {
+            if (!user) setIsAuthOpen(true);
+            else setIsUploadOpen(true);
+          }}
+          onOpenFeedbackModal={() => setIsFeedbackOpen(true)}
+          onOpenAuthModal={() => setIsAuthOpen(true)}
           tracks={allTracks}
           onSelectTrack={(track) => {
             if (!track) return;

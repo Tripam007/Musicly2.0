@@ -8,6 +8,13 @@ import {
   Pause,
   X,
   Search,
+  Coffee,
+  Sliders,
+  CloudRain,
+  Upload,
+  MessageSquare,
+  User,
+  Sparkles,
 } from 'lucide-react';
 import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
@@ -224,6 +231,12 @@ export default function MobileVinylView({
   isFavorite,
   onToggleFavorite,
   onOpenSceneModal,
+  onOpenCoffeeModal,
+  onOpenAudioSettings,
+  onOpenAmbient,
+  onOpenUploadModal,
+  onOpenFeedbackModal,
+  onOpenAuthModal,
   tracks = [],
   onSelectTrack,
 }) {
@@ -234,6 +247,7 @@ export default function MobileVinylView({
   const [showRestoreBtn, setShowRestoreBtn] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const restoreTimerRef = useRef(null);
   const searchInputRef = useRef(null);
 
@@ -270,11 +284,16 @@ export default function MobileVinylView({
     clearRestoreTimer();
     setShowRestoreBtn(false);
     setIsSearchOpen(false);
+    setIsMoreOpen(false);
     setSearchQuery('');
     setIsDeckHidden(true);
   };
 
   const handleControlsOpenSpaceTap = () => {
+    if (isMoreOpen) {
+      setIsMoreOpen(false);
+      return;
+    }
     if (isSearchOpen) {
       setIsSearchOpen(false);
       setSearchQuery('');
@@ -300,9 +319,15 @@ export default function MobileVinylView({
     clearRestoreTimer();
     setShowRestoreBtn(false);
     setIsSearchOpen(false);
+    setIsMoreOpen(false);
     setSearchQuery('');
     setIsDeckHidden(false);
     setShowControls(false);
+  };
+
+  const openMoreAction = (fn) => {
+    setIsMoreOpen(false);
+    fn?.();
   };
 
   const handlePickSearchTrack = (track) => {
@@ -469,14 +494,15 @@ export default function MobileVinylView({
       ) : (
         /* ── SCREEN 2: Bone-Cream Hardware Vinyl Controls ── */
         <div
-          className={`mv-controls-screen ${isDeckHidden ? 'is-deck-hidden' : ''} ${isSearchOpen ? 'is-search-open' : ''}`}
+          className={`mv-controls-screen ${isDeckHidden ? 'is-deck-hidden' : ''} ${isSearchOpen || isMoreOpen ? 'is-search-open' : ''}`}
           onClick={handleControlsOpenSpaceTap}
         >
           <div
-            className={`mv-search-backdrop ${isSearchOpen ? 'is-open' : ''}`}
+            className={`mv-search-backdrop ${isSearchOpen || isMoreOpen ? 'is-open' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               setIsSearchOpen(false);
+              setIsMoreOpen(false);
               setSearchQuery('');
             }}
             aria-hidden="true"
@@ -611,67 +637,126 @@ export default function MobileVinylView({
             )}
           </div>
 
-          <div className="mv-hw-tray" onClick={(e) => e.stopPropagation()}>
-            <div className="mv-hw-row-top">
-              <div className="mv-hw-card">
-                <button
-                  type="button"
-                  className={`mv-hw-switch ${showLyrics ? 'is-on' : ''}`}
-                  onClick={() => setShowLyrics((v) => !v)}
-                >
-                  <span>{showLyrics ? 'On' : 'Lyrics'}</span>
-                </button>
-                <span className="mv-hw-caption">Lyrics</span>
-              </div>
-
-              <div className="mv-hw-card wide">
-                <div className="mv-hw-switch-col">
-                  <button
-                    type="button"
-                    className="mv-hw-switch"
-                    onClick={handleHideDeck}
-                    aria-label="Hide deck controls"
-                  >
-                    <span>Hide</span>
-                  </button>
-                  <span className="mv-hw-caption">Deck</span>
-                </div>
-                <div className="mv-hw-switch-col">
-                  <button
-                    type="button"
-                    className={`mv-hw-switch ${repeatMode === 'one' ? 'is-on' : ''}`}
-                    onClick={onToggleRepeat}
-                  >
-                    <span>{repeatMode === 'one' ? 'Loop' : 'Auto'}</span>
-                  </button>
-                  <span className="mv-hw-caption">Playback</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mv-hw-row-bottom">
-              <RotaryKnob
-                value={playbackRate}
-                min={0.5}
-                max={2.0}
-                label="Speed"
-                valueText={`${playbackRate.toFixed(2)}×`}
-                onChange={(v) => onChangePlaybackRate?.(Number(v.toFixed(2)))}
-              />
-              <RotaryKnob
-                value={volume}
-                min={0}
-                max={1}
-                label="Volume"
-                valueText={`${Math.round(volume * 100)}%`}
-                onChange={(v) => onVolumeChange?.(v)}
-              />
+          <div className="mv-hw-tray-group" onClick={(e) => e.stopPropagation()}>
+            <div className="mv-more-bar">
               <button
                 type="button"
-                className="mv-ok-btn"
-                onClick={handleCloseControls}
+                className="mv-more-hw-btn"
+                onClick={() => setIsMoreOpen(true)}
+                aria-label="More options"
               >
-                Ok
+                <MoreHorizontal size={18} strokeWidth={2.3} />
+                <span>More</span>
+              </button>
+            </div>
+
+            <div className="mv-hw-tray">
+              <div className="mv-hw-row-top">
+                <div className="mv-hw-card">
+                  <button
+                    type="button"
+                    className={`mv-hw-switch ${showLyrics ? 'is-on' : ''}`}
+                    onClick={() => setShowLyrics((v) => !v)}
+                  >
+                    <span>{showLyrics ? 'On' : 'Lyrics'}</span>
+                  </button>
+                  <span className="mv-hw-caption">Lyrics</span>
+                </div>
+
+                <div className="mv-hw-card wide">
+                  <div className="mv-hw-switch-col">
+                    <button
+                      type="button"
+                      className="mv-hw-switch"
+                      onClick={handleHideDeck}
+                      aria-label="Hide deck controls"
+                    >
+                      <span>Hide</span>
+                    </button>
+                    <span className="mv-hw-caption">Deck</span>
+                  </div>
+                  <div className="mv-hw-switch-col">
+                    <button
+                      type="button"
+                      className={`mv-hw-switch ${repeatMode === 'one' ? 'is-on' : ''}`}
+                      onClick={onToggleRepeat}
+                    >
+                      <span>{repeatMode === 'one' ? 'Loop' : 'Auto'}</span>
+                    </button>
+                    <span className="mv-hw-caption">Playback</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mv-hw-row-bottom">
+                <RotaryKnob
+                  value={playbackRate}
+                  min={0.5}
+                  max={2.0}
+                  label="Speed"
+                  valueText={`${playbackRate.toFixed(2)}×`}
+                  onChange={(v) => onChangePlaybackRate?.(Number(v.toFixed(2)))}
+                />
+                <RotaryKnob
+                  value={volume}
+                  min={0}
+                  max={1}
+                  label="Volume"
+                  valueText={`${Math.round(volume * 100)}%`}
+                  onChange={(v) => onVolumeChange?.(v)}
+                />
+                <button
+                  type="button"
+                  className="mv-ok-btn mv-coffee-btn"
+                  onClick={() => onOpenCoffeeModal?.()}
+                  aria-label="Buy me a coffee"
+                >
+                  <Coffee size={28} strokeWidth={2.25} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`mv-more-sheet ${isMoreOpen ? 'is-open' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+            aria-hidden={!isMoreOpen}
+          >
+            <div className="mv-more-sheet-head">
+              <span className="mv-more-sheet-title">More</span>
+              <button
+                type="button"
+                className="mv-search-close-btn"
+                onClick={() => setIsMoreOpen(false)}
+                aria-label="Close more menu"
+              >
+                <X size={16} strokeWidth={2.4} />
+              </button>
+            </div>
+            <div className="mv-more-grid">
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenSceneModal)}>
+                <Sparkles size={19} strokeWidth={2} />
+                <span>Scenes</span>
+              </button>
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenAudioSettings)}>
+                <Sliders size={19} strokeWidth={2} />
+                <span>Sound &amp; EQ</span>
+              </button>
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenAmbient)}>
+                <CloudRain size={19} strokeWidth={2} />
+                <span>Ambient</span>
+              </button>
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenUploadModal)}>
+                <Upload size={19} strokeWidth={2} />
+                <span>Add Music</span>
+              </button>
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenFeedbackModal)}>
+                <MessageSquare size={19} strokeWidth={2} />
+                <span>Feedback</span>
+              </button>
+              <button type="button" className="mv-more-tile" onClick={() => openMoreAction(onOpenAuthModal)}>
+                <User size={19} strokeWidth={2} />
+                <span>Account</span>
               </button>
             </div>
           </div>
