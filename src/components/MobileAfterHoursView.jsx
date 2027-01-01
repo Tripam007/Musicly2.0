@@ -46,6 +46,7 @@ export default function MobileAfterHoursView({
   const [searchQuery, setSearchQuery] = useState('');
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [selectedLang, setSelectedLang] = useState('All');
+  const [priorityTrack, setPriorityTrack] = useState(null);
   const searchInputRef = useRef(null);
 
   const searchResults = useMemo(() => {
@@ -68,10 +69,13 @@ export default function MobileAfterHoursView({
   }, [isSearchOpen]);
 
   const handlePickSearchTrack = (track) => {
-    onSelectTrack?.(track, true);
+    setPriorityTrack(track);
+    setSelectedLang('All');
     setIsSearchOpen(false);
     setSearchQuery('');
-    setStage('turntable');
+    scrollTargetRef.current = 0;
+    scrollCurrentRef.current = 0;
+    setStage('crate');
   };
 
   const crateTracks = useMemo(() => {
@@ -80,12 +84,32 @@ export default function MobileAfterHoursView({
       ? tracks
       : tracks.filter((t) => (t.language || 'English') === selectedLang);
     const source = pool.length > 0 ? pool : tracks;
+
+    const sorted = [...source].sort((a, b) => {
+      if (priorityTrack) {
+        if (a.id === priorityTrack.id) return -1;
+        if (b.id === priorityTrack.id) return 1;
+        const pLang = priorityTrack.language || 'English';
+        const pGenre = priorityTrack.genre || '';
+        const aLangScore = (a.language || 'English') === pLang ? 1 : 0;
+        const bLangScore = (b.language || 'English') === pLang ? 1 : 0;
+        if (aLangScore !== bLangScore) return bLangScore - aLangScore;
+        const aGenreScore = a.genre === pGenre ? 1 : 0;
+        const bGenreScore = b.genre === pGenre ? 1 : 0;
+        if (aGenreScore !== bGenreScore) return bGenreScore - aGenreScore;
+      }
+      return 0;
+    });
+
     const list = [];
-    for (let i = 0; i < source.length && list.length < MAX_CRATE_ITEMS; i += 1) {
-      if (source[i]) list.push(source[i]);
+    if (priorityTrack && !sorted.some((t) => t?.id === priorityTrack.id)) {
+      list.push(priorityTrack);
+    }
+    for (let i = 0; i < sorted.length && list.length < MAX_CRATE_ITEMS; i += 1) {
+      if (sorted[i]) list.push(sorted[i]);
     }
     return list;
-  }, [tracks, selectedLang]);
+  }, [tracks, selectedLang, priorityTrack]);
 
   useEffect(() => {
     setTonearmEngaged(Boolean(isPlaying));
@@ -284,9 +308,9 @@ export default function MobileAfterHoursView({
 
     setPickedIdx(idx);
     setStage('isolating');
-    if (track?.id !== currentTrack?.id) {
-      onSelectTrack?.(track, false);
-    }
+    // Start playing immediately so once selected it continues on its own
+    onSelectTrack?.(track, true);
+    setTonearmEngaged(true);
 
     if (isolateTimerRef.current) clearTimeout(isolateTimerRef.current);
     isolateTimerRef.current = setTimeout(() => {
@@ -411,6 +435,7 @@ export default function MobileAfterHoursView({
                   }}
                   tabIndex={isLangOpen ? 0 : -1}
                   onClick={() => {
+                    setPriorityTrack(null);
                     setSelectedLang(lang);
                     setIsLangOpen(false);
                     if (stage !== 'crate') setStage('crate');
