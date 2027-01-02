@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import {
   ChevronLeft,
   Menu,
@@ -73,8 +73,16 @@ export default function MobileMinimalStudioView({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
   const svgRef = useRef(null);
   const draggingArcRef = useRef(false);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      const t = setTimeout(() => searchInputRef.current?.focus(), 260);
+      return () => clearTimeout(t);
+    }
+  }, [isSearchOpen]);
 
   const safeVolume = clamp(typeof volume === 'number' && !isNaN(volume) ? volume : 0.8, 0, 1);
   const safeDuration = duration && !isNaN(duration) && duration > 0 ? duration : 0;
@@ -147,12 +155,12 @@ export default function MobileMinimalStudioView({
   };
 
   return (
-    <div className="mms-root">
+    <div className={`mms-root ${isSearchOpen ? 'is-search-open' : ''}`}>
       {/* Matte top bar */}
       <div className="mms-topbar">
         <button
           type="button"
-          className="mms-back-btn"
+          className={`mms-back-btn ${isSearchOpen ? 'is-hidden' : ''}`}
           onClick={onOpenSceneModal}
           aria-label="Back to scenes"
         >
@@ -160,14 +168,105 @@ export default function MobileMinimalStudioView({
           <span>Back</span>
         </button>
 
-        <button
-          type="button"
-          className="mms-menu-btn"
-          onClick={() => setIsMenuOpen(true)}
-          aria-label="Open menu"
+        <div className={`mms-top-right ${isSearchOpen ? 'is-hidden' : ''}`}>
+          <span className="mms-search-slot-spacer" aria-hidden="true" />
+          <button
+            type="button"
+            className="mms-menu-btn"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={24} strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {/* True Icon-to-Search-Bar Morph anchored beside hamburger */}
+        <div
+          className={`mms-search-expand ${isSearchOpen ? 'is-open' : ''}`}
+          onClick={() => {
+            if (!isSearchOpen) setIsSearchOpen(true);
+          }}
+          role={!isSearchOpen ? 'button' : undefined}
+          tabIndex={!isSearchOpen ? 0 : undefined}
+          aria-label={!isSearchOpen ? 'Search songs' : undefined}
+          onKeyDown={(e) => {
+            if (!isSearchOpen && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              setIsSearchOpen(true);
+            }
+          }}
         >
-          <Menu size={24} strokeWidth={2.5} />
-        </button>
+          <span className="mms-search-lead-btn" aria-hidden="true">
+            <Search size={19} strokeWidth={2.3} className="mms-search-lead-icon" />
+          </span>
+          <input
+            ref={searchInputRef}
+            type="text"
+            className="mms-search-expand-input"
+            placeholder="Search songs, artists…"
+            value={searchQuery}
+            tabIndex={isSearchOpen ? 0 : -1}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setIsSearchOpen(false);
+                setSearchQuery('');
+              } else if (e.key === 'Enter' && searchResults[0]) {
+                onSelectTrack?.(searchResults[0], true);
+                setIsSearchOpen(false);
+                setSearchQuery('');
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="mms-search-close-btn"
+            tabIndex={isSearchOpen ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (searchQuery) {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              } else {
+                setIsSearchOpen(false);
+              }
+            }}
+            aria-label={searchQuery ? 'Clear search' : 'Close search'}
+          >
+            <X size={14} strokeWidth={2.5} />
+          </button>
+        </div>
+
+        <div className={`mms-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
+          {searchResults.length === 0 ? (
+            <div className="mms-search-empty">No matching songs</div>
+          ) : (
+            searchResults.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                className={`mms-search-row ${track.id === currentTrack?.id ? 'is-active' : ''}`}
+                tabIndex={isSearchOpen ? 0 : -1}
+                onClick={() => {
+                  onSelectTrack?.(track, true);
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                }}
+              >
+                <img
+                  src={getSafeTrackCover(track.cover || track.coverUrl)}
+                  alt=""
+                  onLoad={handleTrackCoverLoad}
+                  onError={handleTrackCoverError}
+                />
+                <span className="mms-search-meta">
+                  <span className="mms-search-t">{track.title}</span>
+                  <span className="mms-search-a">{track.artist}</span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
       </div>
 
       {/* Swiss editorial header */}
@@ -343,10 +442,6 @@ export default function MobileMinimalStudioView({
         </div>
 
         <div className="mms-menu-grid">
-          <button type="button" className="mms-menu-tile" onClick={() => runMenuAction(() => setIsSearchOpen(true))}>
-            <Search size={18} strokeWidth={2.1} />
-            <span>Search</span>
-          </button>
           <button type="button" className="mms-menu-tile" onClick={() => runMenuAction(onOpenSceneModal)}>
             <Sparkles size={18} strokeWidth={2.1} />
             <span>Scenes</span>
@@ -371,67 +466,6 @@ export default function MobileMinimalStudioView({
             <User size={18} strokeWidth={2.1} />
             <span>Account</span>
           </button>
-        </div>
-      </div>
-
-      {/* Minimal search sheet */}
-      <div className={`mms-search-sheet ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
-        <div className="mms-search-bar">
-          <Search size={17} strokeWidth={2.2} />
-          <input
-            type="text"
-            className="mms-search-input"
-            placeholder="Search songs, artists…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setIsSearchOpen(false);
-                setSearchQuery('');
-              } else if (e.key === 'Enter' && searchResults[0]) {
-                onSelectTrack?.(searchResults[0], true);
-                setIsSearchOpen(false);
-                setSearchQuery('');
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="mms-sheet-close"
-            onClick={() => {
-              setIsSearchOpen(false);
-              setSearchQuery('');
-            }}
-            aria-label="Close search"
-          >
-            <X size={15} strokeWidth={2.4} />
-          </button>
-        </div>
-
-        <div className="mms-search-list">
-          {searchResults.map((track) => (
-            <button
-              key={track.id}
-              type="button"
-              className={`mms-search-row ${track.id === currentTrack?.id ? 'is-active' : ''}`}
-              onClick={() => {
-                onSelectTrack?.(track, true);
-                setIsSearchOpen(false);
-                setSearchQuery('');
-              }}
-            >
-              <img
-                src={getSafeTrackCover(track.cover || track.coverUrl)}
-                alt=""
-                onLoad={handleTrackCoverLoad}
-                onError={handleTrackCoverError}
-              />
-              <span className="mms-search-meta">
-                <span className="mms-search-t">{track.title}</span>
-                <span className="mms-search-a">{track.artist}</span>
-              </span>
-            </button>
-          ))}
         </div>
       </div>
     </div>
