@@ -253,12 +253,81 @@ export default function MobileVinylView({
   const searchInputRef = useRef(null);
   const discTapTimerRef = useRef(null);
   const lastDiscTapRef = useRef(0);
+  const discSwipeWrapRef = useRef(null);
+  const discDragStartXRef = useRef(null);
+  const discDragXRef = useRef(0);
+  const discSwipedRef = useRef(false);
 
   useEffect(() => () => {
     if (discTapTimerRef.current) clearTimeout(discTapTimerRef.current);
   }, []);
 
+  const handleDiscPointerDown = (e) => {
+    discDragStartXRef.current = e.clientX;
+    discDragXRef.current = 0;
+    discSwipedRef.current = false;
+    if (discSwipeWrapRef.current) {
+      discSwipeWrapRef.current.style.transition = 'none';
+    }
+  };
+
+  const handleDiscPointerMove = (e) => {
+    if (discDragStartXRef.current === null || !discSwipeWrapRef.current) return;
+    const dx = e.clientX - discDragStartXRef.current;
+    discDragXRef.current = dx;
+    if (Math.abs(dx) > 10) {
+      discSwipedRef.current = true;
+      const eased = dx * 0.48;
+      discSwipeWrapRef.current.style.transform = `translate3d(${eased.toFixed(1)}px, 0, 0)`;
+      discSwipeWrapRef.current.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 260));
+    }
+  };
+
+  const handleDiscPointerUp = () => {
+    if (discDragStartXRef.current === null) return;
+    const dx = discDragXRef.current;
+    discDragStartXRef.current = null;
+    discDragXRef.current = 0;
+
+    const wrap = discSwipeWrapRef.current;
+    if (!wrap) return;
+
+    if (Math.abs(dx) >= 56) {
+      const goNext = dx < 0;
+      try {
+        navigator.vibrate?.(14);
+      } catch {}
+      wrap.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+      wrap.style.transform = `translate3d(${goNext ? -84 : 84}px, 0, 0)`;
+      wrap.style.opacity = '0';
+
+      setTimeout(() => {
+        if (goNext) onNextTrack?.();
+        else onPrevTrack?.();
+        if (discSwipeWrapRef.current) {
+          discSwipeWrapRef.current.style.transition = 'none';
+          discSwipeWrapRef.current.style.transform = `translate3d(${goNext ? 48 : -48}px, 0, 0)`;
+          requestAnimationFrame(() => {
+            if (!discSwipeWrapRef.current) return;
+            discSwipeWrapRef.current.style.transition = 'transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease';
+            discSwipeWrapRef.current.style.transform = 'translate3d(0, 0, 0)';
+            discSwipeWrapRef.current.style.opacity = '1';
+          });
+        }
+      }, 170);
+      return;
+    }
+
+    wrap.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+    wrap.style.transform = 'translate3d(0, 0, 0)';
+    wrap.style.opacity = '1';
+  };
+
   const handleDiscClick = () => {
+    if (discSwipedRef.current) {
+      discSwipedRef.current = false;
+      return;
+    }
     const now = Date.now();
     const diff = now - lastDiscTapRef.current;
     lastDiscTapRef.current = now;
@@ -423,19 +492,28 @@ export default function MobileVinylView({
 
           <div className={`mv-disc-stage ${showLyrics ? 'with-lyrics' : ''}`}>
             <div
-              className={`mv-disc ${isPlaying ? 'is-playing' : ''}`}
-              onClick={handleDiscClick}
-              aria-label={isPlaying ? 'Pause vinyl (double-tap for minimal view)' : 'Play vinyl (double-tap for minimal view)'}
+              ref={discSwipeWrapRef}
+              className="mv-disc-swipe-wrap"
+              onPointerDown={handleDiscPointerDown}
+              onPointerMove={handleDiscPointerMove}
+              onPointerUp={handleDiscPointerUp}
+              onPointerCancel={handleDiscPointerUp}
             >
-              <div className="mv-disc-cover">
-                <img
-                  src={cover}
-                  alt={title}
-                  onLoad={handleTrackCoverLoad}
-                  onError={handleTrackCoverError}
-                />
+              <div
+                className={`mv-disc ${isPlaying ? 'is-playing' : ''}`}
+                onClick={handleDiscClick}
+                aria-label={isPlaying ? 'Pause vinyl (double-tap for minimal view, swipe for next/previous)' : 'Play vinyl (double-tap for minimal view, swipe for next/previous)'}
+              >
+                <div className="mv-disc-cover">
+                  <img
+                    src={cover}
+                    alt={title}
+                    onLoad={handleTrackCoverLoad}
+                    onError={handleTrackCoverError}
+                  />
+                </div>
+                <span className="mv-disc-dot" aria-hidden="true" />
               </div>
-              <span className="mv-disc-dot" aria-hidden="true" />
             </div>
 
             {showLyrics && (

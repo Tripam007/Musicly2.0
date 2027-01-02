@@ -165,6 +165,14 @@
     padding: 16px 0;
   }
 
+  .mv-disc-swipe-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+    will-change: transform, opacity;
+  }
+
   .mv-disc {
     position: relative;
     width: min(72vw, 272px);
