@@ -4097,6 +4097,10 @@ export default function App() {
           onTogglePlay={togglePlay}
           onNextTrack={handleNextTrack}
           onPrevTrack={handlePrevTrack}
+          repeatMode={repeatMode}
+          onToggleRepeat={handleToggleRepeat}
+          isFavorite={favorites.includes(currentTrack?.id)}
+          onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
           onOpenSceneModal={() => setIsSceneOpen(true)}
         />
       )}
@@ -4315,6 +4319,10 @@ export default function App() {
           onTogglePlay={togglePlay}
           onNextTrack={handleNextTrack}
           onPrevTrack={handlePrevTrack}
+          repeatMode={repeatMode}
+          onToggleRepeat={handleToggleRepeat}
+          isFavorite={favorites.includes(currentTrack?.id)}
+          onToggleFavorite={() => handleToggleFavorite(currentTrack?.id)}
           onOpenSceneModal={() => setIsSceneOpen(true)}
           onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
           onOpenAmbient={() => setIsAmbientOpen(true)}

@@ -14,6 +14,12 @@ import {
   Upload,
   MessageSquare,
   User,
+  Music,
+  Home,
+  Heart,
+  Repeat,
+  ListMusic,
+  Share2,
 } from 'lucide-react';
 import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
@@ -63,6 +69,10 @@ export default function MobileMinimalStudioView({
   onTogglePlay,
   onNextTrack,
   onPrevTrack,
+  repeatMode,
+  onToggleRepeat,
+  isFavorite,
+  onToggleFavorite,
   onOpenSceneModal,
   onOpenAudioSettings,
   onOpenAmbient,
@@ -70,7 +80,22 @@ export default function MobileMinimalStudioView({
   onOpenFeedbackModal,
   onOpenAuthModal,
 }) {
+  const [minimalVariant, setMinimalVariant] = useState(() => {
+    try {
+      return localStorage.getItem('musicly_mobile_minimal_variant') === '2' ? 2 : 1;
+    } catch {
+      return 1;
+    }
+  });
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const switchVariant = (v) => {
+    setMinimalVariant(v);
+    try {
+      localStorage.setItem('musicly_mobile_minimal_variant', String(v));
+    } catch {}
+    setIsMenuOpen(false);
+  };
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
@@ -155,267 +180,439 @@ export default function MobileMinimalStudioView({
   };
 
   return (
-    <div className={`mms-root ${isSearchOpen ? 'is-search-open' : ''}`}>
-      {/* Matte top bar */}
-      <div className="mms-topbar">
-        <button
-          type="button"
-          className={`mms-back-btn ${isSearchOpen ? 'is-hidden' : ''}`}
-          onClick={onOpenSceneModal}
-          aria-label="Back to scenes"
-        >
-          <ChevronLeft size={24} strokeWidth={2.4} />
-          <span>Back</span>
-        </button>
+    <div className={`mms-root ${minimalVariant === 2 ? 'is-variant-2' : ''} ${isSearchOpen ? 'is-search-open' : ''}`}>
+      {minimalVariant === 1 ? (
+        <>
+          {/* Matte top bar */}
+          <div className="mms-topbar">
+            <button
+              type="button"
+              className={`mms-back-btn ${isSearchOpen ? 'is-hidden' : ''}`}
+              onClick={onOpenSceneModal}
+              aria-label="Back to scenes"
+            >
+              <ChevronLeft size={24} strokeWidth={2.4} />
+              <span>Back</span>
+            </button>
 
-        <div className={`mms-top-right ${isSearchOpen ? 'is-hidden' : ''}`}>
-          <span className="mms-search-slot-spacer" aria-hidden="true" />
-          <button
-            type="button"
-            className="mms-menu-btn"
-            onClick={() => setIsMenuOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu size={24} strokeWidth={2.5} />
-          </button>
-        </div>
-
-        {/* True Icon-to-Search-Bar Morph anchored beside hamburger */}
-        <div
-          className={`mms-search-expand ${isSearchOpen ? 'is-open' : ''}`}
-          onClick={() => {
-            if (!isSearchOpen) setIsSearchOpen(true);
-          }}
-          role={!isSearchOpen ? 'button' : undefined}
-          tabIndex={!isSearchOpen ? 0 : undefined}
-          aria-label={!isSearchOpen ? 'Search songs' : undefined}
-          onKeyDown={(e) => {
-            if (!isSearchOpen && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              setIsSearchOpen(true);
-            }
-          }}
-        >
-          <span className="mms-search-lead-btn" aria-hidden="true">
-            <Search size={19} strokeWidth={2.3} className="mms-search-lead-icon" />
-          </span>
-          <input
-            ref={searchInputRef}
-            type="text"
-            className="mms-search-expand-input"
-            placeholder="Search songs, artists…"
-            value={searchQuery}
-            tabIndex={isSearchOpen ? 0 : -1}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setIsSearchOpen(false);
-                setSearchQuery('');
-              } else if (e.key === 'Enter' && searchResults[0]) {
-                onSelectTrack?.(searchResults[0], true);
-                setIsSearchOpen(false);
-                setSearchQuery('');
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="mms-search-close-btn"
-            tabIndex={isSearchOpen ? 0 : -1}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (searchQuery) {
-                setSearchQuery('');
-                searchInputRef.current?.focus();
-              } else {
-                setIsSearchOpen(false);
-              }
-            }}
-            aria-label={searchQuery ? 'Clear search' : 'Close search'}
-          >
-            <X size={14} strokeWidth={2.5} />
-          </button>
-        </div>
-
-        <div className={`mms-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
-          {searchResults.length === 0 ? (
-            <div className="mms-search-empty">No matching songs</div>
-          ) : (
-            searchResults.map((track) => (
+            <div className={`mms-top-right ${isSearchOpen ? 'is-hidden' : ''}`}>
+              <span className="mms-search-slot-spacer" aria-hidden="true" />
               <button
-                key={track.id}
                 type="button"
-                className={`mms-search-row ${track.id === currentTrack?.id ? 'is-active' : ''}`}
+                className="mms-menu-btn"
+                onClick={() => setIsMenuOpen(true)}
+                aria-label="Open menu"
+              >
+                <Menu size={24} strokeWidth={2.5} />
+              </button>
+            </div>
+
+            {/* True Icon-to-Search-Bar Morph anchored beside hamburger */}
+            <div
+              className={`mms-search-expand ${isSearchOpen ? 'is-open' : ''}`}
+              onClick={() => {
+                if (!isSearchOpen) setIsSearchOpen(true);
+              }}
+              role={!isSearchOpen ? 'button' : undefined}
+              tabIndex={!isSearchOpen ? 0 : undefined}
+              aria-label={!isSearchOpen ? 'Search songs' : undefined}
+              onKeyDown={(e) => {
+                if (!isSearchOpen && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  setIsSearchOpen(true);
+                }
+              }}
+            >
+              <span className="mms-search-lead-btn" aria-hidden="true">
+                <Search size={19} strokeWidth={2.3} className="mms-search-lead-icon" />
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="mms-search-expand-input"
+                placeholder="Search songs, artists…"
+                value={searchQuery}
                 tabIndex={isSearchOpen ? 0 : -1}
-                onClick={() => {
-                  onSelectTrack?.(track, true);
-                  setIsSearchOpen(false);
-                  setSearchQuery('');
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setIsSearchOpen(false);
+                    setSearchQuery('');
+                  } else if (e.key === 'Enter' && searchResults[0]) {
+                    onSelectTrack?.(searchResults[0], true);
+                    setIsSearchOpen(false);
+                    setSearchQuery('');
+                  }
                 }}
+              />
+              <button
+                type="button"
+                className="mms-search-close-btn"
+                tabIndex={isSearchOpen ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (searchQuery) {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  } else {
+                    setIsSearchOpen(false);
+                  }
+                }}
+                aria-label={searchQuery ? 'Clear search' : 'Close search'}
+              >
+                <X size={14} strokeWidth={2.5} />
+              </button>
+            </div>
+
+            <div className={`mms-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
+              {searchResults.length === 0 ? (
+                <div className="mms-search-empty">No matching songs</div>
+              ) : (
+                searchResults.map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    className={`mms-search-row ${track.id === currentTrack?.id ? 'is-active' : ''}`}
+                    tabIndex={isSearchOpen ? 0 : -1}
+                    onClick={() => {
+                      onSelectTrack?.(track, true);
+                      setIsSearchOpen(false);
+                      setSearchQuery('');
+                    }}
+                  >
+                    <img
+                      src={getSafeTrackCover(track.cover || track.coverUrl)}
+                      alt=""
+                      onLoad={handleTrackCoverLoad}
+                      onError={handleTrackCoverError}
+                    />
+                    <span className="mms-search-meta">
+                      <span className="mms-search-t">{track.title}</span>
+                      <span className="mms-search-a">{track.artist}</span>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Swiss editorial header */}
+          <div className="mms-header">
+            <div className="mms-artist">{artist}</div>
+            <h1 className="mms-title">{title}</h1>
+          </div>
+
+          {/* Hero concentric dial + interactive volume arc */}
+          <div className="mms-dial-stage">
+            <div className="mms-dial-wrap">
+              <svg
+                ref={svgRef}
+                className="mms-dial-svg"
+                viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
+                onPointerDown={handleArcPointerDown}
+                onPointerMove={handleArcPointerMove}
+                onPointerUp={handleArcPointerUp}
+                onPointerCancel={handleArcPointerUp}
+                aria-label="Volume arc control"
+              >
+                <defs>
+                  <filter id="mmsKnobShadow" x="-60%" y="-60%" width="240%" height="240%">
+                    <feDropShadow dx="4" dy="7" stdDeviation="4.5" floodColor="#000000" floodOpacity="0.32" />
+                  </filter>
+                  <filter id="mmsDiscShadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000000" floodOpacity="0.18" />
+                  </filter>
+                </defs>
+
+                <text x={CX + 5} y={CY - ARC_R + 4} className="mms-arc-sign">+</text>
+                <text x={CX + 6} y={CY + ARC_R + 6} className="mms-arc-sign">−</text>
+
+                <path d={outerArcPath} className="mms-arc-line" />
+                <path d={innerArcPath} className="mms-arc-line" />
+                <line
+                  x1={polarToXY(CX, CY, ARC_R - 2.2, ARC_START_DEG).x}
+                  y1={polarToXY(CX, CY, ARC_R - 2.2, ARC_START_DEG).y}
+                  x2={polarToXY(CX, CY, ARC_R + 2.2, ARC_START_DEG).x}
+                  y2={polarToXY(CX, CY, ARC_R + 2.2, ARC_START_DEG).y}
+                  className="mms-arc-line"
+                />
+                <line
+                  x1={polarToXY(CX, CY, ARC_R - 2.2, ARC_END_DEG).x}
+                  y1={polarToXY(CX, CY, ARC_R - 2.2, ARC_END_DEG).y}
+                  x2={polarToXY(CX, CY, ARC_R + 2.2, ARC_END_DEG).x}
+                  y2={polarToXY(CX, CY, ARC_R + 2.2, ARC_END_DEG).y}
+                  className="mms-arc-line"
+                />
+
+                <circle cx={CX} cy={CY} r={93} className="mms-outer-ring" />
+                <circle cx={CX} cy={CY} r={86} fill="#b7b8bb" filter="url(#mmsDiscShadow)" />
+
+                <circle
+                  cx={knobPt.x}
+                  cy={knobPt.y}
+                  r={9.5}
+                  fill="#232325"
+                  filter="url(#mmsKnobShadow)"
+                  className="mms-arc-knob"
+                />
+              </svg>
+
+              <button
+                type="button"
+                className={`mms-inner-disc ${isPlaying ? 'is-spinning' : ''}`}
+                style={{
+                  left: `${(CX / SVG_SIZE) * 100}%`,
+                  top: `${(CY / SVG_SIZE) * 100}%`,
+                }}
+                onClick={() => onTogglePlay?.()}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
               >
                 <img
-                  src={getSafeTrackCover(track.cover || track.coverUrl)}
-                  alt=""
+                  src={cover}
+                  alt={title}
+                  className="mms-inner-cover"
                   onLoad={handleTrackCoverLoad}
                   onError={handleTrackCoverError}
                 />
-                <span className="mms-search-meta">
-                  <span className="mms-search-t">{track.title}</span>
-                  <span className="mms-search-a">{track.artist}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom double-hairline seekbar & transport */}
+          <div className="mms-bottom">
+            <div className="mms-time-row">
+              <span>{formatTime(safeCurrent)}</span>
+              <span>{formatTime(safeDuration)}</span>
+            </div>
+
+            <div className="mms-seek-wrap">
+              <div className="mms-seek-track" aria-hidden="true" />
+              <div
+                className="mms-seek-knob"
+                style={{ left: `${progressPct}%` }}
+                aria-hidden="true"
+              />
+              <input
+                type="range"
+                className="mms-seek-input"
+                min={0}
+                max={safeDuration || 100}
+                step={0.1}
+                value={safeCurrent}
+                onChange={(e) => onSeek?.(parseFloat(e.target.value))}
+                aria-label="Seek track"
+              />
+            </div>
+
+            <div className="mms-transport">
+              <button
+                type="button"
+                className="mms-ctrl-outline"
+                onClick={onPrevTrack}
+                aria-label="Previous"
+              >
+                <SkipBack size={20} fill="currentColor" strokeWidth={2} />
+              </button>
+
+              <button
+                type="button"
+                className="mms-ctrl-solid"
+                onClick={() => onTogglePlay?.()}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                {isPlaying ? (
+                  <Pause size={24} fill="currentColor" strokeWidth={2} />
+                ) : (
+                  <Play size={24} fill="currentColor" strokeWidth={2} style={{ marginLeft: 3 }} />
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="mms-ctrl-outline"
+                onClick={onNextTrack}
+                aria-label="Next"
+              >
+                <SkipForward size={20} fill="currentColor" strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        /* ── VARIANT 2: Exact Soft Sage-Mint Neumorphic Octagon Player ── */
+        <div className="mms2-shell">
+          <div className="mms2-topbar">
+            <div className="mms2-oct-note-wrap">
+              <div className="mms2-oct mms2-oct-note" aria-hidden="true">
+                <Music size={26} strokeWidth={2.2} />
+              </div>
+              <div className="mms2-oct mms2-oct-tiny" aria-hidden="true" />
+            </div>
+
+            <h2 className="mms2-heading">Play Music</h2>
+
+            <button
+              type="button"
+              className="mms2-list-btn"
+              onClick={() => setIsMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <ListMusic size={22} strokeWidth={2.4} />
+            </button>
+          </div>
+
+          {/* Recessed circular cover + overlapping neumorphic octagons */}
+          <div className="mms2-art-stage">
+            <div className="mms2-art-ring">
+              <button
+                type="button"
+                className={`mms2-art-disc ${isPlaying ? 'is-spinning' : ''}`}
+                onClick={() => onTogglePlay?.()}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                <img
+                  src={cover}
+                  alt={title}
+                  onLoad={handleTrackCoverLoad}
+                  onError={handleTrackCoverError}
+                />
+              </button>
+
+              <button
+                type="button"
+                className="mms2-oct mms2-oct-eq"
+                onClick={onOpenAudioSettings}
+                aria-label="Sound & EQ"
+              >
+                <span className={`mms2-eq-bars ${isPlaying ? 'is-playing' : ''}`} aria-hidden="true">
+                  <i /><i /><i /><i /><i />
                 </span>
               </button>
-            ))
-          )}
+
+              <button
+                type="button"
+                className="mms2-oct mms2-oct-amb"
+                onClick={onOpenAmbient}
+                aria-label="Ambient sounds"
+              >
+                <CloudRain size={20} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mms2-meta">
+            <div className="mms2-title">{title}</div>
+            <div className="mms2-artist">{artist}</div>
+          </div>
+
+          <div className="mms2-progress-block">
+            <div className="mms2-time-row">
+              <span>{formatTime(safeCurrent).replace(':', '.')}</span>
+              <span>{formatTime(safeDuration).replace(':', '.')}</span>
+            </div>
+
+            <div className="mms2-slider-wrap">
+              <div className="mms2-slider-track">
+                <div className="mms2-slider-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+              <input
+                type="range"
+                className="mms-seek-input"
+                min={0}
+                max={safeDuration || 100}
+                step={0.1}
+                value={safeCurrent}
+                onChange={(e) => onSeek?.(parseFloat(e.target.value))}
+                aria-label="Seek track"
+              />
+            </div>
+
+            <div className="mms2-util-row">
+              <button type="button" className="mms2-util-btn" onClick={onOpenSceneModal} aria-label="Switch scene">
+                <Share2 size={17} strokeWidth={2.2} />
+              </button>
+              <button
+                type="button"
+                className={`mms2-util-btn ${isFavorite ? 'is-liked' : ''}`}
+                onClick={onToggleFavorite}
+                aria-label="Toggle favorite"
+              >
+                <Heart size={18} strokeWidth={2.2} fill={isFavorite ? 'currentColor' : 'none'} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mms2-transport">
+            <button
+              type="button"
+              className={`mms2-repeat-btn ${repeatMode === 'one' ? 'is-on' : ''}`}
+              onClick={onToggleRepeat}
+              aria-label="Toggle repeat"
+            >
+              <Repeat size={20} strokeWidth={2.4} />
+            </button>
+
+            <button
+              type="button"
+              className="mms2-neu-circle"
+              onClick={onPrevTrack}
+              aria-label="Previous"
+            >
+              <SkipBack size={18} fill="currentColor" strokeWidth={2} />
+            </button>
+
+            <button
+              type="button"
+              className="mms2-neu-circle is-main"
+              onClick={() => onTogglePlay?.()}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? (
+                <Pause size={24} fill="currentColor" strokeWidth={2} />
+              ) : (
+                <Play size={24} fill="currentColor" strokeWidth={2} style={{ marginLeft: 3 }} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="mms2-neu-circle"
+              onClick={onNextTrack}
+              aria-label="Next"
+            >
+              <SkipForward size={18} fill="currentColor" strokeWidth={2} />
+            </button>
+          </div>
+
+          {/* Tactile neumorphic 3-tile dock */}
+          <div className="mms2-dock">
+            <button
+              type="button"
+              className="mms2-dock-tile is-hero"
+              onClick={() => setIsMenuOpen(true)}
+              aria-label="Music menu"
+            >
+              <Music size={26} strokeWidth={2.2} />
+            </button>
+            <button
+              type="button"
+              className="mms2-dock-tile"
+              onClick={onOpenSceneModal}
+              aria-label="Scenes"
+            >
+              <Home size={20} strokeWidth={2.2} />
+            </button>
+            <button
+              type="button"
+              className="mms2-dock-tile"
+              onClick={onOpenAuthModal}
+              aria-label="Account"
+            >
+              <User size={20} strokeWidth={2.2} />
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Swiss editorial header */}
-      <div className="mms-header">
-        <div className="mms-artist">{artist}</div>
-        <h1 className="mms-title">{title}</h1>
-      </div>
-
-      {/* Hero concentric dial + interactive volume arc */}
-      <div className="mms-dial-stage">
-        <div className="mms-dial-wrap">
-          <svg
-            ref={svgRef}
-            className="mms-dial-svg"
-            viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
-            onPointerDown={handleArcPointerDown}
-            onPointerMove={handleArcPointerMove}
-            onPointerUp={handleArcPointerUp}
-            onPointerCancel={handleArcPointerUp}
-            aria-label="Volume arc control"
-          >
-            <defs>
-              <filter id="mmsKnobShadow" x="-60%" y="-60%" width="240%" height="240%">
-                <feDropShadow dx="4" dy="7" stdDeviation="4.5" floodColor="#000000" floodOpacity="0.32" />
-              </filter>
-              <filter id="mmsDiscShadow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000000" floodOpacity="0.18" />
-              </filter>
-            </defs>
-
-            {/* + and - labels aligned to arc ends */}
-            <text x={CX + 5} y={CY - ARC_R + 4} className="mms-arc-sign">+</text>
-            <text x={CX + 6} y={CY + ARC_R + 6} className="mms-arc-sign">−</text>
-
-            {/* Double-hairline semicircular volume arc */}
-            <path d={outerArcPath} className="mms-arc-line" />
-            <path d={innerArcPath} className="mms-arc-line" />
-            <line
-              x1={polarToXY(CX, CY, ARC_R - 2.2, ARC_START_DEG).x}
-              y1={polarToXY(CX, CY, ARC_R - 2.2, ARC_START_DEG).y}
-              x2={polarToXY(CX, CY, ARC_R + 2.2, ARC_START_DEG).x}
-              y2={polarToXY(CX, CY, ARC_R + 2.2, ARC_START_DEG).y}
-              className="mms-arc-line"
-            />
-            <line
-              x1={polarToXY(CX, CY, ARC_R - 2.2, ARC_END_DEG).x}
-              y1={polarToXY(CX, CY, ARC_R - 2.2, ARC_END_DEG).y}
-              x2={polarToXY(CX, CY, ARC_R + 2.2, ARC_END_DEG).x}
-              y2={polarToXY(CX, CY, ARC_R + 2.2, ARC_END_DEG).y}
-              className="mms-arc-line"
-            />
-
-            {/* Outer hairline circle framing the flat gray disc */}
-            <circle cx={CX} cy={CY} r={93} className="mms-outer-ring" />
-            {/* Flat cool-gray matte circle */}
-            <circle cx={CX} cy={CY} r={86} fill="#b7b8bb" filter="url(#mmsDiscShadow)" />
-
-            {/* Tactile matte-black circular volume knob */}
-            <circle
-              cx={knobPt.x}
-              cy={knobPt.y}
-              r={9.5}
-              fill="#232325"
-              filter="url(#mmsKnobShadow)"
-              className="mms-arc-knob"
-            />
-          </svg>
-
-          {/* Centered spinning glossy black label disc with square cover */}
-          <button
-            type="button"
-            className={`mms-inner-disc ${isPlaying ? 'is-spinning' : ''}`}
-            style={{
-              left: `${(CX / SVG_SIZE) * 100}%`,
-              top: `${(CY / SVG_SIZE) * 100}%`,
-            }}
-            onClick={() => onTogglePlay?.()}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            <img
-              src={cover}
-              alt={title}
-              className="mms-inner-cover"
-              onLoad={handleTrackCoverLoad}
-              onError={handleTrackCoverError}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom double-hairline seekbar & transport */}
-      <div className="mms-bottom">
-        <div className="mms-time-row">
-          <span>{formatTime(safeCurrent)}</span>
-          <span>{formatTime(safeDuration)}</span>
-        </div>
-
-        <div className="mms-seek-wrap">
-          <div className="mms-seek-track" aria-hidden="true" />
-          <div
-            className="mms-seek-knob"
-            style={{ left: `${progressPct}%` }}
-            aria-hidden="true"
-          />
-          <input
-            type="range"
-            className="mms-seek-input"
-            min={0}
-            max={safeDuration || 100}
-            step={0.1}
-            value={safeCurrent}
-            onChange={(e) => onSeek?.(parseFloat(e.target.value))}
-            aria-label="Seek track"
-          />
-        </div>
-
-        <div className="mms-transport">
-          <button
-            type="button"
-            className="mms-ctrl-outline"
-            onClick={onPrevTrack}
-            aria-label="Previous"
-          >
-            <SkipBack size={20} fill="currentColor" strokeWidth={2} />
-          </button>
-
-          <button
-            type="button"
-            className="mms-ctrl-solid"
-            onClick={() => onTogglePlay?.()}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            {isPlaying ? (
-              <Pause size={24} fill="currentColor" strokeWidth={2} />
-            ) : (
-              <Play size={24} fill="currentColor" strokeWidth={2} style={{ marginLeft: 3 }} />
-            )}
-          </button>
-
-          <button
-            type="button"
-            className="mms-ctrl-outline"
-            onClick={onNextTrack}
-            aria-label="Next"
-          >
-            <SkipForward size={20} fill="currentColor" strokeWidth={2} />
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Minimal matte scrim + slide-in menu */}
       <div
@@ -431,6 +628,22 @@ export default function MobileMinimalStudioView({
       <div className={`mms-menu-sheet ${isMenuOpen ? 'is-open' : ''}`} aria-hidden={!isMenuOpen}>
         <div className="mms-sheet-head">
           <span className="mms-sheet-title">Menu</span>
+          <div className="mms-variant-switch" role="group" aria-label="Minimal style">
+            <button
+              type="button"
+              className={`mms-variant-btn ${minimalVariant === 1 ? 'is-active' : ''}`}
+              onClick={() => switchVariant(1)}
+            >
+              1
+            </button>
+            <button
+              type="button"
+              className={`mms-variant-btn ${minimalVariant === 2 ? 'is-active' : ''}`}
+              onClick={() => switchVariant(2)}
+            >
+              2
+            </button>
+          </div>
           <button
             type="button"
             className="mms-sheet-close"

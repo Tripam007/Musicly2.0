@@ -544,8 +544,424 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     margin-bottom: 12px;
     padding: 0 2px;
+  }
+
+  .mms-variant-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background: #deded6;
+    border: 1px solid rgba(11, 11, 12, 0.12);
+    margin-left: auto;
+    margin-right: 4px;
+  }
+
+  .mms-variant-btn {
+    width: 30px;
+    height: 26px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: #2b2c2d;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-variant-btn.is-active {
+    background: #141416;
+    color: #efefe9;
+  }
+
+  .mms-variant-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* ── VARIANT 2: Soft Sage-Mint Neumorphic Octagon Player ── */
+  .mms-root.is-variant-2 {
+    background: #d8e0dc;
+    color: #272b2a;
+    padding: calc(env(safe-area-inset-top, 14px) + 14px) 22px calc(env(safe-area-inset-bottom, 16px) + 16px);
+  }
+
+  .mms2-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .mms2-topbar {
+    display: grid;
+    grid-template-columns: 64px 1fr 44px;
+    align-items: center;
+  }
+
+  .mms2-oct-note-wrap {
+    position: relative;
+    width: 62px;
+    height: 62px;
+  }
+
+  .mms2-oct {
+    clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+    background: #dce4e0;
+    color: #343837;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    filter: drop-shadow(5px 6px 8px rgba(132, 146, 140, 0.42))
+      drop-shadow(-4px -4px 7px rgba(255, 255, 255, 0.85));
+  }
+
+  .mms2-oct-note {
+    width: 58px;
+    height: 58px;
+  }
+
+  .mms2-oct-tiny {
+    position: absolute;
+    right: -12px;
+    top: 4px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .mms2-heading {
+    margin: 0;
+    text-align: center;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #272b2a;
+    letter-spacing: -0.02em;
+  }
+
+  .mms2-list-btn {
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    color: #272b2a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: end;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Recessed circular art + overlapping neumorphic octagons */
+  .mms2-art-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .mms2-art-ring {
+    position: relative;
+    width: min(64vw, 232px);
+    height: min(64vw, 232px);
+    border-radius: 50%;
+    padding: 16px;
+    box-sizing: border-box;
+    background: #d8e0dc;
+    box-shadow:
+      inset 8px 8px 16px rgba(154, 168, 162, 0.55),
+      inset -8px -8px 16px rgba(255, 255, 255, 0.82),
+      8px 10px 22px rgba(154, 168, 162, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mms2-art-disc {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    overflow: hidden;
+    background: #232a28;
+    cursor: pointer;
+    animation: mms2Spin 20s linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+
+  .mms2-art-disc.is-spinning {
+    animation-play-state: running;
+  }
+
+  @keyframes mms2Spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .mms2-art-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .mms2-oct-eq {
+    position: absolute;
+    right: -20px;
+    top: 40%;
+    width: 58px;
+    height: 58px;
+    transform: translateY(-50%);
+    cursor: pointer;
+  }
+
+  .mms2-oct-amb {
+    position: absolute;
+    right: -8px;
+    bottom: 6px;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .mms2-oct-eq:active,
+  .mms2-oct-amb:active {
+    transform: scale(0.92);
+  }
+
+  .mms2-oct-eq:active {
+    transform: translateY(-50%) scale(0.92);
+  }
+
+  .mms2-eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2.5px;
+    height: 20px;
+  }
+
+  .mms2-eq-bars i {
+    display: block;
+    width: 4px;
+    border-radius: 1px;
+    background: #343837;
+  }
+
+  .mms2-eq-bars i:nth-child(1) { height: 11px; }
+  .mms2-eq-bars i:nth-child(2) { height: 17px; }
+  .mms2-eq-bars i:nth-child(3) { height: 13px; }
+  .mms2-eq-bars i:nth-child(4) { height: 19px; }
+  .mms2-eq-bars i:nth-child(5) { height: 10px; }
+
+  .mms2-eq-bars.is-playing i {
+    animation: mms2EqPulse 0.9s ease-in-out infinite alternate;
+  }
+
+  .mms2-eq-bars.is-playing i:nth-child(2) { animation-delay: 0.15s; }
+  .mms2-eq-bars.is-playing i:nth-child(3) { animation-delay: 0.3s; }
+  .mms2-eq-bars.is-playing i:nth-child(4) { animation-delay: 0.1s; }
+  .mms2-eq-bars.is-playing i:nth-child(5) { animation-delay: 0.25s; }
+
+  @keyframes mms2EqPulse {
+    from { transform: scaleY(0.55); transform-origin: bottom; }
+    to { transform: scaleY(1); transform-origin: bottom; }
+  }
+
+  .mms2-meta {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 8px;
+  }
+
+  .mms2-title {
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: #272b2a;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mms2-artist {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #5d6663;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mms2-progress-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mms2-time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #3f4644;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mms2-slider-wrap {
+    position: relative;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    touch-action: none;
+  }
+
+  .mms2-slider-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #d8e0dc;
+    box-shadow:
+      inset 3px 3px 6px rgba(145, 160, 154, 0.58),
+      inset -3px -3px 6px rgba(255, 255, 255, 0.85);
+  }
+
+  .mms2-slider-fill {
+    height: 100%;
+    background: #6f7f7c;
+    border-radius: 999px;
+  }
+
+  .mms2-util-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 2px;
+  }
+
+  .mms2-util-btn {
+    border: none;
+    background: transparent;
+    color: #3c4240;
+    padding: 4px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms2-util-btn.is-liked {
+    color: #dc2626;
+  }
+
+  .mms2-transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin: 6px 0 12px;
+    position: relative;
+  }
+
+  .mms2-repeat-btn {
+    position: absolute;
+    left: 2px;
+    border: none;
+    background: transparent;
+    color: #3f4644;
+    padding: 6px;
+    cursor: pointer;
+  }
+
+  .mms2-repeat-btn.is-on {
+    color: #0b0b0c;
+  }
+
+  .mms2-neu-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    background: #d8e0dc;
+    color: #2f3533;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow:
+      6px 6px 12px rgba(145, 160, 154, 0.56),
+      -6px -6px 12px rgba(255, 255, 255, 0.88);
+    transition: transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms2-neu-circle.is-main {
+    width: 66px;
+    height: 66px;
+  }
+
+  .mms2-neu-circle:active {
+    transform: scale(0.93);
+    box-shadow:
+      inset 4px 4px 8px rgba(145, 160, 154, 0.56),
+      inset -4px -4px 8px rgba(255, 255, 255, 0.88);
+  }
+
+  .mms2-dock {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 18px;
+    padding: 8px 18px 6px;
+    border-radius: 26px;
+    background: #d8e0dc;
+    box-shadow:
+      8px 8px 18px rgba(145, 160, 154, 0.42),
+      -6px -6px 14px rgba(255, 255, 255, 0.78);
+  }
+
+  .mms2-dock-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: none;
+    background: #d8e0dc;
+    color: #343837;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow:
+      5px 5px 10px rgba(145, 160, 154, 0.52),
+      -5px -5px 10px rgba(255, 255, 255, 0.86);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms2-dock-tile.is-hero {
+    width: 58px;
+    height: 58px;
+    transform: translateY(-6px);
+  }
+
+  .mms2-dock-tile:active {
+    box-shadow:
+      inset 4px 4px 8px rgba(145, 160, 154, 0.52),
+      inset -4px -4px 8px rgba(255, 255, 255, 0.86);
   }
 
   .mms-sheet-title {
