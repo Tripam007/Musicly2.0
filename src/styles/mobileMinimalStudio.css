@@ -923,10 +923,10 @@
 
   .mms2-dock {
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 18px;
-    padding: 8px 18px 6px;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 16px;
+    padding: 10px 14px;
     border-radius: 26px;
     background: #d8e0dc;
     box-shadow:
@@ -935,9 +935,9 @@
   }
 
   .mms2-dock-tile {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
     border: none;
     background: #d8e0dc;
     color: #343837;
@@ -953,9 +953,9 @@
   }
 
   .mms2-dock-tile.is-hero {
-    width: 58px;
-    height: 58px;
-    transform: translateY(-6px);
+    width: 52px;
+    height: 52px;
+    transform: none;
   }
 
   .mms2-dock-tile:active {
