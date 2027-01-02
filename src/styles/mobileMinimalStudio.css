@@ -549,39 +549,71 @@
     padding: 0 2px;
   }
 
-  .mms-variant-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px;
+  /* ── 3D Recessed Ceramic Toggle Switch (Variant 1 <-> 2) ── */
+  .mms-ceramic-toggle {
+    position: relative;
+    width: 68px;
+    height: 36px;
+    padding: 0;
     border-radius: 999px;
-    background: #deded6;
-    border: 1px solid rgba(11, 11, 12, 0.12);
+    border: 1.5px solid #d7d5cf;
+    background: linear-gradient(180deg, #dedcd5 0%, #f1f0eb 55%, #f6f5f1 100%);
+    box-shadow:
+      inset 0 3px 6px rgba(0, 0, 0, 0.2),
+      inset 3px 0 6px rgba(0, 0, 0, 0.14),
+      inset -2px -2px 4px rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(0, 0, 0, 0.08);
     margin-left: auto;
     margin-right: 4px;
-  }
-
-  .mms-variant-btn {
-    width: 30px;
-    height: 26px;
-    border-radius: 999px;
-    border: none;
-    background: transparent;
-    color: #2b2c2d;
-    font-size: 0.78rem;
-    font-weight: 800;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .mms-variant-btn.is-active {
-    background: #141416;
-    color: #efefe9;
+  .mms-ceramic-track-labels {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-items: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: rgba(20, 20, 22, 0.42);
+    z-index: 1;
+    pointer-events: none;
   }
 
-  .mms-variant-btn:active {
-    transform: scale(0.92);
+  .mms-ceramic-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 34px;
+    height: 31px;
+    border-radius: 999px;
+    background: linear-gradient(145deg, #f3f2ee 0%, #e4e2dc 100%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      -3px 2px 6px rgba(0, 0, 0, 0.16),
+      2px 3px 6px rgba(0, 0, 0, 0.14),
+      inset 1px 1px 2px rgba(255, 255, 255, 0.96),
+      inset -1px -1px 2px rgba(0, 0, 0, 0.06);
+    z-index: 2;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .mms-ceramic-toggle.is-two .mms-ceramic-thumb {
+    transform: translate3d(30px, 0, 0);
+  }
+
+  .mms-ceramic-toggle:active .mms-ceramic-thumb {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+
+  .mms-ceramic-toggle.is-two:active .mms-ceramic-thumb {
+    transform: translate3d(30px, 0, 0) scale(0.95);
   }
 
   /* ── VARIANT 2: Soft Sage-Mint Neumorphic Octagon Player ── */

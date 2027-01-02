@@ -94,7 +94,7 @@ export default function MobileMinimalStudioView({
     try {
       localStorage.setItem('musicly_mobile_minimal_variant', String(v));
     } catch {}
-    setIsMenuOpen(false);
+    setTimeout(() => setIsMenuOpen(false), 260);
   };
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -628,22 +628,20 @@ export default function MobileMinimalStudioView({
       <div className={`mms-menu-sheet ${isMenuOpen ? 'is-open' : ''}`} aria-hidden={!isMenuOpen}>
         <div className="mms-sheet-head">
           <span className="mms-sheet-title">Menu</span>
-          <div className="mms-variant-switch" role="group" aria-label="Minimal style">
-            <button
-              type="button"
-              className={`mms-variant-btn ${minimalVariant === 1 ? 'is-active' : ''}`}
-              onClick={() => switchVariant(1)}
-            >
-              1
-            </button>
-            <button
-              type="button"
-              className={`mms-variant-btn ${minimalVariant === 2 ? 'is-active' : ''}`}
-              onClick={() => switchVariant(2)}
-            >
-              2
-            </button>
-          </div>
+          <button
+            type="button"
+            className={`mms-ceramic-toggle ${minimalVariant === 2 ? 'is-two' : ''}`}
+            onClick={() => switchVariant(minimalVariant === 1 ? 2 : 1)}
+            role="switch"
+            aria-checked={minimalVariant === 2}
+            aria-label={`Switch to minimal style ${minimalVariant === 1 ? 2 : 1}`}
+          >
+            <span className="mms-ceramic-track-labels" aria-hidden="true">
+              <span>1</span>
+              <span>2</span>
+            </span>
+            <span className="mms-ceramic-thumb" aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="mms-sheet-close"
