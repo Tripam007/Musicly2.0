@@ -45,7 +45,22 @@ export default function MobileAfterHoursView({
   const [pickedIdx, setPickedIdx] = useState(-1);
   const [tapRing, setTapRing] = useState(null);
   const [tonearmEngaged, setTonearmEngaged] = useState(Boolean(isPlaying));
+  const [showStylusHint, setShowStylusHint] = useState(() => {
+    try {
+      return localStorage.getItem('musicly_mah_stylus_hint_seen') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  const dismissStylusHint = () => {
+    if (!showStylusHint) return;
+    setShowStylusHint(false);
+    try {
+      localStorage.setItem('musicly_mah_stylus_hint_seen', '1');
+    } catch {}
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [selectedLang, setSelectedLang] = useState(null); // null = none highlighted white yet
@@ -457,6 +472,7 @@ export default function MobileAfterHoursView({
 
     const shouldEngage = moved < 8 ? !tonearmEngaged : armAngleRef.current >= 13;
     setTonearmEngaged(shouldEngage);
+    dismissStylusHint();
 
     if (tonearmRef.current) {
       tonearmRef.current.style.transition = 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)';
@@ -760,7 +776,7 @@ export default function MobileAfterHoursView({
                 <div className="mah-arm-pivot" />
                 <div className="mah-arm-rod" />
                 <div className="mah-arm-headshell">
-                  {!tonearmEngaged && <span className="mah-stylus-ring" />}
+                  {!tonearmEngaged && showStylusHint && <span className="mah-stylus-ring" />}
                 </div>
               </div>
             </div>
