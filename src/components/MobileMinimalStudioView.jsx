@@ -588,11 +588,11 @@ export default function MobileMinimalStudioView({
           <div className="mms2-dock">
             <button
               type="button"
-              className="mms2-dock-tile is-hero"
-              onClick={() => setIsMenuOpen(true)}
-              aria-label="Music menu"
+              className="mms2-dock-tile"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Search songs"
             >
-              <Music size={26} strokeWidth={2.2} />
+              <Search size={21} strokeWidth={2.3} />
             </button>
             <button
               type="button"
@@ -605,10 +605,10 @@ export default function MobileMinimalStudioView({
             <button
               type="button"
               className="mms2-dock-tile"
-              onClick={onOpenAuthModal}
-              aria-label="Account"
+              onClick={() => setIsMenuOpen(true)}
+              aria-label="Music menu"
             >
-              <User size={20} strokeWidth={2.2} />
+              <Music size={21} strokeWidth={2.2} />
             </button>
           </div>
         </div>
@@ -681,6 +681,69 @@ export default function MobileMinimalStudioView({
           </button>
         </div>
       </div>
+
+      {/* Variant 2 Search Sheet */}
+      {minimalVariant === 2 && (
+        <div className={`mms-search-sheet ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
+          <div className="mms-search-bar">
+            <Search size={17} strokeWidth={2.2} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="mms-search-input"
+              placeholder="Search songs, artists…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                } else if (e.key === 'Enter' && searchResults[0]) {
+                  onSelectTrack?.(searchResults[0], true);
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="mms-sheet-close"
+              onClick={() => {
+                setIsSearchOpen(false);
+                setSearchQuery('');
+              }}
+              aria-label="Close search"
+            >
+              <X size={15} strokeWidth={2.4} />
+            </button>
+          </div>
+          <div className="mms-search-list">
+            {searchResults.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                className={`mms-search-row ${track.id === currentTrack?.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  onSelectTrack?.(track, true);
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                }}
+              >
+                <img
+                  src={getSafeTrackCover(track.cover || track.coverUrl)}
+                  alt=""
+                  onLoad={handleTrackCoverLoad}
+                  onError={handleTrackCoverError}
+                />
+                <span className="mms-search-meta">
+                  <span className="mms-search-t">{track.title}</span>
+                  <span className="mms-search-a">{track.artist}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
