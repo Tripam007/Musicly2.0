@@ -485,6 +485,8 @@
     gap: 3px;
     padding: 4px;
     font-size: 0.72rem;
+    transition: color 0.22s ease, opacity 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
     font-weight: 600;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -642,6 +644,11 @@
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
+    animation: mlvSmoothEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    contain: layout style paint;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
@@ -1133,6 +1140,8 @@
     gap: 3px;
     padding: 4px;
     font-size: 0.72rem;
+    transition: color 0.22s ease, opacity 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
     font-weight: 600;
     cursor: pointer;
   }
@@ -2138,6 +2147,40 @@
     color: rgba(255, 255, 255, 0.58);
     font-size: 0.78rem;
     font-weight: 600;
+  }
+
+  .mm-nav-item:active,
+  .mlv-nav-item:active {
+    transform: scale(0.9);
+  }
+
+  @keyframes mlvSmoothEnter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.992);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .mlv-tab-pane {
+    display: flex;
+    flex-direction: column;
+    animation: mlvTabFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform, opacity;
+  }
+
+  @keyframes mlvTabFade {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
   }
 
   /* Full-width clean scroll list — hide chunky desktop scrollbar on mobile */

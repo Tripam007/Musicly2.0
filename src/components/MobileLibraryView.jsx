@@ -394,6 +394,7 @@ export default function MobileLibraryView({
 
         {/* Clean Frameless Song List OR Playlists View (memoized + content-visibility for buttery 60/120fps scroll) */}
         <div ref={listRef} className="mlv-list">
+          <div key={`${activeTab}-${selectedPlaylist?.id || 'root'}`} className="mlv-tab-pane">
           {activeTab === 'playlists' ? (
             selectedPlaylist ? (
               <>
@@ -476,6 +477,7 @@ export default function MobileLibraryView({
               />
             ))
           )}
+          </div>
         </div>
 
         {/* Floating Mini Player */}
