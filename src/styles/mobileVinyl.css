@@ -54,6 +54,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      max-height 0.36s ease;
+    max-height: 48px;
+    overflow: hidden;
+  }
+
+  .mv-transport-row {
+    transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      max-height 0.36s ease;
+    max-height: 90px;
+    overflow: hidden;
+  }
+
+  /* Double-tap vinyl disc -> clean minimal focus mode (no topbar or transport buttons) */
+  .mv-player-screen.is-focus-minimal .mv-topbar {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0);
+    max-height: 0;
+    pointer-events: none;
+  }
+
+  .mv-player-screen.is-focus-minimal .mv-transport-row {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+    max-height: 0;
+    pointer-events: none;
   }
 
   .mv-icon-btn {

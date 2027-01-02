@@ -248,8 +248,36 @@ export default function MobileVinylView({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isPlayerFocus, setIsPlayerFocus] = useState(false);
   const restoreTimerRef = useRef(null);
   const searchInputRef = useRef(null);
+  const discTapTimerRef = useRef(null);
+  const lastDiscTapRef = useRef(0);
+
+  useEffect(() => () => {
+    if (discTapTimerRef.current) clearTimeout(discTapTimerRef.current);
+  }, []);
+
+  const handleDiscClick = () => {
+    const now = Date.now();
+    const diff = now - lastDiscTapRef.current;
+    lastDiscTapRef.current = now;
+
+    if (diff < 280) {
+      // Double tap / click: toggle minimal focus view cleanly without pausing playback
+      if (discTapTimerRef.current) {
+        clearTimeout(discTapTimerRef.current);
+        discTapTimerRef.current = null;
+      }
+      setIsPlayerFocus((v) => !v);
+      return;
+    }
+
+    discTapTimerRef.current = setTimeout(() => {
+      onTogglePlay?.();
+      discTapTimerRef.current = null;
+    }, 240);
+  };
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim();
@@ -366,7 +394,7 @@ export default function MobileVinylView({
     <div className="mv-root">
       {!showControls ? (
         /* ── SCREEN 1: Minimal Matte Vinyl Player ── */
-        <div className="mv-player-screen">
+        <div className={`mv-player-screen ${isPlayerFocus ? 'is-focus-minimal' : ''}`}>
           <div>
             <div className="mv-topbar">
               <button
@@ -396,8 +424,8 @@ export default function MobileVinylView({
           <div className={`mv-disc-stage ${showLyrics ? 'with-lyrics' : ''}`}>
             <div
               className={`mv-disc ${isPlaying ? 'is-playing' : ''}`}
-              onClick={() => onTogglePlay?.()}
-              aria-label={isPlaying ? 'Pause vinyl' : 'Play vinyl'}
+              onClick={handleDiscClick}
+              aria-label={isPlaying ? 'Pause vinyl (double-tap for minimal view)' : 'Play vinyl (double-tap for minimal view)'}
             >
               <div className="mv-disc-cover">
                 <img
@@ -428,14 +456,6 @@ export default function MobileVinylView({
                 </div>
                 <span className="mv-artist-name">{artist}</span>
               </div>
-
-              <button
-                type="button"
-                className={`mv-action-pill ${isFavorite ? 'is-liked' : ''}`}
-                onClick={onToggleFavorite}
-              >
-                {isFavorite ? 'Saved' : 'Save'}
-              </button>
             </div>
 
             <div className="mv-ruler-wrap">
