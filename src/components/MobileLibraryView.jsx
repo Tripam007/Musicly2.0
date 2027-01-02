@@ -16,6 +16,12 @@ import {
   ListMusic,
   MoreHorizontal,
   X,
+  Image as ImageIcon,
+  CloudRain,
+  Sliders,
+  Upload,
+  Coffee,
+  MessageSquare,
 } from 'lucide-react';
 import { LANGUAGES } from '../data/tracks';
 import { filterAndRankItems } from '../utils/fuzzySearch';
@@ -117,12 +123,19 @@ export default function MobileLibraryView({
   onToggleFavorite,
   onOpenSongRequest,
   onOpenAuthModal,
+  onOpenSceneModal,
+  onOpenAmbient,
+  onOpenAudioSettings,
+  onOpenUploadModal,
+  onOpenCoffeeModal,
+  onOpenFeedbackModal,
   onOpenPlaylists,
   autoFocusSearch = false,
 }) {
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('songs'); // 'songs' | 'playlists'
   const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -557,11 +570,99 @@ export default function MobileLibraryView({
             <ListMusic size={20} strokeWidth={2} />
             <span>Playlists</span>
           </button>
-          <button type="button" className="mlv-nav-item" onClick={onClose}>
+          <button
+            type="button"
+            className={`mlv-nav-item ${isMoreOpen ? 'active' : ''}`}
+            onClick={() => setIsMoreOpen((v) => !v)}
+          >
             <MoreHorizontal size={20} strokeWidth={2.2} />
             <span>More</span>
           </button>
         </nav>
+
+        {/* Direct More Sheet right inside Library/Playlists (no returning to Home!) */}
+        {isMoreOpen && (
+          <div className="mm-sheet-backdrop" onClick={() => setIsMoreOpen(false)}>
+            <div className="mm-more-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mm-sheet-title">MORE</div>
+              <div className="mm-sheet-grid">
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenSceneModal?.();
+                  }}
+                >
+                  <ImageIcon size={18} strokeWidth={2} />
+                  <span>Scenes</span>
+                </button>
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenAmbient?.();
+                  }}
+                >
+                  <CloudRain size={18} strokeWidth={2} />
+                  <span>Ambient</span>
+                </button>
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenAudioSettings?.();
+                  }}
+                >
+                  <Sliders size={18} strokeWidth={2} />
+                  <span>Audio &amp; EQ</span>
+                </button>
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenUploadModal?.();
+                  }}
+                >
+                  <Upload size={18} strokeWidth={2} />
+                  <span>Add Music</span>
+                </button>
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenCoffeeModal?.();
+                  }}
+                >
+                  <Coffee size={18} strokeWidth={2} />
+                  <span>Support</span>
+                </button>
+                <button
+                  type="button"
+                  className="mm-sheet-btn"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenFeedbackModal?.();
+                  }}
+                >
+                  <MessageSquare size={18} strokeWidth={2} />
+                  <span>Feedback</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                className="mm-sheet-close"
+                onClick={() => setIsMoreOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

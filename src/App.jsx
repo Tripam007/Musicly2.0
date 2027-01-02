@@ -4873,6 +4873,15 @@ export default function App() {
             setIsDrawerOpen(false);
             setIsAuthOpen(true);
           }}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+          onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
+          onOpenUploadModal={() => {
+            if (!user) setIsAuthOpen(true);
+            else setIsUploadOpen(true);
+          }}
+          onOpenCoffeeModal={() => setIsCoffeeOpen(true)}
+          onOpenFeedbackModal={() => setIsFeedbackOpen(true)}
           autoFocusSearch={isDrawerSearchMode}
         />
       )}
