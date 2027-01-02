@@ -4082,6 +4082,8 @@ export default function App() {
       {currentScene?.id === 'vibe_carousel' && (
         <MobileAfterHoursView
           tracks={allTracks}
+          publicPlaylists={publicPlaylists}
+          user={user}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
           onSelectTrack={(track, shouldPlay = true) => {
@@ -4299,6 +4301,8 @@ export default function App() {
       {currentScene?.id === 'minimal_studio' && (
         <MobileMinimalStudioView
           tracks={allTracks}
+          publicPlaylists={publicPlaylists}
+          user={user}
           currentTrack={currentTrack}
           isPlaying={isPlaying}
           currentTime={currentTime}
@@ -4446,6 +4450,8 @@ export default function App() {
           onOpenFeedbackModal={() => setIsFeedbackOpen(true)}
           onOpenAuthModal={() => setIsAuthOpen(true)}
           tracks={allTracks}
+          publicPlaylists={publicPlaylists}
+          user={user}
           onSelectTrack={(track) => {
             if (!track) return;
             setCurrentTime(0);

@@ -362,7 +362,7 @@ export default function MobileLibraryView({
             ref={inputRef}
             type="text"
             className="mlv-search-input"
-            placeholder="Search songs, artists, genres..."
+            placeholder="Search songs, artists, playlists..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -486,19 +486,52 @@ export default function MobileLibraryView({
                 );
               })
             )
-          ) : filteredTracks.length === 0 ? (
-            <div className="mlv-empty">No songs found</div>
+          ) : filteredTracks.length === 0 && (!query.trim() || playlists.length === 0) ? (
+            <div className="mlv-empty">No songs or playlists found</div>
           ) : (
-            filteredTracks.map((track) => (
-              <MobileTrackRow
-                key={track.id}
-                track={track}
-                liked={favorites.includes(track.id)}
-                isCurrent={currentTrack?.id === track.id}
-                onSelectTrack={onSelectTrack}
-                onToggleFavorite={onToggleFavorite}
-              />
-            ))
+            <>
+              {query.trim() && playlists.map((pl) => {
+                const trackIds = Array.isArray(pl.trackIds) ? pl.trackIds : [];
+                const firstTrack = (tracks || []).find((t) => trackIds.includes(t.id));
+                const plCover = getSafeTrackCover(pl.cover || pl.coverUrl || firstTrack?.cover || firstTrack?.coverUrl);
+                return (
+                  <button
+                    key={`search-pl-${pl.id}`}
+                    type="button"
+                    className="mlv-pl-row"
+                    onClick={() => {
+                      setActiveTab('playlists');
+                      setSelectedPlaylist(pl);
+                    }}
+                  >
+                    <img
+                      src={plCover}
+                      alt=""
+                      className="mlv-pl-cover"
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={handleTrackCoverLoad}
+                      onError={handleTrackCoverError}
+                    />
+                    <span className="mlv-pl-meta">
+                      <span className="mlv-pl-name">{pl.name || pl.title || 'Playlist'}</span>
+                      <span className="mlv-pl-sub">Playlist • {trackIds.length} songs</span>
+                    </span>
+                    <ChevronLeft size={18} strokeWidth={2} className="mlv-pl-chevron" />
+                  </button>
+                );
+              })}
+              {filteredTracks.map((track) => (
+                <MobileTrackRow
+                  key={track.id}
+                  track={track}
+                  liked={favorites.includes(track.id)}
+                  isCurrent={currentTrack?.id === track.id}
+                  onSelectTrack={onSelectTrack}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              ))}
+            </>
           )}
           </div>
         </div>

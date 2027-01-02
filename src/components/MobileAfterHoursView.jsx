@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { LANGUAGES } from '../data/tracks';
 import { filterAndRankItems } from '../utils/fuzzySearch';
+import { searchPlaylistsForQuery } from '../utils/mobileSearchPlaylists';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileAfterHours.css';
 
@@ -31,6 +32,8 @@ function getSpineColors(track, idx) {
 
 export default function MobileAfterHoursView({
   tracks = [],
+  publicPlaylists = [],
+  user = null,
   currentTrack,
   isPlaying,
   onSelectTrack,
@@ -83,6 +86,11 @@ export default function MobileAfterHoursView({
       { value: t.language, weight: 1.0 },
     ]).slice(0, 8);
   }, [tracks, searchQuery]);
+
+  const matchedPlaylists = useMemo(
+    () => searchPlaylistsForQuery(tracks, publicPlaylists, user, searchQuery, 4),
+    [tracks, publicPlaylists, user, searchQuery]
+  );
 
   useEffect(() => {
     if (isSearchOpen) {
@@ -540,7 +548,7 @@ export default function MobileAfterHoursView({
             ref={searchInputRef}
             type="text"
             className="mah-search-input"
-            placeholder="Search songs, artists…"
+            placeholder="Search songs, artists, playlists…"
             value={searchQuery}
             tabIndex={isSearchOpen ? 0 : -1}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -576,8 +584,31 @@ export default function MobileAfterHoursView({
           className={`mah-search-dropdown ${isSearchOpen ? 'is-open' : ''}`}
           aria-hidden={!isSearchOpen}
         >
-          {searchResults.length === 0 ? (
-            <div className="mah-search-empty">No matching songs</div>
+          {matchedPlaylists.map((pl) => (
+            <button
+              key={`pl-${pl.id}`}
+              type="button"
+              className="mah-search-item"
+              onClick={() => {
+                if (pl.firstTrack) handlePickSearchTrack(pl.firstTrack);
+              }}
+              tabIndex={isSearchOpen ? 0 : -1}
+            >
+              <img
+                src={getSafeTrackCover(pl.cover)}
+                alt=""
+                className="mah-search-thumb"
+                onLoad={handleTrackCoverLoad}
+                onError={handleTrackCoverError}
+              />
+              <span className="mah-search-meta">
+                <span className="mah-search-title">{pl.name}</span>
+                <span className="mah-search-artist">Playlist • {pl.count} songs</span>
+              </span>
+            </button>
+          ))}
+          {searchResults.length === 0 && matchedPlaylists.length === 0 ? (
+            <div className="mah-search-empty">No matching songs or playlists</div>
           ) : (
             searchResults.map((track) => (
               <button

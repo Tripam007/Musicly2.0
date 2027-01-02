@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { filterAndRankItems } from '../utils/fuzzySearch';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
+import { searchPlaylistsForQuery } from '../utils/mobileSearchPlaylists';
 import '../styles/mobileMinimalStudio.css';
 
 function formatTime(sec) {
@@ -58,6 +59,8 @@ function describeArc(cx, cy, r, startDeg, endDeg) {
 
 export default function MobileMinimalStudioView({
   tracks = [],
+  publicPlaylists = [],
+  user = null,
   currentTrack,
   isPlaying,
   currentTime = 0,
@@ -170,6 +173,11 @@ export default function MobileMinimalStudioView({
     ]).slice(0, 30);
   }, [tracks, searchQuery]);
 
+  const matchedPlaylists = useMemo(
+    () => searchPlaylistsForQuery(tracks, publicPlaylists, user, searchQuery, 5),
+    [tracks, publicPlaylists, user, searchQuery],
+  );
+
   const title = currentTrack?.title || 'Select a song';
   const artist = currentTrack?.artist || 'Musicly';
   const cover = getSafeTrackCover(currentTrack?.cover || currentTrack?.coverUrl);
@@ -230,7 +238,7 @@ export default function MobileMinimalStudioView({
                 ref={searchInputRef}
                 type="text"
                 className="mms-search-expand-input"
-                placeholder="Search songs, artists…"
+                placeholder="Search songs, artists, playlists…"
                 value={searchQuery}
                 tabIndex={isSearchOpen ? 0 : -1}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -265,7 +273,31 @@ export default function MobileMinimalStudioView({
             </div>
 
             <div className={`mms-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
-              {searchResults.length === 0 ? (
+              {matchedPlaylists.map((pl) => (
+                <button
+                  key={`pl-${pl.id}`}
+                  type="button"
+                  className="mms-search-row"
+                  tabIndex={isSearchOpen ? 0 : -1}
+                  onClick={() => {
+                    if (pl.firstTrack) onSelectTrack?.(pl.firstTrack, true);
+                    setIsSearchOpen(false);
+                    setSearchQuery('');
+                  }}
+                >
+                  <img
+                    src={getSafeTrackCover(pl.cover)}
+                    alt=""
+                    onLoad={handleTrackCoverLoad}
+                    onError={handleTrackCoverError}
+                  />
+                  <span className="mms-search-meta">
+                    <span className="mms-search-t">{pl.name}</span>
+                    <span className="mms-search-a">Playlist • {pl.count} song{pl.count === 1 ? '' : 's'}</span>
+                  </span>
+                </button>
+              ))}
+              {searchResults.length === 0 && matchedPlaylists.length === 0 ? (
                 <div className="mms-search-empty">No matching songs</div>
               ) : (
                 searchResults.map((track) => (
@@ -690,7 +722,7 @@ export default function MobileMinimalStudioView({
               ref={searchInputRef}
               type="text"
               className="mms-search-input"
-              placeholder="Search songs, artists…"
+              placeholder="Search songs, artists, playlists…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -717,6 +749,29 @@ export default function MobileMinimalStudioView({
             </button>
           </div>
           <div className="mms-search-list">
+            {matchedPlaylists.map((pl) => (
+              <button
+                key={`pl-${pl.id}`}
+                type="button"
+                className="mms-search-row"
+                onClick={() => {
+                  if (pl.firstTrack) onSelectTrack?.(pl.firstTrack, true);
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                }}
+              >
+                <img
+                  src={getSafeTrackCover(pl.cover)}
+                  alt=""
+                  onLoad={handleTrackCoverLoad}
+                  onError={handleTrackCoverError}
+                />
+                <span className="mms-search-meta">
+                  <span className="mms-search-t">{pl.name}</span>
+                  <span className="mms-search-a">Playlist • {pl.count} song{pl.count === 1 ? '' : 's'}</span>
+                </span>
+              </button>
+            ))}
             {searchResults.map((track) => (
               <button
                 key={track.id}

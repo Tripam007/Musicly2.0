@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { filterAndRankItems } from '../utils/fuzzySearch';
+import { searchPlaylistsForQuery } from '../utils/mobileSearchPlaylists';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import '../styles/mobileVinyl.css';
 
@@ -238,6 +239,8 @@ export default function MobileVinylView({
   onOpenFeedbackModal,
   onOpenAuthModal,
   tracks = [],
+  publicPlaylists = [],
+  user = null,
   onSelectTrack,
 }) {
   const [showControls, setShowControls] = useState(false);
@@ -359,6 +362,11 @@ export default function MobileVinylView({
       { value: t.language, weight: 1.0 },
     ]).slice(0, 8);
   }, [tracks, searchQuery]);
+
+  const matchedPlaylists = useMemo(
+    () => searchPlaylistsForQuery(tracks, publicPlaylists, user, searchQuery, 4),
+    [tracks, publicPlaylists, user, searchQuery]
+  );
 
   useEffect(() => {
     if (isSearchOpen) {
@@ -651,7 +659,7 @@ export default function MobileVinylView({
                 ref={searchInputRef}
                 type="text"
                 className="mv-search-input"
-                placeholder="Search songs, artists…"
+                placeholder="Search songs, artists, playlists…"
                 value={searchQuery}
                 tabIndex={isSearchOpen ? 0 : -1}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -684,8 +692,31 @@ export default function MobileVinylView({
             </div>
 
             <div className={`mv-search-dropdown ${isSearchOpen ? 'is-open' : ''}`} aria-hidden={!isSearchOpen}>
-              {searchResults.length === 0 ? (
-                <div className="mv-search-empty">No matching songs</div>
+              {matchedPlaylists.map((pl) => (
+                <button
+                  key={`pl-${pl.id}`}
+                  type="button"
+                  className="mv-search-item"
+                  onClick={() => {
+                    if (pl.firstTrack) handlePickSearchTrack(pl.firstTrack);
+                  }}
+                  tabIndex={isSearchOpen ? 0 : -1}
+                >
+                  <img
+                    src={getSafeTrackCover(pl.cover)}
+                    alt=""
+                    className="mv-search-thumb"
+                    onLoad={handleTrackCoverLoad}
+                    onError={handleTrackCoverError}
+                  />
+                  <span className="mv-search-meta">
+                    <span className="mv-search-title">{pl.name}</span>
+                    <span className="mv-search-artist">Playlist • {pl.count} songs</span>
+                  </span>
+                </button>
+              ))}
+              {searchResults.length === 0 && matchedPlaylists.length === 0 ? (
+                <div className="mv-search-empty">No matching songs or playlists</div>
               ) : (
                 searchResults.map((track) => (
                   <button
