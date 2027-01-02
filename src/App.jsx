@@ -3997,8 +3997,8 @@ export default function App() {
         <ShootingStarSky activeBackdrop={backdropImage} />
       )}
 
-      {/* ❄️ Click-activated snowfall effect exclusively for the Indie sunset background */}
-      {!showCinematicIntro && (
+      {/* ❄️ Click-activated snowfall effect exclusively for desktop */}
+      {!showCinematicIntro && typeof window !== 'undefined' && window.innerWidth > 768 && (
         <IndieSnowfallOverlay
           activeBackdrop={backdropImage}
           isAnyModalOpen={isAnyModalOpen}
@@ -4007,8 +4007,8 @@ export default function App() {
         />
       )}
 
-      {/* 🌫️ Tap-activated temporary smoky fog exclusively for the Synthwave castle gate (excluding the door) */}
-      {!showCinematicIntro && (
+      {/* 🌫️ Tap-activated temporary smoky fog exclusively for desktop */}
+      {!showCinematicIntro && typeof window !== 'undefined' && window.innerWidth > 768 && (
         <CastleFogOverlay
           activeBackdrop={backdropImage}
           isAnyModalOpen={isAnyModalOpen}
@@ -4017,8 +4017,8 @@ export default function App() {
         />
       )}
 
-      {/* Defer room hotspots & widgets while fullscreen intro is active so first seconds stay lag-free */}
-      {!showCinematicIntro && (
+      {/* Defer room hotspots & widgets to desktop only — keeps mobile lean, cool & locked 60fps */}
+      {!showCinematicIntro && typeof window !== 'undefined' && window.innerWidth > 768 && (
         <>
           {/* Interactive Room Posters & Wallpaper Hotspots */}
           <InteractiveBackdropHotspots 
@@ -4577,6 +4577,7 @@ export default function App() {
       {/* Application UI Shell */}
       <MobileMinimalLoader />
       <div className={`app-content-shell ${currentScene?.id === 'vibe_carousel' ? 'vibe-scene-active-shell' : ''} ${currentScene?.id === 'afterglow' ? 'afterglow-scene-active-shell' : ''} ${currentScene?.id === 'minimal_studio' ? 'minimal-scene-active-shell' : ''} ${currentScene?.id === 'vinyl' ? 'vinyl-scene-active-shell' : ''}`}>
+        {(typeof window === 'undefined' || window.innerWidth > 768) && (
         <div className="desktop-only-chrome">
         {/* Top Navigation Bar */}
         <TopBar
@@ -4656,6 +4657,7 @@ export default function App() {
           activePlayingPlaylist={activePlayingPlaylist}
         />
         </div>
+        )}
 
         {/* Mobile-Only Minimal UI (<= 768px) — Desktop untouched */}
         <MobileMinimalUI
@@ -4710,8 +4712,8 @@ export default function App() {
         />
       </div>
 
-      {/* 📜 Music Library & Search Floating Modal Overlay */}
-      {isDrawerOpen && !isAdminDashboardOpen && (
+      {/* 📜 Music Library & Search Floating Modal Overlay (Desktop only — mobile uses MobileLibraryView) */}
+      {isDrawerOpen && !isAdminDashboardOpen && (typeof window === 'undefined' || window.innerWidth > 768) && (
         <div 
           className="playlist-drawer-backdrop modal-overlay"
           onClick={() => setIsDrawerOpen(false)}
@@ -4966,7 +4968,8 @@ export default function App() {
         user={user}
       />
 
-      {/* ☁️ Floating Aesthetic Cloud on Left Space (Appears when Coffee modal is open) */}
+      {/* ☁️ Floating Aesthetic Cloud on Left Space (Desktop only) */}
+      {(typeof window === 'undefined' || window.innerWidth > 768) && (
       <FloatingFeedbackNote
         isOpen={isCoffeeOpen && !isAdminDashboardOpen}
         onOpenFeedback={() => {
@@ -4977,6 +4980,7 @@ export default function App() {
         }}
         isFeedbackOpen={isFeedbackOpen}
       />
+      )}
 
       {/* 👑 Admin Dashboard for Musicly Public Library & Themes */}
       <AdminDashboardModal
@@ -5228,8 +5232,8 @@ export default function App() {
         />
       )}
 
-      {/* 🎧 Bluetooth / AirPods 5-Second Connection Overlay (hidden during intro animation) */}
-      {!showCinematicIntro && (
+      {/* 🎧 Bluetooth / AirPods 5-Second Connection Overlay (Desktop only) */}
+      {!showCinematicIntro && typeof window !== 'undefined' && window.innerWidth > 768 && (
         <BluetoothAirpodsOverlay
           bluetoothDevice={bluetoothDevice}
           isPlaying={isPlaying}
