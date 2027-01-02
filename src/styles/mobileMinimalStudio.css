@@ -1,0 +1,496 @@
+/* ============================================================================
+   MOBILE MINIMAL STUDIO — Dieter Rams / Swiss Industrial Minimal Player
+   Strictly mobile (<= 768px). Desktop MinimalStudioScene completely untouched.
+   ============================================================================ */
+
+.mms-root {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body:has(.mms-root) .mobile-minimal-root,
+  body:has(.mms-root) .minimal-scene-root,
+  body:has(.mms-root) .minimal-scene-active-shell,
+  body:has(.mms-root) .scene-skeleton-fallback,
+  body:has(.mms-root) .desktop-only-chrome {
+    display: none !important;
+  }
+
+  .mms-root {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    background: #efefe9;
+    color: #0b0b0c;
+    padding: calc(env(safe-area-inset-top, 14px) + 12px) 24px calc(env(safe-area-inset-bottom, 18px) + 24px);
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── Top Bar ── */
+  .mms-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mms-back-btn {
+    border: none;
+    background: transparent;
+    color: #0b0b0c;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 4px 4px 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-back-btn:active {
+    opacity: 0.6;
+  }
+
+  .mms-menu-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #0b0b0c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-menu-btn:active {
+    transform: scale(0.9);
+  }
+
+  /* ── Swiss Header Block ── */
+  .mms-header {
+    margin-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mms-artist {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #161618;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mms-title {
+    margin: 0;
+    font-size: clamp(2rem, 9.2vw, 2.55rem);
+    font-weight: 800;
+    color: #050506;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Hero Concentric Dial + Volume Arc ── */
+  .mms-dial-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .mms-dial-wrap {
+    position: relative;
+    width: min(92vw, 336px);
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+  }
+
+  .mms-dial-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    cursor: pointer;
+  }
+
+  .mms-outer-ring {
+    fill: none;
+    stroke: #1c1c1e;
+    stroke-width: 1.1;
+  }
+
+  .mms-arc-line {
+    fill: none;
+    stroke: #1c1c1e;
+    stroke-width: 0.95;
+    stroke-linecap: round;
+  }
+
+  .mms-arc-sign {
+    fill: #0b0b0c;
+    font-size: 16px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .mms-arc-knob {
+    cursor: grab;
+  }
+
+  .mms-arc-knob:active {
+    cursor: grabbing;
+  }
+
+  /* Spinning inner glossy black label disc */
+  .mms-inner-disc {
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    transform: translate(-50%, -50%) rotate(0deg);
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: #050506;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    animation: mmsSpin 18s linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+
+  .mms-inner-disc.is-spinning {
+    animation-play-state: running;
+  }
+
+  @keyframes mmsSpin {
+    from {
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+
+  .mms-inner-cover {
+    width: 58%;
+    height: 58%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ── Bottom Seekbar & Transport ── */
+  .mms-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mms-time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #161618;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mms-seek-wrap {
+    position: relative;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    touch-action: none;
+    margin-bottom: 18px;
+  }
+
+  .mms-seek-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    border: 1px solid #1c1c1e;
+    background: transparent;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  .mms-seek-knob {
+    position: absolute;
+    top: 50%;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #232325;
+    transform: translate(-50%, -50%);
+    box-shadow: 4px 6px 10px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+  }
+
+  .mms-seek-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .mms-transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding-bottom: 4px;
+  }
+
+  .mms-ctrl-outline {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.25px solid #141416;
+    background: transparent;
+    color: #0b0b0c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.14);
+    transition: transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-ctrl-outline:active {
+    transform: scale(0.92);
+  }
+
+  .mms-ctrl-solid {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: #050506;
+    color: #efefe9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+    transition: transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-ctrl-solid:active {
+    transform: scale(0.92);
+  }
+
+  /* ── Minimal Matte Menu & Search Sheets ── */
+  .mms-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 15, 16, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease;
+  }
+
+  .mms-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mms-menu-sheet,
+  .mms-search-sheet {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 16px) + 14px);
+    z-index: 140;
+    background: #efefe9;
+    border: 1px solid rgba(11, 11, 12, 0.14);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, calc(100% + 36px), 0);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    will-change: transform, opacity;
+  }
+
+  .mms-menu-sheet.is-open,
+  .mms-search-sheet.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .mms-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 2px;
+  }
+
+  .mms-sheet-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #0b0b0c;
+  }
+
+  .mms-sheet-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: #141416;
+    color: #efefe9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mms-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .mms-menu-tile {
+    border: 1px solid rgba(11, 11, 12, 0.14);
+    border-radius: 16px;
+    background: #e5e5de;
+    color: #0b0b0c;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mms-menu-tile:active {
+    background: #0b0b0c;
+    color: #efefe9;
+  }
+
+  .mms-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(11, 11, 12, 0.22);
+    background: #e6e6df;
+    margin-bottom: 10px;
+  }
+
+  .mms-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #0b0b0c;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .mms-search-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 46vh;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .mms-search-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mms-search-row {
+    width: 100%;
+    border: 1px solid rgba(11, 11, 12, 0.1);
+    border-radius: 14px;
+    background: #e5e5de;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mms-search-row.is-active {
+    background: #0b0b0c;
+    color: #efefe9;
+  }
+
+  .mms-search-row img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .mms-search-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .mms-search-t {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mms-search-a {
+    font-size: 0.73rem;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

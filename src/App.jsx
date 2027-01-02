@@ -10,6 +10,7 @@ import MobileLibraryView from './components/MobileLibraryView';
 import MobileMinimalLoader from './components/MobileMinimalLoader';
 import MobileVinylView from './components/MobileVinylView';
 import MobileAfterHoursView from './components/MobileAfterHoursView';
+import MobileMinimalStudioView from './components/MobileMinimalStudioView';
 import AmbientMixer, { getScaledPresetVolumes } from './components/AmbientMixer';
 import InteractiveBackdropHotspots from './components/InteractiveBackdropHotspots';
 import ShootingStarSky from './components/ShootingStarSky';
@@ -4290,8 +4291,44 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* 🏛️ MINIMAL Modern Architectural Studio Scene */}
+      {/* 🏛️ MINIMAL — Mobile Swiss Industrial Dial Player */}
       {currentScene?.id === 'minimal_studio' && (
+        <MobileMinimalStudioView
+          tracks={allTracks}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          volume={volume}
+          onVolumeChange={setVolume}
+          onSeek={handleSeek}
+          onSelectTrack={(track, shouldPlay = true) => {
+            if (!track) return;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+            setCurrentTrackId(track.id);
+            setIsPlaying(shouldPlay);
+            if (shouldPlay) {
+              audioEngine.playTrack(track, 0);
+            }
+          }}
+          onTogglePlay={togglePlay}
+          onNextTrack={handleNextTrack}
+          onPrevTrack={handlePrevTrack}
+          onOpenSceneModal={() => setIsSceneOpen(true)}
+          onOpenAudioSettings={() => setIsAudioSettingsOpen(true)}
+          onOpenAmbient={() => setIsAmbientOpen(true)}
+          onOpenUploadModal={() => {
+            if (!user) setIsAuthOpen(true);
+            else setIsUploadOpen(true);
+          }}
+          onOpenFeedbackModal={() => setIsFeedbackOpen(true)}
+          onOpenAuthModal={() => setIsAuthOpen(true)}
+        />
+      )}
+
+      {/* 🏛️ MINIMAL Modern Architectural Studio Scene */}
+      {currentScene?.id === 'minimal_studio' && (typeof window === 'undefined' || window.innerWidth > 768) && (
         <Suspense fallback={<SceneSkeletonFallback bg="#090b10" />}>
         <MinimalStudioScene
           currentScene={currentScene}
