@@ -4814,6 +4814,7 @@ export default function App() {
           isOpen={isDrawerOpen && !isAdminDashboardOpen}
           onClose={() => setIsDrawerOpen(false)}
           tracks={allTracks}
+          publicPlaylists={publicPlaylists}
           user={user}
           selectedLanguage={selectedLanguage}
           selectedLanguages={selectedLanguages}

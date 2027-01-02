@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { LANGUAGES } from '../data/tracks';
 import { filterAndRankItems } from '../utils/fuzzySearch';
+import { getUnifiedMusiclyPlaylists } from '../utils/publicPlaylistsDB';
+import { getLocalUserPlaylists } from '../utils/userPlaylistsDB';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import FloatingWaveSeekbar from './FloatingWaveSeekbar';
 
@@ -97,6 +99,7 @@ export default function MobileLibraryView({
   isOpen,
   onClose,
   tracks = [],
+  publicPlaylists = [],
   user,
   selectedLanguage,
   selectedLanguages = [],
@@ -119,6 +122,7 @@ export default function MobileLibraryView({
 }) {
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('songs'); // 'songs' | 'playlists'
+  const [selectedPlaylist, setSelectedPlaylist] = useState(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -229,6 +233,65 @@ export default function MobileLibraryView({
     return base;
   }, [tracks, selectedLanguage, selectedLanguages, query]);
 
+  const playlists = useMemo(() => {
+    const activeLangs = Array.isArray(selectedLanguages) && selectedLanguages.length > 0
+      ? selectedLanguages
+      : (selectedLanguage && selectedLanguage !== 'All' ? [selectedLanguage] : []);
+
+    const official = getUnifiedMusiclyPlaylists(
+      tracks || [],
+      publicPlaylists || [],
+      activeLangs.length > 0 ? activeLangs : null,
+      activeLangs.length === 1 ? activeLangs[0] : 'All'
+    );
+    const personal = user ? getLocalUserPlaylists(user) : [];
+    let merged = [...(personal || []), ...(official || [])].filter(Boolean);
+
+    // Language filter on personal playlists too
+    if (activeLangs.length > 0) {
+      merged = merged.filter((pl) => {
+        const plTrackIds = new Set(pl.trackIds || []);
+        const matchingTracks = (tracks || []).filter((t) => plTrackIds.has(t.id));
+        if (pl.isOfficial || pl.isBuiltIn || pl.isPublic) return true;
+        return matchingTracks.some((t) => activeLangs.includes(t.language || 'English'));
+      });
+    }
+
+    const q = query.trim().toLowerCase();
+    if (q) {
+      merged = merged.filter((pl) => {
+        const name = String(pl.name || pl.title || '').toLowerCase();
+        const desc = String(pl.desc || pl.description || '').toLowerCase();
+        return name.includes(q) || desc.includes(q);
+      });
+    }
+
+    return merged;
+  }, [tracks, publicPlaylists, user, selectedLanguage, selectedLanguages, query]);
+
+  const selectedPlaylistTracks = useMemo(() => {
+    if (!selectedPlaylist) return [];
+    const trackMap = new Map((tracks || []).map((t) => [t.id, t]));
+    const ids = Array.isArray(selectedPlaylist.trackIds) ? selectedPlaylist.trackIds : [];
+    let list = ids.map((id) => trackMap.get(id)).filter(Boolean);
+    const activeLangs = Array.isArray(selectedLanguages) && selectedLanguages.length > 0
+      ? selectedLanguages
+      : (selectedLanguage && selectedLanguage !== 'All' ? [selectedLanguage] : []);
+    if (activeLangs.length > 0) {
+      const langFiltered = list.filter((t) => activeLangs.includes(t.language || 'English'));
+      if (langFiltered.length > 0) list = langFiltered;
+    }
+    const q = query.trim();
+    if (q) {
+      return filterAndRankItems(list, q, (t) => [
+        { value: t.title, weight: 3.0 },
+        { value: t.artist, weight: 2.2 },
+        { value: t.genre, weight: 1.4 },
+      ]);
+    }
+    return list;
+  }, [selectedPlaylist, tracks, selectedLanguage, selectedLanguages, query]);
+
   if (!isOpen) return null;
 
   const miniTitle = currentTrack?.title || 'Select a song';
@@ -329,9 +392,77 @@ export default function MobileLibraryView({
           })}
         </div>
 
-        {/* Clean Frameless Song List (memoized + content-visibility for buttery 60/120fps scroll) */}
+        {/* Clean Frameless Song List OR Playlists View (memoized + content-visibility for buttery 60/120fps scroll) */}
         <div ref={listRef} className="mlv-list">
-          {filteredTracks.length === 0 ? (
+          {activeTab === 'playlists' ? (
+            selectedPlaylist ? (
+              <>
+                <button
+                  type="button"
+                  className="mlv-pl-back-row"
+                  onClick={() => setSelectedPlaylist(null)}
+                >
+                  <ChevronLeft size={18} strokeWidth={2.3} />
+                  <span>All Playlists</span>
+                </button>
+                <div className="mlv-pl-active-head">
+                  <span className="mlv-pl-active-name">
+                    {selectedPlaylist.name || selectedPlaylist.title || 'Playlist'}
+                  </span>
+                  <span className="mlv-pl-active-count">
+                    {selectedPlaylistTracks.length} songs
+                  </span>
+                </div>
+                {selectedPlaylistTracks.length === 0 ? (
+                  <div className="mlv-empty">No songs in this playlist</div>
+                ) : (
+                  selectedPlaylistTracks.map((track) => (
+                    <MobileTrackRow
+                      key={track.id}
+                      track={track}
+                      liked={favorites.includes(track.id)}
+                      isCurrent={currentTrack?.id === track.id}
+                      onSelectTrack={(t, play) => onSelectTrack?.(t, play, true, selectedPlaylist.id)}
+                      onToggleFavorite={onToggleFavorite}
+                    />
+                  ))
+                )}
+              </>
+            ) : playlists.length === 0 ? (
+              <div className="mlv-empty">No playlists for this language</div>
+            ) : (
+              playlists.map((pl) => {
+                const trackIds = Array.isArray(pl.trackIds) ? pl.trackIds : [];
+                const firstTrack = (tracks || []).find((t) => trackIds.includes(t.id));
+                const plCover = getSafeTrackCover(pl.cover || pl.coverUrl || firstTrack?.cover || firstTrack?.coverUrl);
+                return (
+                  <button
+                    key={pl.id}
+                    type="button"
+                    className="mlv-pl-row"
+                    onClick={() => setSelectedPlaylist(pl)}
+                  >
+                    <img
+                      src={plCover}
+                      alt=""
+                      className="mlv-pl-cover"
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={handleTrackCoverLoad}
+                      onError={handleTrackCoverError}
+                    />
+                    <span className="mlv-pl-meta">
+                      <span className="mlv-pl-name">{pl.name || pl.title || 'Playlist'}</span>
+                      <span className="mlv-pl-sub">
+                        {trackIds.length} songs{pl.isOfficial || pl.isBuiltIn ? ' • Musicly' : ' • Yours'}
+                      </span>
+                    </span>
+                    <ChevronLeft size={18} strokeWidth={2} className="mlv-pl-chevron" />
+                  </button>
+                );
+              })
+            )
+          ) : filteredTracks.length === 0 ? (
             <div className="mlv-empty">No songs found</div>
           ) : (
             filteredTracks.map((track) => (
@@ -405,16 +536,20 @@ export default function MobileLibraryView({
           <button
             type="button"
             className={`mlv-nav-item ${activeTab === 'songs' ? 'active' : ''}`}
-            onClick={() => setActiveTab('songs')}
+            onClick={() => {
+              setSelectedPlaylist(null);
+              setActiveTab('songs');
+            }}
           >
             <Library size={20} strokeWidth={2} />
             <span>Library</span>
           </button>
           <button
             type="button"
-            className="mlv-nav-item"
+            className={`mlv-nav-item ${activeTab === 'playlists' ? 'active' : ''}`}
             onClick={() => {
-              onOpenPlaylists?.();
+              setSelectedPlaylist(null);
+              setActiveTab('playlists');
             }}
           >
             <ListMusic size={20} strokeWidth={2} />
