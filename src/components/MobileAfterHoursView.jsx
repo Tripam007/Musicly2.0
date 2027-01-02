@@ -172,9 +172,12 @@ export default function MobileAfterHoursView({
     const initialIdx = 0;
     scrollTargetRef.current = initialIdx;
     scrollCurrentRef.current = initialIdx;
+    velocityRef.current = 0;
+    isDraggingRef.current = false;
     lastAmbientIdxRef.current = -1;
 
     let rafId;
+    let lastFrameTime = performance.now();
     const maxIdx = Math.max(0, crateTracks.length - 1);
 
     const scheduleAmbientSwap = (idx) => {
@@ -187,7 +190,7 @@ export default function MobileAfterHoursView({
           crateTracks[idx]?.cover || crateTracks[idx]?.coverUrl
         );
         ambientBgRef.current.style.backgroundImage = `url("${activeCover}")`;
-      }, 220);
+      }, 280);
     };
 
     const paint = (pos) => {
@@ -263,24 +266,33 @@ export default function MobileAfterHoursView({
 
     paint(scrollCurrentRef.current);
 
-    const tick = () => {
+    const tick = (now) => {
+      const dt = clamp((now - lastFrameTime) / 16.6667, 0.25, 2.5);
+      lastFrameTime = now;
+
       if (!isDraggingRef.current) {
-        const nextRaw = scrollTargetRef.current + velocityRef.current;
-        if (Math.abs(velocityRef.current) > 0.0008) {
+        const nextRaw = scrollTargetRef.current + velocityRef.current * dt;
+        if (Math.abs(velocityRef.current) > 0.0012) {
           scrollTargetRef.current = nextRaw;
           // Extra edge friction when momentum pushes past top/bottom boundary
           if (scrollTargetRef.current < 0 || scrollTargetRef.current > maxIdx) {
-            velocityRef.current *= 0.62;
+            velocityRef.current *= Math.pow(0.58, dt);
             const bound = scrollTargetRef.current < 0 ? 0 : maxIdx;
-            scrollTargetRef.current += (bound - scrollTargetRef.current) * 0.16;
+            scrollTargetRef.current += (bound - scrollTargetRef.current) * (1 - Math.pow(1 - 0.18, dt));
           } else {
-            velocityRef.current *= 0.92;
+            velocityRef.current *= Math.pow(0.91, dt);
           }
         } else {
+          velocityRef.current = 0;
           // Smooth spring snap back from rubber-band edge or between sleeves
           const snapped = clamp(Math.round(scrollTargetRef.current), 0, maxIdx);
-          const stiffness = (scrollTargetRef.current < 0 || scrollTargetRef.current > maxIdx) ? 0.18 : 0.14;
-          scrollTargetRef.current += (snapped - scrollTargetRef.current) * stiffness;
+          const outOfBounds = scrollTargetRef.current < 0 || scrollTargetRef.current > maxIdx;
+          const baseStiff = outOfBounds ? 0.2 : 0.15;
+          const k = 1 - Math.pow(1 - baseStiff, dt);
+          scrollTargetRef.current += (snapped - scrollTargetRef.current) * k;
+          if (Math.abs(snapped - scrollTargetRef.current) < 0.001) {
+            scrollTargetRef.current = snapped;
+          }
         }
       }
 
@@ -295,8 +307,12 @@ export default function MobileAfterHoursView({
       }
 
       const diff = visualTarget - scrollCurrentRef.current;
-      if (Math.abs(diff) > 0.0004) {
-        scrollCurrentRef.current += diff * 0.2;
+      if (Math.abs(diff) > 0.0005) {
+        const lerpK = 1 - Math.pow(1 - 0.24, dt);
+        scrollCurrentRef.current += diff * lerpK;
+        paint(scrollCurrentRef.current);
+      } else if (scrollCurrentRef.current !== visualTarget) {
+        scrollCurrentRef.current = visualTarget;
         paint(scrollCurrentRef.current);
       }
 
@@ -322,6 +338,8 @@ export default function MobileAfterHoursView({
       touchYRef.current = y;
       touchTimeRef.current = performance.now();
       movedDistRef.current = 0;
+      // Start drag cleanly from current visual position so out-of-bounds never jumps
+      scrollTargetRef.current = clamp(scrollCurrentRef.current, -1.25, maxIdx + 1.25);
     };
 
     const onTouchMove = (e) => {
@@ -336,13 +354,18 @@ export default function MobileAfterHoursView({
       touchTimeRef.current = now;
       movedDistRef.current += Math.abs(dy);
 
-      const deltaIdx = dy / 70;
+      const deltaIdx = dy / 68;
       scrollTargetRef.current = clamp(scrollTargetRef.current + deltaIdx, -3.5, maxIdx + 3.5);
-      velocityRef.current = clamp((deltaIdx / dt) * 16, -0.52, 0.52);
+      const instVel = clamp((deltaIdx / dt) * 16.67, -0.58, 0.58);
+      velocityRef.current = velocityRef.current * 0.35 + instVel * 0.65;
     };
 
     const onTouchEnd = () => {
       isDraggingRef.current = false;
+      // Zero momentum if finger paused before lifting so it doesn't randomly shoot
+      if (performance.now() - touchTimeRef.current > 80) {
+        velocityRef.current = 0;
+      }
       touchYRef.current = null;
     };
 
@@ -369,7 +392,7 @@ export default function MobileAfterHoursView({
   }, [stage, crateTracks.length]);
 
   const handleRecordPick = (track, idx, e) => {
-    if (movedDistRef.current > 10 || stage !== 'crate') return;
+    if (movedDistRef.current > 14 || stage !== 'crate') return;
 
     // Brief tactile tap ripple like video
     const rect = crateStageRef.current?.getBoundingClientRect();
@@ -377,15 +400,14 @@ export default function MobileAfterHoursView({
       setTapRing({ x: e.clientX - rect.left, y: e.clientY - rect.top, id: Date.now() });
     }
 
-    if (Math.abs(idx - scrollCurrentRef.current) > 0.72) {
-      velocityRef.current = 0;
-      scrollTargetRef.current = idx;
-      return;
-    }
+    try {
+      navigator.vibrate?.(12);
+    } catch {}
 
+    // Play immediately when tapped at ANY position in the rack
+    velocityRef.current = 0;
     setPickedIdx(idx);
     setStage('isolating');
-    // Start playing immediately so once selected it continues on its own
     onSelectTrack?.(track, true);
     setTonearmEngaged(true);
 
@@ -393,7 +415,7 @@ export default function MobileAfterHoursView({
     isolateTimerRef.current = setTimeout(() => {
       setStage('turntable');
       setPickedIdx(-1);
-    }, 520);
+    }, 480);
   };
 
   // ── Interactive Tonearm Drag/Tap ──

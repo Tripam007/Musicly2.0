@@ -41,7 +41,6 @@
     background-position: center;
     filter: blur(28px) saturate(1.4) brightness(0.42);
     transform: scale(1.14) translateZ(0);
-    transition: background-image 0.45s ease;
     pointer-events: none;
   }
 
