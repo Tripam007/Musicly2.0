@@ -540,6 +540,47 @@
     transform: translate3d(0, 0, 0);
   }
 
+  /* Full-screen Search Sheet for Minimal Variant 2 */
+  .mms-search-sheet {
+    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: none;
+    border-radius: 0;
+    padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    display: flex;
+    flex-direction: column;
+    box-shadow: none;
+    background: #d8e0dc;
+  }
+
+  .mms-search-sheet .mms-search-bar {
+    flex-shrink: 0;
+    background: #e5ece8;
+    border-color: rgba(39, 43, 42, 0.16);
+    margin-bottom: 12px;
+  }
+
+  .mms-search-sheet .mms-search-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: auto;
+    padding-bottom: 24px;
+  }
+
+  .mms-search-sheet .mms-search-row {
+    background: #e2e8e5;
+    border-color: rgba(39, 43, 42, 0.08);
+  }
+
+  .mms-search-sheet .mms-search-row.is-active {
+    background: #272b2a;
+    color: #f4f7f5;
+  }
+
   .mms-sheet-head {
     display: flex;
     align-items: center;

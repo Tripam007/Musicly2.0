@@ -161,13 +161,13 @@ export default function MobileMinimalStudioView({
   const searchResults = useMemo(() => {
     const q = searchQuery.trim();
     if (!tracks || tracks.length === 0) return [];
-    if (!q) return tracks.slice(0, 6);
+    if (!q) return tracks.slice(0, 30);
     return filterAndRankItems(tracks, q, (t) => [
       { value: t.title, weight: 3.0 },
       { value: t.artist, weight: 2.2 },
       { value: t.genre, weight: 1.4 },
       { value: t.language, weight: 1.0 },
-    ]).slice(0, 8);
+    ]).slice(0, 30);
   }, [tracks, searchQuery]);
 
   const title = currentTrack?.title || 'Select a song';
