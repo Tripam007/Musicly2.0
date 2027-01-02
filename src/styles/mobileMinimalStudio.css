@@ -305,7 +305,7 @@
 
   .mms-dial-wrap {
     position: relative;
-    width: min(92vw, 336px);
+    width: min(94vw, 376px);
     aspect-ratio: 1 / 1;
     touch-action: none;
   }
@@ -350,8 +350,8 @@
   /* Spinning inner glossy black label disc */
   .mms-inner-disc {
     position: absolute;
-    width: 28%;
-    height: 28%;
+    width: 31%;
+    height: 31%;
     transform: translate(-50%, -50%) rotate(0deg);
     border-radius: 50%;
     border: none;

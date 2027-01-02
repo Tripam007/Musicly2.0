@@ -36,11 +36,11 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-// Arc geometry matching the exact Swiss blueprint semicircle in the reference
+// Arc geometry centered cleanly in the viewport & enlarged slightly
 const SVG_SIZE = 320;
-const CX = 140;
+const CX = 160;
 const CY = 160;
-const ARC_R = 118;
+const ARC_R = 126;
 const ARC_START_DEG = -80; // Top (+) -> volume 1.0
 const ARC_END_DEG = 80;    // Bottom (-) -> volume 0.0
 
@@ -344,8 +344,8 @@ export default function MobileMinimalStudioView({
                   className="mms-arc-line"
                 />
 
-                <circle cx={CX} cy={CY} r={93} className="mms-outer-ring" />
-                <circle cx={CX} cy={CY} r={86} fill="#b7b8bb" filter="url(#mmsDiscShadow)" />
+                <circle cx={CX} cy={CY} r={100} className="mms-outer-ring" />
+                <circle cx={CX} cy={CY} r={93} fill="#b7b8bb" filter="url(#mmsDiscShadow)" />
 
                 <circle
                   cx={knobPt.x}
