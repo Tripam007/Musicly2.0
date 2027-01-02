@@ -881,9 +881,15 @@
 
   .mms2-util-row {
     display: flex;
-    justify-content: flex-end;
-    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
     margin-top: 2px;
+  }
+
+  .mms2-util-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .mms2-util-btn {
@@ -909,13 +915,15 @@
   }
 
   .mms2-repeat-btn {
-    position: absolute;
-    left: 2px;
     border: none;
     background: transparent;
     color: #3f4644;
-    padding: 6px;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mms2-repeat-btn.is-on {

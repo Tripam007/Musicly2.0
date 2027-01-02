@@ -528,30 +528,31 @@ export default function MobileMinimalStudioView({
             </div>
 
             <div className="mms2-util-row">
-              <button type="button" className="mms2-util-btn" onClick={onOpenSceneModal} aria-label="Switch scene">
-                <Share2 size={17} strokeWidth={2.2} />
-              </button>
               <button
                 type="button"
-                className={`mms2-util-btn ${isFavorite ? 'is-liked' : ''}`}
-                onClick={onToggleFavorite}
-                aria-label="Toggle favorite"
+                className={`mms2-repeat-btn ${repeatMode === 'one' ? 'is-on' : ''}`}
+                onClick={onToggleRepeat}
+                aria-label="Toggle repeat"
               >
-                <Heart size={18} strokeWidth={2.2} fill={isFavorite ? 'currentColor' : 'none'} />
+                <Repeat size={18} strokeWidth={2.2} />
               </button>
+              <div className="mms2-util-right">
+                <button type="button" className="mms2-util-btn" onClick={onOpenSceneModal} aria-label="Switch scene">
+                  <Share2 size={17} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  className={`mms2-util-btn ${isFavorite ? 'is-liked' : ''}`}
+                  onClick={onToggleFavorite}
+                  aria-label="Toggle favorite"
+                >
+                  <Heart size={18} strokeWidth={2.2} fill={isFavorite ? 'currentColor' : 'none'} />
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="mms2-transport">
-            <button
-              type="button"
-              className={`mms2-repeat-btn ${repeatMode === 'one' ? 'is-on' : ''}`}
-              onClick={onToggleRepeat}
-              aria-label="Toggle repeat"
-            >
-              <Repeat size={20} strokeWidth={2.4} />
-            </button>
-
             <button
               type="button"
               className="mms2-neu-circle"
