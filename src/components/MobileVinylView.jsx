@@ -114,28 +114,51 @@ async function fetchLyricsForTrack(track) {
   return empty;
 }
 
-function RotaryKnob({ value, min, max, label, valueText, onChange }) {
+function RotaryKnob({ value, min, max, label, valueText, defaultValue, onChange }) {
   const startYRef = useRef(null);
   const startValRef = useRef(value);
+  const movedRef = useRef(false);
+  const lastTapRef = useRef(0);
 
   const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
   const angle = -45 + ratio * 270;
 
+  const resetToDefault = () => {
+    if (typeof defaultValue !== 'number') return;
+    try {
+      navigator.vibrate?.(12);
+    } catch {}
+    onChange?.(defaultValue);
+  };
+
   const onPointerDown = (e) => {
+    const now = Date.now();
+    if (typeof defaultValue === 'number' && now - lastTapRef.current < 280) {
+      lastTapRef.current = 0;
+      startYRef.current = null;
+      resetToDefault();
+      return;
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     startYRef.current = e.clientY;
     startValRef.current = value;
+    movedRef.current = false;
   };
 
   const onPointerMove = (e) => {
     if (startYRef.current === null) return;
     const deltaY = startYRef.current - e.clientY;
+    if (Math.abs(deltaY) > 4) movedRef.current = true;
     const next = Math.max(min, Math.min(max, startValRef.current + (deltaY / 130) * (max - min)));
     onChange?.(next);
   };
 
   const onPointerUp = () => {
+    if (startYRef.current !== null && !movedRef.current) {
+      lastTapRef.current = Date.now();
+    }
     startYRef.current = null;
+    movedRef.current = false;
   };
 
   return (
@@ -147,6 +170,7 @@ function RotaryKnob({ value, min, max, label, valueText, onChange }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onDoubleClick={resetToDefault}
         role="slider"
         aria-label={label}
         aria-valuemin={min}
@@ -834,6 +858,7 @@ export default function MobileVinylView({
                   value={playbackRate}
                   min={0.5}
                   max={2.0}
+                  defaultValue={1}
                   label="Speed"
                   valueText={`${playbackRate.toFixed(2)}×`}
                   onChange={(v) => onChangePlaybackRate?.(Number(v.toFixed(2)))}
