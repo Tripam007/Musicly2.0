@@ -29,6 +29,7 @@ import { getUnifiedMusiclyPlaylists } from '../utils/publicPlaylistsDB';
 import { getLocalUserPlaylists } from '../utils/userPlaylistsDB';
 import { getSafeTrackCover, handleTrackCoverError, handleTrackCoverLoad } from '../utils/coverFallback';
 import FloatingWaveSeekbar from './FloatingWaveSeekbar';
+import DayNightToggle, { getInitialMobileTheme, applyMobileTheme } from './DayNightToggle';
 
 const LANG_OPTIONS = ['All', ...LANGUAGES];
 
@@ -136,6 +137,15 @@ export default function MobileLibraryView({
   const [activeTab, setActiveTab] = useState('songs'); // 'songs' | 'playlists'
   const [selectedPlaylist, setSelectedPlaylist] = useState(null);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [mobileTheme, setMobileTheme] = useState(getInitialMobileTheme);
+
+  useEffect(() => {
+    applyMobileTheme(mobileTheme);
+  }, [mobileTheme]);
+
+  const toggleMobileTheme = () => {
+    setMobileTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -583,12 +593,15 @@ export default function MobileLibraryView({
         {/* Direct More Sheet right inside Library/Playlists (no returning to Home!) */}
         {isMoreOpen && (
           <div className="mm-sheet-backdrop" onClick={() => setIsMoreOpen(false)}>
-            <div className="mm-more-sheet" onClick={(e) => e.stopPropagation()}>
-              <div className="mm-sheet-title">MORE</div>
+            <div className="mm-sheet-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="mm-sheet-header-row">
+                <div className="mm-sheet-title">More</div>
+                <DayNightToggle theme={mobileTheme} onToggle={toggleMobileTheme} />
+              </div>
               <div className="mm-sheet-grid">
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenSceneModal?.();
@@ -599,7 +612,7 @@ export default function MobileLibraryView({
                 </button>
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenAmbient?.();
@@ -610,7 +623,7 @@ export default function MobileLibraryView({
                 </button>
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenAudioSettings?.();
@@ -621,7 +634,7 @@ export default function MobileLibraryView({
                 </button>
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenUploadModal?.();
@@ -632,7 +645,7 @@ export default function MobileLibraryView({
                 </button>
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenCoffeeModal?.();
@@ -643,7 +656,7 @@ export default function MobileLibraryView({
                 </button>
                 <button
                   type="button"
-                  className="mm-sheet-btn"
+                  className="mm-sheet-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenFeedbackModal?.();

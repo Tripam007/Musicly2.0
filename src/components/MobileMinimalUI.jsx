@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import DayNightToggle, { getInitialMobileTheme, applyMobileTheme } from './DayNightToggle';
 import {
   Search,
   SlidersHorizontal,
@@ -86,6 +87,15 @@ export default function MobileMinimalUI({
   onOpenFeedbackModal,
 }) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [mobileTheme, setMobileTheme] = useState(getInitialMobileTheme);
+
+  useEffect(() => {
+    applyMobileTheme(mobileTheme);
+  }, [mobileTheme]);
+
+  const toggleMobileTheme = () => {
+    setMobileTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
   const [pillMode, setPillMode] = useState('genre'); // 'genre' | 'language'
   const [swipeAnim, setSwipeAnim] = useState('');
   const rootRef = useRef(null);
@@ -497,7 +507,10 @@ export default function MobileMinimalUI({
       {isMoreOpen && (
         <div className="mm-sheet-backdrop" onClick={() => setIsMoreOpen(false)}>
           <div className="mm-sheet-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="mm-sheet-title">More</div>
+            <div className="mm-sheet-header-row">
+              <div className="mm-sheet-title">More</div>
+              <DayNightToggle theme={mobileTheme} onToggle={toggleMobileTheme} />
+            </div>
             <div className="mm-sheet-grid">
               <button type="button" className="mm-sheet-item" onClick={() => handleMoreAction(onOpenSceneModal)}>
                 <ImageIcon size={18} />

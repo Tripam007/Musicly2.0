@@ -1,0 +1,285 @@
+/* ============================================================================
+   DAY & NIGHT TOGGLE SWITCH — 60fps GPU-composited tactile pill
+   Exact sky/clouds/sun <-> night/stars/cratered-moon design
+   ============================================================================ */
+
+.dnt-switch {
+  position: relative;
+  width: 68px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #5ca9e6;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.24),
+    0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: background-color 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dnt-switch.is-night {
+  background: #2f404f;
+  border-color: rgba(255, 255, 255, 0.88);
+}
+
+.dnt-switch:active {
+  transform: scale(0.95);
+}
+
+/* Concentric halo rings moving smoothly with the orb */
+.dnt-sky-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dnt-ring {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  border-radius: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  background: rgba(255, 255, 255, 0.16);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.48s ease;
+  will-change: transform;
+}
+
+.dnt-ring-1 {
+  width: 44px;
+  height: 44px;
+}
+
+.dnt-ring-2 {
+  width: 64px;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.dnt-ring-3 {
+  width: 86px;
+  height: 86px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dnt-switch.is-night .dnt-ring {
+  transform: translate3d(calc(-50% + 36px), -50%, 0);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dnt-switch.is-night .dnt-ring-2 {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dnt-switch.is-night .dnt-ring-3 {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Fluffy layered day clouds */
+.dnt-clouds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s ease;
+  will-change: transform, opacity;
+}
+
+.dnt-switch.is-night .dnt-clouds {
+  transform: translate3d(0, 22px, 0);
+  opacity: 0;
+}
+
+.dnt-cloud-back,
+.dnt-cloud-front {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(220, 238, 252, 0.72);
+}
+
+.dnt-cloud-back {
+  right: 8px;
+  bottom: -8px;
+  width: 34px;
+  height: 24px;
+  background: rgba(196, 225, 248, 0.65);
+}
+
+.dnt-cloud-front {
+  width: 46px;
+  height: 18px;
+  bottom: -6px;
+  right: -4px;
+  background: #eff7ff;
+  box-shadow: -12px -4px 0 -2px #eff7ff, -22px 2px 0 -3px #eff7ff;
+}
+
+/* Crisp night stars */
+.dnt-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(0, -18px, 0);
+  opacity: 0;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.38s ease 0.08s;
+  will-change: transform, opacity;
+}
+
+.dnt-switch.is-night .dnt-stars {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.dnt-star {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  clip-path: polygon(50% 0%, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0% 50%, 37% 37%);
+}
+
+.dnt-s1 { left: 10px; top: 6px; width: 6px; height: 6px; }
+.dnt-s2 { left: 24px; top: 15px; width: 5px; height: 5px; }
+.dnt-s3 { left: 16px; top: 18px; width: 4px; height: 4px; }
+
+.dnt-dot {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.dnt-d1 { left: 6px; top: 15px; }
+.dnt-d2 { left: 22px; top: 6px; }
+
+/* Sliding Sun <-> Cratered Moon orb */
+.dnt-orb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f9d86c;
+  box-shadow:
+    inset -2px -2px 4px rgba(210, 152, 24, 0.42),
+    inset 1px 1px 2px rgba(255, 252, 224, 0.9),
+    0 2px 5px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.46s ease;
+  will-change: transform;
+}
+
+.dnt-switch.is-night .dnt-orb {
+  transform: translate3d(38px, 0, 0);
+  background: #e8eaed;
+  box-shadow:
+    inset -2px -2px 4px rgba(120, 128, 138, 0.45),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.dnt-moon-face {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translate3d(12px, 0, 0);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease;
+}
+
+.dnt-switch.is-night .dnt-moon-face {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.dnt-crater {
+  position: absolute;
+  border-radius: 50%;
+  background: #a5acb4;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.dnt-c1 { width: 7px; height: 7px; left: 4px; top: 9px; }
+.dnt-c2 { width: 4px; height: 4px; left: 12px; top: 4px; }
+.dnt-c3 { width: 5px; height: 5px; left: 13px; top: 13px; }
+
+.mm-sheet-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mm-sheet-header-row .mm-sheet-title {
+  margin: 0 !important;
+}
+
+/* ── Mobile Light Mode Theme Overrides (<= 768px only) ── */
+@media (max-width: 768px) {
+  body.mobile-light-mode .mm-sheet-panel,
+  body.mobile-light-mode .mm-more-sheet {
+    background: #f2efe9 !important;
+    border-color: rgba(25, 22, 18, 0.14) !important;
+    color: #1f1b16 !important;
+  }
+
+  body.mobile-light-mode .mm-sheet-title {
+    color: #2b251f !important;
+  }
+
+  body.mobile-light-mode .mm-sheet-item,
+  body.mobile-light-mode .mm-sheet-btn {
+    background: #e6e1d7 !important;
+    border-color: rgba(25, 22, 18, 0.14) !important;
+    color: #1f1b16 !important;
+  }
+
+  body.mobile-light-mode .mm-sheet-close {
+    background: #1f1b16 !important;
+    color: #f5f2eb !important;
+  }
+
+  body.mobile-light-mode .mm-sheet-item svg,
+  body.mobile-light-mode .mm-sheet-btn svg {
+    color: #1f1b16 !important;
+  }
+
+  body.mobile-light-mode .mm-player-card,
+  body.mobile-light-mode .mlv-mini-player {
+    background: rgba(245, 241, 234, 0.96) !important;
+    border-color: rgba(25, 22, 18, 0.14) !important;
+  }
+
+  body.mobile-light-mode .mm-track-title,
+  body.mobile-light-mode .mlv-mini-title,
+  body.mobile-light-mode .mm-sheet-header-row {
+    color: #1f1b16 !important;
+  }
+
+  body.mobile-light-mode .mm-track-artist,
+  body.mobile-light-mode .mlv-mini-artist {
+    color: rgba(31, 27, 22, 0.65) !important;
+  }
+
+  body.mobile-light-mode .mm-player-card svg,
+  body.mobile-light-mode .mlv-mini-player svg {
+    color: #1f1b16 !important;
+  }
+}
